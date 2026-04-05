@@ -31,7 +31,7 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-center px-8 relative"
       >
         {/* Navigation header minimaliste */}
@@ -92,7 +92,7 @@ export default function ForgotPasswordScreen() {
         ) : (
           <TouchableOpacity 
             className="w-full h-[60px] rounded-full border-2 border-primary items-center justify-center bg-transparent active:bg-gray-50"
-            onPress={() => router.replace('/(auth)/login')}
+            onPress={() => router.replace('/login')}
           >
             <Text className="text-primary font-bold text-lg font-body">Retour à la connexion</Text>
           </TouchableOpacity>

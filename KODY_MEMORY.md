@@ -155,6 +155,12 @@ sans validation explicite de Fresnel.
 
 ### Décisions initiales (validées au démarrage)
 
+  [2026-04-05] Règle stricte des Builds et Tests Locaux
+    Tests quotidiens : Utilisation exclusive de `npx expo run:android` pour compiler et tester le code natif en direct sur l'émulateur (pas de serveurs Cloud).
+    Builds EAS : Réservés aux livraisons finales de Checkpoints.
+    Git requis   : Un build EAS ne doit JAMAIS être lancé sans avoir effectué la trilogie `git add .`, `git commit` et `git push` au préalable.
+    Validé par   : Fresnel — 2026-04-05
+
 [DECISION-001] Framework mobile : React Native + Expo
   Date          : [YYYY-MM-DD]
   Justification : Une seule codebase iOS + Android.

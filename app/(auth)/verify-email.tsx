@@ -20,7 +20,7 @@ export default function VerifyEmailScreen() {
       
       <TouchableOpacity 
         className="bg-primary w-full h-[60px] rounded-full items-center justify-center shadow-lg active:opacity-80"
-        onPress={() => router.replace('/(app)/accueil')}
+        onPress={() => router.replace('/accueil')}
       >
         <Text className="text-white font-bold text-lg font-body">C'est parti →</Text>
       </TouchableOpacity>

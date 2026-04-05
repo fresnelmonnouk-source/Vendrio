@@ -24,14 +24,14 @@ export default function LoginScreen() {
     if (!success) {
       setErrorMsg(error || "Identifiants invalides ou erreur système.");
     } else {
-      router.replace('/(app)/accueil');
+      router.replace('/accueil');
     }
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-center px-8"
       >
         <View className="mb-12">
@@ -77,7 +77,7 @@ export default function LoginScreen() {
 
           <TouchableOpacity 
             className="self-end mt-3 px-1 py-1"
-            onPress={() => router.push('/(auth)/forgot-password')}
+            onPress={() => router.push('/forgot-password')}
           >
             <Text className="text-primary font-bold text-base">Mot de passe oublié ?</Text>
           </TouchableOpacity>
@@ -98,7 +98,7 @@ export default function LoginScreen() {
 
         <View className="flex-row justify-center mt-10">
           <Text className="text-gray-600 text-base font-body">Nouveau voyageur ? </Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/register')}>
+          <TouchableOpacity onPress={() => router.replace('/register/step-1')}>
             <Text className="text-primary font-bold text-base">Créer un compte</Text>
           </TouchableOpacity>
         </View>

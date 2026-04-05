@@ -10,12 +10,12 @@ export default function RegisterStep1() {
   const [lastName, setLastName] = useState('');
 
   const handleNext = () => {
-    router.push('/(auth)/register/step-2');
+    router.push('/register/step-2');
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 px-8 pt-10">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 px-8 pt-10">
         <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
           <Text className="text-primary font-bold text-[17px]">← Retour</Text>
         </TouchableOpacity>

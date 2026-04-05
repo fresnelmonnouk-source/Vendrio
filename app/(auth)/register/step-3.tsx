@@ -45,12 +45,12 @@ export default function RegisterStep3() {
   };
 
   const submit = () => {
-    router.replace('/(auth)/verify-email');
+    router.replace('/verify-email');
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 px-8 pt-10">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 px-8 pt-10">
         <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
           <Text className="text-primary font-bold text-[17px]">← Retour</Text>
         </TouchableOpacity>
