@@ -44,8 +44,8 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS      : 2 — Fonctionnalités
 SEMAINE EN COURS    : 5 / 13
-TÂCHE EN COURS      : En attente test Checkpoint 1
-PROGRESSION GLOBALE : 20%
+TÂCHE EN COURS      : Installation et configuration de Claude Code
+PROGRESSION GLOBALE : 21%
 STATUT GLOBAL       : 🟢 Dans les temps
 
 PROCHAINE TÂCHE     : Dashboard et Explorer (S5)
