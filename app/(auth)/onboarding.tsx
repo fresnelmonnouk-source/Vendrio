@@ -33,7 +33,7 @@ export default function OnboardingScreen() {
   };
 
   const skip = () => {
-    router.push('/login');
+    router.replace('/(auth)/login');
   };
 
   return (
