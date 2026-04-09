@@ -45,7 +45,7 @@ export default function RegisterStep3() {
   };
 
   const submit = () => {
-    router.replace('/verify-email');
+    router.replace('/(auth)/verify-email');
   };
 
   return (

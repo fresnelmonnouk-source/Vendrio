@@ -24,7 +24,7 @@ export default function LoginScreen() {
     if (!success) {
       setErrorMsg(error || "Identifiants invalides ou erreur système.");
     } else {
-      router.replace('/accueil');
+      router.replace('/(app)/accueil');
     }
   };
 
@@ -97,7 +97,7 @@ export default function LoginScreen() {
 
         <View className="flex-row justify-center mt-10">
           <Text className="text-gray-600 text-base font-body">Nouveau voyageur ? </Text>
-          <TouchableOpacity onPress={() => router.replace('/register/step-1')}>
+          <TouchableOpacity onPress={() => router.replace('/(auth)/register/step-1')}>
             <Text className="text-primary font-bold text-base">Créer un compte</Text>
           </TouchableOpacity>
         </View>
