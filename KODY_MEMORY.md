@@ -755,7 +755,13 @@ sans validation Fresnel du checkpoint précédent.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ### Bugs résolus avec KODY seul
-  [Vide au démarrage — alimenté au fil du projet]
+  [BUG-008] [Crash navigation Auth]
+    Détecté   : 2026-04-09 · Phase 1 · S4 (Test CP1)
+    Résolu    : 2026-04-09
+    Méthode   : KODY seul
+    Fichier   : app/(auth)/*.tsx
+    Solution  : Correction de tous les liens de navigation (router.push/replace) qui utilisaient des chemins relatifs (/login) au lieu de chemins absolus (/(auth)/login) causant des crashs.
+    Test      : non nécessaire
 
   FORMAT :
   [BUG-NNN] [titre]
@@ -828,6 +834,16 @@ sans validation Fresnel du checkpoint précédent.
   Décisions   : Ajout des placeholders pour crash-free sur CP1.
   Bloquants   : Aucun
   Prochaine   : Test Checkpoint 1 par Fresnel
+  Validé par  : Fresnel ✅
+
+### Session 5 — 2026-04-09
+  Tâche       : Correction du Bug de navigation d'authentification et préparation S5
+  Progression : 21% → 22%
+  Livré       : app/(auth)/* (correction liens router.push et replace)
+  Décisions   : Les routes relatives sans parenthèses sont instables sur Expo Router. Utiliser toujours le chemin explicite depuis root (ex: `/(auth)/login`).
+  Bloquants   : Crash initial lors de l'appui sur "J'ai déjà un compte" → Résolu.
+  SKILLS      : N/A
+  Prochaine   : Dashboard Accueil, Explorer, Mes Voyages (S5)
   Validé par  : Fresnel ✅
 
 ### Sessions suivantes
