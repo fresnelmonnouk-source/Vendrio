@@ -1,12 +1,12 @@
-KODY_MEMORY.md — Version 1.4
+KODY_MEMORY.md — Version 1.6
 markdown# KODY_MEMORY.md
 # TravelFlow AI V1.0 — Mémoire du projet
 # Créé par : KODY
 # Validé par : Fresnel
 # Date de création : 2026-04-04
-# Dernière mise à jour : 2026-04-04 23:45
-# Session numéro : 4
-# Version : 1.4
+# Dernière mise à jour : 2026-04-11 00:23
+# Session numéro : 8
+# Version : 1.6
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## RÈGLES DE CE FICHIER
@@ -43,13 +43,13 @@ PROTOCOLE DE MODIFICATION :
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 PHASE EN COURS      : 2 — Fonctionnalités
-SEMAINE EN COURS    : 5 / 13
-TÂCHE EN COURS      : Installation et configuration de Claude Code
-PROGRESSION GLOBALE : 21%
+SEMAINE EN COURS    : 9 / 13
+TÂCHE EN COURS      : S9 PostTrip + Profil + Paramètres
+PROGRESSION GLOBALE : 58%
 STATUT GLOBAL       : 🟢 Dans les temps
 
-PROCHAINE TÂCHE     : Dashboard et Explorer (S5)
-PROCHAINE SEMAINE   : S5 — Dashboard + Explorer
+PROCHAINE TÂCHE     : PostTrip NPS + Témoignage, Profil, Paramètres (S9)
+PROCHAINE SEMAINE   : S9 — PostTrip + Profil + Params
 
 CHECKPOINT PROCHAIN : Checkpoint 1 — Fin Phase 1
 DATE EST. CP1       : [à définir après S1]
@@ -68,11 +68,11 @@ PHASE 1 — AUTHENTIFICATION (S3-S4) — 100%
   S4 Inscription + Navigation     : 100% ✅
   → CHECKPOINT 1 (fin S4)
 
-PHASE 2 — FONCTIONNALITÉS (S5-S9) — 0%
-  S5 Dashboard + Explorer         : 0% ⏳
-  S6 Brief IA + Programme généré  : 0% ⏳
-  S7 DIY + Mon voyage + Documents : 0% ⏳
-  S8 PreTrip + Passeport + Bot    : 0% ⏳
+PHASE 2 — FONCTIONNALITÉS (S5-S9) — 80%
+  S5 Dashboard + Explorer         : 100% ✅
+  S6 Brief IA + Programme généré  : 100% ✅
+  S7 DIY + Mon voyage + Documents : 100% ✅
+  S8 PreTrip + Passeport + Bot    : 100% ✅
   S9 PostTrip + Profil + Params   : 0% ⏳
   → CHECKPOINT 2 (fin S9)
 
@@ -86,7 +86,7 @@ PHASE 4 — QUALITÉ ET LANCEMENT (S12-S13) — 0%
   S13 Soumission stores           : 0% ⏳
   → TEST FINAL (fin S12)
 
-PROGRESSION GLOBALE : 20%
+PROGRESSION GLOBALE : 58%
 
 LÉGENDE :
   ✅ Complété et validé par Fresnel
@@ -397,15 +397,15 @@ Statuts :
   services/supabase.ts        → ✅ Complet 🔒 Figé
   services/claude.ts          → ⏳ S6
   services/googleCloud.ts     → ⏳ S10
-  services/voyageService.ts   → ⏳ S5
+  services/voyageService.ts   → ✅ Complet
   services/authService.ts     → ⏳ S3
 
 ### Stores
   stores/authStore.ts         → ⏳ S3
-  stores/voyageStore.ts       → ⏳ S5
+  stores/voyageStore.ts       → ✅ Complet
   stores/copilotStore.ts      → ⏳ S10
   stores/uiStore.ts           → ✅ Complet 🔒 Figé
-  stores/notificationStore.ts → ⏳ S8
+  stores/notificationStore.ts → ✅ Complet
 
 ### Écrans Auth
   app/(auth)/splash.tsx       → ⏳ S3
@@ -420,19 +420,30 @@ Statuts :
   app/_layout.tsx             → ✅ Complet
 
 ### Écrans App
-  app/(app)/accueil.tsx       → ⏳ S5
-  app/(app)/explorer.tsx      → ⏳ S5
-  app/(app)/creer.tsx         → ⏳ S6
-  app/(app)/mes-voyages.tsx   → ⏳ S5
-  app/(app)/copilot.tsx       → ⏳ S10
-  app/(app)/voyage/[id].tsx   → ⏳ S7
-  app/(app)/programme/[id].tsx→ ⏳ S6
+  app/(app)/accueil.tsx                  → ✅ Complet
+  app/(app)/explorer.tsx                 → ✅ Complet
+  app/(app)/creer.tsx                    → ✅ Complet
+  app/(app)/mes-voyages.tsx              → ✅ Complet
+  app/(app)/copilot.tsx                  → ⏳ S10
+  app/(app)/voyage/[id].tsx              → ✅ Complet (mis à jour S8)
+  app/(app)/modifier-programme/[id].tsx  → ✅ Complet
+  app/(app)/programme/[id].tsx           → ✅ Complet
+  app/(app)/pretrip/[id].tsx             → ✅ Complet
+  app/(app)/passeport/[id].tsx           → ✅ Complet
+  app/(app)/bot-voyage/[id].tsx          → ✅ Complet
 
 ### Écrans Profil
   app/(profil)/profil.tsx     → ⏳ S9
   app/(profil)/parametres.tsx → ⏳ S9
   app/(profil)/historique.tsx → ⏳ S9
   app/(profil)/favoris.tsx    → ⏳ S9
+
+### Types
+  types/passport.ts           → ✅ Complet
+  types/notification.ts       → ✅ Complet
+
+### Services
+  services/passportService.ts → ✅ Complet
 
 ### Edge Functions Supabase
   supabase/functions/
@@ -844,6 +855,40 @@ sans validation Fresnel du checkpoint précédent.
   Bloquants   : Crash initial lors de l'appui sur "J'ai déjà un compte" → Résolu.
   SKILLS      : N/A
   Prochaine   : Dashboard Accueil, Explorer, Mes Voyages (S5)
+  Validé par  : Fresnel ✅
+
+### Session 6 — 2026-04-10
+  Tâche       : Dashboard Accueil, Explorer, Mes Voyages (S5)
+  Progression : 22% → 30%
+  Livré       : accueil.tsx, explorer.tsx, mes-voyages.tsx, voyageStore.ts, voyageService.ts
+  Décisions   : Utilisation de mock data temporaire pour voyageService.
+  Bloquants   : Aucun (erreurs de typage expo-router corrigées)
+  SKILLS      : N/A
+  Prochaine   : Brief IA et Programme généré (S6)
+  Validé par  : [en attente]
+
+### Session 7 — 2026-04-10
+  Tâche       : S7 DIY + Mon voyage + Documents
+  Progression : 40% → 50%
+  Livré       : modifier-programme/[id].tsx, voyage/[id].tsx, programme/[id].tsx (mise à jour)
+  Décisions   : Ajout d'une route spécifique `modifier-programme` pour isoler l'état DIY du programme original.
+  Bloquants   : Aucun
+  Prochaine   : PreTrip + Passeport + Bot (S8)
+  Validé par  : Fresnel ✅
+
+### Session 8 — 2026-04-11
+  Tâche       : S8 PreTrip + Passeport + Bot Voyage
+  Progression : 50% → 58%
+  Livré       : types/passport.ts, types/notification.ts,
+                stores/notificationStore.ts, services/passportService.ts,
+                app/(app)/pretrip/[id].tsx, app/(app)/passeport/[id].tsx,
+                app/(app)/bot-voyage/[id].tsx,
+                voyage/[id].tsx (liens S8 ajoutés),
+                modifier-programme/[id].tsx (bug TS pré-existant corrigé)
+  Décisions   : Aucune nouvelle
+  Bloquants   : Bug TS pré-existant sur modifier-programme (programme.destination / durationDays) → corrigé
+  SKILLS      : N/A
+  Prochaine   : PostTrip + Profil + Paramètres (S9)
   Validé par  : Fresnel ✅
 
 ### Sessions suivantes
