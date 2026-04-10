@@ -1,12 +1,12 @@
-KODY_MEMORY.md — Version 1.6
+KODY_MEMORY.md — Version 1.7
 markdown# KODY_MEMORY.md
 # TravelFlow AI V1.0 — Mémoire du projet
 # Créé par : KODY
 # Validé par : Fresnel
 # Date de création : 2026-04-04
-# Dernière mise à jour : 2026-04-11 00:23
-# Session numéro : 8
-# Version : 1.6
+# Dernière mise à jour : 2026-04-11 00:34
+# Session numéro : 9
+# Version : 1.7
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## RÈGLES DE CE FICHIER
@@ -42,14 +42,14 @@ PROTOCOLE DE MODIFICATION :
 ## SECTION 1 — ÉTAT ACTUEL DU PROJET
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-PHASE EN COURS      : 2 — Fonctionnalités
-SEMAINE EN COURS    : 9 / 13
-TÂCHE EN COURS      : S9 PostTrip + Profil + Paramètres
-PROGRESSION GLOBALE : 58%
+PHASE EN COURS      : 3 — CoPilot KIKO
+SEMAINE EN COURS    : 10 / 13
+TÂCHE EN COURS      : ⚠️ CHECKPOINT 2 — En attente validation Fresnel
+PROGRESSION GLOBALE : 70%
 STATUT GLOBAL       : 🟢 Dans les temps
 
-PROCHAINE TÂCHE     : PostTrip NPS + Témoignage, Profil, Paramètres (S9)
-PROCHAINE SEMAINE   : S9 — PostTrip + Profil + Params
+PROCHAINE TÂCHE     : S10 Traduction vocale CoPilot KIKO (après validation CP2)
+PROCHAINE SEMAINE   : S10 — CoPilot Traduction vocale
 
 CHECKPOINT PROCHAIN : Checkpoint 1 — Fin Phase 1
 DATE EST. CP1       : [à définir après S1]
@@ -68,13 +68,13 @@ PHASE 1 — AUTHENTIFICATION (S3-S4) — 100%
   S4 Inscription + Navigation     : 100% ✅
   → CHECKPOINT 1 (fin S4)
 
-PHASE 2 — FONCTIONNALITÉS (S5-S9) — 80%
+PHASE 2 — FONCTIONNALITÉS (S5-S9) — 100% ✅
   S5 Dashboard + Explorer         : 100% ✅
   S6 Brief IA + Programme généré  : 100% ✅
   S7 DIY + Mon voyage + Documents : 100% ✅
   S8 PreTrip + Passeport + Bot    : 100% ✅
-  S9 PostTrip + Profil + Params   : 0% ⏳
-  → CHECKPOINT 2 (fin S9)
+  S9 PostTrip + Profil + Params   : 100% ✅
+  → CHECKPOINT 2 (fin S9) — ⚠️ En attente test Fresnel
 
 PHASE 3 — COPILOT KIKO (S10-S11) — 0%
   S10 Traduction vocale           : 0% ⏳
@@ -86,7 +86,7 @@ PHASE 4 — QUALITÉ ET LANCEMENT (S12-S13) — 0%
   S13 Soumission stores           : 0% ⏳
   → TEST FINAL (fin S12)
 
-PROGRESSION GLOBALE : 58%
+PROGRESSION GLOBALE : 70%
 
 LÉGENDE :
   ✅ Complété et validé par Fresnel
@@ -433,10 +433,17 @@ Statuts :
   app/(app)/bot-voyage/[id].tsx          → ✅ Complet
 
 ### Écrans Profil
-  app/(profil)/profil.tsx     → ⏳ S9
-  app/(profil)/parametres.tsx → ⏳ S9
-  app/(profil)/historique.tsx → ⏳ S9
-  app/(profil)/favoris.tsx    → ⏳ S9
+  app/(profil)/profil.tsx     → ✅ Complet
+  app/(profil)/parametres.tsx → ✅ Complet
+  app/(profil)/historique.tsx → ✅ Complet
+  app/(profil)/favoris.tsx    → ✅ Complet
+  app/(profil)/_layout.tsx    → ✅ Complet
+
+### Types (complémentaires S9)
+  types/review.ts             → ✅ Complet
+
+### Écrans PostTrip
+  app/(app)/posttrip/[id].tsx → ✅ Complet
 
 ### Types
   types/passport.ts           → ✅ Complet
@@ -737,12 +744,25 @@ sans validation Fresnel du checkpoint précédent.
   Bugs CP1    : [en attente]
 
 ### Checkpoint 2 — Fin Phase 2 (fin S9)
-  Statut      : ⏳ À venir
-  Date est.   : [à définir]
+  Statut      : ⚠️ Prêt pour le test (En attente retour de Fresnel)
+  Date est.   : [dès que possible]
   Scénarios   : 26 scénarios Fonctionnalités
   Validé par  : [en attente]
   Rapport     : [en attente]
   Bugs CP2    : [en attente]
+
+  Ce que Fresnel doit tester :
+    □ Dashboard Accueil + Explorer
+    □ Brief IA complet (6 questions)
+    □ Programme généré et affiché
+    □ Modification DIY fonctionnelle
+    □ Documents uploadés + hors ligne
+    □ Scan passeport + alertes
+    □ Messages PreTrip J-14 à J-1
+    □ Bot voyage réponses pertinentes
+    □ PostTrip NPS + témoignage + IA
+    □ Profil + Paramètres + Historique
+    □ Navigation + photo profil partout
 
 ### Checkpoint 3 — Fin Phase 3 (fin S11)
   Statut      : ⏳ À venir
@@ -886,9 +906,25 @@ sans validation Fresnel du checkpoint précédent.
                 voyage/[id].tsx (liens S8 ajoutés),
                 modifier-programme/[id].tsx (bug TS pré-existant corrigé)
   Décisions   : Aucune nouvelle
-  Bloquants   : Bug TS pré-existant sur modifier-programme (programme.destination / durationDays) → corrigé
+  Bloquants   : Bug TS pré-existant sur modifier-programme → corrigé
   SKILLS      : N/A
   Prochaine   : PostTrip + Profil + Paramètres (S9)
+  Validé par  : Fresnel ✅
+
+### Session 9 — 2026-04-11
+  Tâche       : S9 PostTrip + Profil + Paramètres + Historique + Favoris
+  Progression : 58% → 70%
+  Livré       : types/review.ts,
+                app/(app)/posttrip/[id].tsx,
+                app/(profil)/_layout.tsx,
+                app/(profil)/profil.tsx,
+                app/(profil)/parametres.tsx,
+                app/(profil)/historique.tsx,
+                app/(profil)/favoris.tsx
+  Décisions   : Aucune nouvelle
+  Bloquants   : Aucun
+  SKILLS      : N/A
+  Prochaine   : CHECKPOINT 2 — test Fresnel → puis S10 CoPilot KIKO
   Validé par  : Fresnel ✅
 
 ### Sessions suivantes
