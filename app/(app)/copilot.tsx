@@ -11,11 +11,21 @@ export default function CopilotScreen() {
   const router = useRouter();
   const { 
     isListening, isProcessing, isSpeaking,
-    sourceText, translatedText, targetLanguage,
+    sourceText, translatedText, targetLanguage, sourceLanguage,
     startListening, stopListening, setProcessing,
     setTranslationResult, addToHistory,
     botName
   } = useCopilotStore();
+
+  const getLangName = (code: string) => {
+    switch(code) {
+      case 'fr': return 'Français';
+      case 'ja': return 'Japonais';
+      case 'en': return 'Anglais';
+      case 'es': return 'Espagnol';
+      default: return code.toUpperCase();
+    }
+  };
 
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
 
@@ -83,7 +93,7 @@ export default function CopilotScreen() {
           userId: 'local-user',
           sourceText: transcribed,
           translatedText: translated,
-          sourceLanguage: 'fr',
+          sourceLanguage: sourceLanguage || 'fr',
           targetLanguage,
           type: 'voice'
         });
@@ -105,6 +115,19 @@ export default function CopilotScreen() {
         <Text className="text-white font-bold text-lg tracking-wider">{botName} COPILOT</Text>
         <TouchableOpacity className="w-10 h-10 bg-white/10 rounded-full items-center justify-center">
           <Ionicons name="time-outline" size={20} color="white" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Language Selector Indicator */}
+      <View className="px-6 mt-4 flex-row justify-center items-center">
+        <TouchableOpacity className="bg-white/10 px-5 py-2 rounded-full border border-white/5">
+          <Text className="text-white font-semibold">{getLangName(sourceLanguage)}</Text>
+        </TouchableOpacity>
+        <View className="mx-4">
+          <Ionicons name="swap-horizontal" size={20} color="#FF6B35" />
+        </View>
+        <TouchableOpacity className="bg-white/10 px-5 py-2 rounded-full border border-white/5">
+          <Text className="text-white font-semibold">{getLangName(targetLanguage)}</Text>
         </TouchableOpacity>
       </View>
 
