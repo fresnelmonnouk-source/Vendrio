@@ -16,6 +16,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Camera, CameraType } from 'expo-camera';
 import { passportService } from '../../../services/passportService';
 import { PassportData, PassportAlert } from '../../../types/passport';
 
@@ -70,7 +71,7 @@ const InfoRow = ({ label, value, highlight }: { label: string; value: string; hi
 
 // ─── Screen ───────────────────────────────────────────────────
 
-type ScreenState = 'loading' | 'has_passport' | 'no_passport' | 'scanning';
+type ScreenState = 'loading' | 'has_passport' | 'no_passport' | 'scanning' | 'camera_open';
 
 export default function PasseportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -79,6 +80,7 @@ export default function PasseportScreen() {
   const [screenState, setScreenState] = useState<ScreenState>('loading');
   const [passport, setPassport] = useState<PassportData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [permission, requestPermission] = Camera.useCameraPermissions();
 
   useEffect(() => {
     loadPassport();
@@ -104,8 +106,17 @@ export default function PasseportScreen() {
   };
 
   const handleScanPassport = async () => {
-    // En production : ouverture caméra → capture image → base64 → passportService.scanPassport
-    // En V1 mock : on simule directement
+    if (!permission?.granted) {
+      const { granted } = await requestPermission();
+      if (!granted) {
+        Alert.alert('Permission requise', "L'accès à la caméra est nécessaire pour scanner le passeport.");
+        return;
+      }
+    }
+    setScreenState('camera_open');
+  };
+
+  const executeMockScan = async () => {
     setScreenState('scanning');
     try {
       const result = await passportService.scanPassport(
@@ -151,6 +162,45 @@ export default function PasseportScreen() {
             Vérification de la validité et des règles visa
           </Text>
         )}
+      </SafeAreaView>
+    );
+  }
+
+  // ── Camera Open ──
+  if (screenState === 'camera_open') {
+    return (
+      <SafeAreaView className="flex-1 bg-black">
+        <View className="absolute top-10 left-6 z-10">
+          <TouchableOpacity 
+            onPress={() => setScreenState('no_passport')} 
+            className="w-10 h-10 bg-black/50 rounded-full items-center justify-center"
+          >
+            <Ionicons name="close" size={24} color="white" />
+          </TouchableOpacity>
+        </View>
+        <Camera
+          style={{ flex: 1 }}
+          type={CameraType.back}
+        >
+          <View className="flex-1 justify-center items-center">
+            {/* Guide MRZ zone */}
+            <View className="w-11/12 h-48 border-2 border-white/80 rounded-xl bg-black/20" />
+            <Text className="text-white text-center font-bold mt-8 px-8 bg-black/40 py-2 rounded-lg">
+              Placez la zone MRZ de votre passeport dans le cadre
+            </Text>
+          </View>
+          <View className="absolute bottom-12 w-full items-center">
+            <TouchableOpacity 
+              onPress={executeMockScan}
+              className="w-20 h-20 bg-white rounded-full items-center justify-center"
+            >
+              <View className="w-16 h-16 bg-white border-4 border-black/10 rounded-full" />
+            </TouchableOpacity>
+            <Text className="text-white text-xs font-bold mt-4 bg-black/40 px-3 py-1 rounded">
+              Appuyez pour scanner
+            </Text>
+          </View>
+        </Camera>
       </SafeAreaView>
     );
   }

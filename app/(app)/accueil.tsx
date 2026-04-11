@@ -85,7 +85,10 @@ export default function AccueilScreen() {
           {/* À faire maintenant */}
           <View className="px-6 py-4">
             <Text className="text-lg font-bold mb-3">À faire maintenant</Text>
-            <TouchableOpacity className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex-row items-center">
+            <TouchableOpacity 
+              className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex-row items-center"
+              onPress={() => router.push(`/passeport/${voyageActif.id}` as any)}
+            >
               <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mr-4">
                 <Ionicons name="document-text" size={20} color="#FF6B35" />
               </View>
@@ -151,9 +154,9 @@ export default function AccueilScreen() {
             TravelFlow AI crée votre programme sur mesure en moins de 60 secondes.
           </Text>
 
-          <View className="flex-row flex-wrap justify-center gap-2 mb-10">
+          <View className="flex-row flex-wrap justify-center mb-10">
             {['Japon ?', 'Bali ?', 'Pérou ?', 'Islande ?'].map((chip) => (
-              <View key={chip} className="bg-gray-100 px-4 py-2 rounded-full border border-gray-200">
+              <View key={chip} className="mr-2 mb-2 bg-gray-100 px-4 py-2 rounded-full border border-gray-200">
                 <Text className="text-gray-600 font-medium">{chip}</Text>
               </View>
             ))}

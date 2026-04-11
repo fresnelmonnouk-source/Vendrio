@@ -45,7 +45,7 @@ export default function RegisterStep3() {
   };
 
   const submit = () => {
-    router.replace('/(app)/accueil');
+    router.replace('/accueil');
   };
 
   return (

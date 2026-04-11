@@ -9,7 +9,7 @@ export default function SplashScreen() {
   useEffect(() => {
     // Exactement 2s d'attente avant la redirection
     const timer = setTimeout(() => {
-      router.replace('/(auth)/onboarding');
+      router.replace('/onboarding');
     }, 2000);
 
     return () => clearTimeout(timer);

@@ -148,12 +148,11 @@ export default function CreerScreen() {
 
     if (question.type === 'single' || question.type === 'text') {
       return (
-        <View className="flex-row flex-wrap gap-2 px-6 mt-2 mb-6">
+        <View className="flex-row flex-wrap px-6 mt-2 mb-6">
           {question.options?.map(opt => (
             <TouchableOpacity 
               key={opt}
-              className="bg-orange-50 px-4 py-2.5 rounded-full border border-orange-200"
-              onPress={() => handleAnswer(opt)}
+              className="mr-2 mb-2 bg-orange-50 px-4 py-2.5 rounded-full border border-orange-200"              onPress={() => handleAnswer(opt)}
             >
               <Text className="text-primary font-medium">{opt}</Text>
             </TouchableOpacity>
@@ -165,13 +164,13 @@ export default function CreerScreen() {
     if (question.type === 'multi') {
       return (
         <View className="px-6 mt-2 mb-6">
-          <View className="flex-row flex-wrap gap-2 mb-4">
+          <View className="flex-row flex-wrap mb-4">
             {question.options?.map(opt => {
               const isSelected = multiSelection.includes(opt);
               return (
                 <TouchableOpacity 
                   key={opt}
-                  className={`px-4 py-2.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
+                  className={`mr-2 mb-2 px-4 py-2.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
                   onPress={() => {
                     if (opt === 'Aucune') {
                       setMultiSelection(['Aucune']);
@@ -210,7 +209,7 @@ export default function CreerScreen() {
         <View className="flex-1">
           <Text className="font-bold text-gray-800 text-lg mb-2">Brief IA</Text>
           <View className="h-1 bg-gray-100 rounded-full overflow-hidden">
-            <Animated.View 
+            <View 
               className="h-full bg-primary rounded-full" 
               style={{ width: `${(currentStep / QUESTIONS.length) * 100}%` }} 
             />

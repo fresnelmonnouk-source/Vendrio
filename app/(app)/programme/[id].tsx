@@ -188,9 +188,9 @@ export default function ProgrammeScreen() {
       {days.map(day => (
         <View key={`act-${day.id}`} className="mb-6">
           <Text className="font-bold text-gray-800 text-lg mb-3">Jour {day.dayNumber} — {day.city}</Text>
-          <View className="flex-row flex-wrap gap-2">
+          <View className="flex-row flex-wrap">
             {day.activities.map((act, i) => (
-              <TouchableOpacity key={i} className="bg-orange-50 px-4 py-2.5 rounded-full border border-orange-100">
+              <TouchableOpacity key={i} className="mr-2 mb-2 bg-orange-50 px-4 py-2.5 rounded-full border border-orange-100">
                 <Text className="text-primary font-medium">{act.title}</Text>
               </TouchableOpacity>
             ))}

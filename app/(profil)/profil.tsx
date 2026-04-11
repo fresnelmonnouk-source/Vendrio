@@ -151,7 +151,7 @@ export default function ProfilScreen() {
         <View className="px-4 mb-6">
           <View className="flex-row items-center justify-between mb-3">
             <Text className="font-bold text-gray-800 text-lg">Voyages passés</Text>
-            <TouchableOpacity onPress={() => router.push('/(profil)/historique')}>
+            <TouchableOpacity onPress={() => router.push('/historique')}>
               <Text className="text-primary font-bold text-sm">Voir tout</Text>
             </TouchableOpacity>
           </View>
@@ -208,7 +208,7 @@ export default function ProfilScreen() {
               icon="time-outline"
               label="Historique de voyages"
               sublabel={`${MOCK_PROFILE.totalVoyages} voyages`}
-              onPress={() => router.push('/(profil)/historique')}
+              onPress={() => router.push('/historique')}
               color="#3B82F6"
             />
             <MenuItem
@@ -229,7 +229,7 @@ export default function ProfilScreen() {
               icon="settings-outline"
               label="Paramètres"
               sublabel="Notifications, langue, devise"
-              onPress={() => router.push('/(profil)/parametres')}
+              onPress={() => router.push('/parametres')}
               color="#6B7280"
             />
             <MenuItem

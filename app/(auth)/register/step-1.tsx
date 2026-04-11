@@ -10,7 +10,7 @@ export default function RegisterStep1() {
   const [lastName, setLastName] = useState('');
 
   const handleNext = () => {
-    router.push('/(auth)/register/step-2');
+    router.push('/register/step-2');
   };
 
   return (

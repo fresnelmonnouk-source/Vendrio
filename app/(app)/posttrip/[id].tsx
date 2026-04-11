@@ -407,7 +407,7 @@ export default function PosttripScreen() {
       </View>
 
       <TouchableOpacity
-        onPress={() => router.push('/(app)/accueil')}
+        onPress={() => router.push('/accueil')}
         className="bg-primary rounded-2xl py-4 px-12 items-center shadow-md"
         activeOpacity={0.85}
       >
@@ -442,7 +442,7 @@ export default function PosttripScreen() {
             {STEPS.slice(0, -1).map((step, idx) => (
               <View
                 key={step}
-                className={`h-1.5 rounded-full transition-all ${
+                className={`h-1.5 rounded-full ${
                   idx <= stepIndex ? 'bg-white' : 'bg-white/30'
                 }`}
                 style={{ width: idx <= stepIndex ? 24 : 8 }}

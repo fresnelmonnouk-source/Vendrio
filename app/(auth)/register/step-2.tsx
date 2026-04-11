@@ -22,12 +22,12 @@ export default function RegisterStep2() {
           </Text>
         </View>
 
-        <View className="flex-row flex-wrap gap-4 mb-10">
+        <View className="flex-row flex-wrap mb-10">
           {['KIKO', 'NOVA', 'ATLAS'].map((agent) => (
             <TouchableOpacity 
               key={agent}
               onPress={() => setSelectedAgent(agent)}
-              className={`px-6 py-3 rounded-full border-2 transition-all ${
+              className={`mr-4 mb-4 px-6 py-3 rounded-full border-2 ${
                 selectedAgent === agent 
                   ? 'border-secondary bg-secondary shadow-md' 
                   : 'border-gray-200 bg-white'
@@ -53,7 +53,7 @@ export default function RegisterStep2() {
         <View className="flex-1 justify-end pb-10">
           <TouchableOpacity 
             className="bg-primary w-full h-[60px] rounded-full items-center justify-center shadow-md active:opacity-80"
-            onPress={() => router.push('./step-3')}
+            onPress={() => router.push('/register/step-3')}
           >
             <Text className="text-white font-bold text-lg font-body">Dernière étape →</Text>
           </TouchableOpacity>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, SafeAreaView } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, SafeAreaView, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -62,7 +62,10 @@ export default function VoyageDetailScreen() {
             <Ionicons name="square-outline" size={24} color="#9CA3AF" />
             <Text className="text-gray-800 font-medium ml-3">Réserver les billets d'avion</Text>
           </TouchableOpacity>
-          <TouchableOpacity className="flex-row items-center p-3 border-b border-gray-50">
+          <TouchableOpacity 
+            className="flex-row items-center p-3 border-b border-gray-50"
+            onPress={() => router.push(`/passeport/${id}` as any)}
+          >
             <Ionicons name="square-outline" size={24} color="#9CA3AF" />
             <Text className="text-gray-800 font-medium ml-3">Scanner le passeport</Text>
             <View className="ml-auto bg-orange-100 px-2 py-1 rounded">
@@ -147,7 +150,7 @@ export default function VoyageDetailScreen() {
       <View className="mb-8">
         <View className="flex-row items-center justify-between mb-4">
           <Text className="font-bold text-gray-800 text-lg">Vos Vols</Text>
-          <TouchableOpacity onPress={() => router.push(`/bot-voyage/${id}`)}>
+          <TouchableOpacity onPress={() => Alert.alert("L'ajout de vols manuels sera disponible prochainement.")}>
             <Text className="text-primary font-bold">Ajouter +</Text>
           </TouchableOpacity>
         </View>
@@ -188,7 +191,10 @@ export default function VoyageDetailScreen() {
         </View>
       </View>
 
-      <TouchableOpacity className="border-2 border-dashed border-gray-300 rounded-2xl p-6 items-center justify-center mb-6 bg-gray-50">
+      <TouchableOpacity 
+        className="border-2 border-dashed border-gray-300 rounded-2xl p-6 items-center justify-center mb-6 bg-gray-50"
+        onPress={() => Alert.alert("L'upload de documents sera disponible dans la prochaine version.")}
+      >
         <View className="bg-white p-3 rounded-full mb-3 shadow-sm">
           <Ionicons name="cloud-upload-outline" size={28} color="#FF6B35" />
         </View>

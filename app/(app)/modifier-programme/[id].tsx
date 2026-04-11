@@ -157,11 +157,11 @@ export default function ModifierProgrammeScreen() {
                           {isDisabled && (
                             <View className="mt-3 pl-2 border-l-2 border-orange-200">
                               <Text className="text-xs text-gray-500 mb-2 ml-1">Alternatives suggérées :</Text>
-                              <View className="flex-row flex-wrap gap-2 ml-1">
-                                <TouchableOpacity className="bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
+                              <View className="flex-row flex-wrap ml-1">
+                                <TouchableOpacity className="mr-2 mb-2 bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
                                   <Text className="text-primary text-xs font-medium">+ Musée National</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity className="bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
+                                <TouchableOpacity className="mr-2 mb-2 bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
                                   <Text className="text-primary text-xs font-medium">+ Marché local</Text>
                                 </TouchableOpacity>
                               </View>
