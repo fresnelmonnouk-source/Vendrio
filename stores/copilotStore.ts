@@ -22,6 +22,7 @@ interface CopilotState {
   history: CopilotHistory[];
   
   // Actions
+  setSourceLanguage: (lang: string) => void;
   setTargetLanguage: (lang: string) => void;
   startListening: () => void;
   stopListening: () => void;
@@ -48,6 +49,7 @@ export const useCopilotStore = create<CopilotState>()(
       
       history: [],
       
+      setSourceLanguage: (lang) => set({ sourceLanguage: lang }),
       setTargetLanguage: (lang) => set({ targetLanguage: lang }),
       
       startListening: () => set({ 

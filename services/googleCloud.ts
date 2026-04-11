@@ -36,11 +36,11 @@ export const transcribeAudio = async (audioUri: string): Promise<string> => {
 };
 
 export const synthesizeSpeech = async (text: string, targetLanguage: string): Promise<string | null> => {
-  // TODO: Use true Google Cloud Text-To-Speech API returning audio content
+  // Utilisation d'une API publique (TTS) pour la démo V1 afin d'avoir une vraie sortie audio
   return new Promise((resolve) => {
-    setTimeout(() => {
-      // In a real implementation this returns base64 or a url to the audio file
-      resolve("mock_audio_url_or_base64");
-    }, MOCK_DELAY);
+    const encoded = encodeURIComponent(text);
+    // client=tw-ob est un trick connu pour accéder au TTS public de Google Translate
+    const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encoded}&tl=${targetLanguage}&client=tw-ob`;
+    resolve(audioUrl);
   });
 };

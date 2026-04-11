@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, Modal, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, withTiming, Easing } from 'react-native-reanimated';
 import { useCopilotStore } from '../../stores/copilotStore';
-import { transcribeAudio, translateText } from '../../services/googleCloud';
+import { transcribeAudio, translateText, synthesizeSpeech } from '../../services/googleCloud';
 
 export default function CopilotScreen() {
   const router = useRouter();
@@ -14,6 +14,7 @@ export default function CopilotScreen() {
     sourceText, translatedText, targetLanguage, sourceLanguage,
     startListening, stopListening, setProcessing,
     setTranslationResult, addToHistory,
+    setSourceLanguage, setTargetLanguage,
     botName
   } = useCopilotStore();
 
@@ -28,6 +29,8 @@ export default function CopilotScreen() {
   };
 
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [langModalVisible, setLangModalVisible] = useState(false);
+  const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
 
   // Animation values
   const pulseAnim = useSharedValue(1);
@@ -105,6 +108,37 @@ export default function CopilotScreen() {
     }
   }
 
+  async function playTranslation() {
+    if (!translatedText) return;
+    try {
+      const audioUrl = await synthesizeSpeech(translatedText, targetLanguage);
+      if (audioUrl) {
+        const { sound } = await Audio.Sound.createAsync({ uri: audioUrl });
+        await sound.playAsync();
+      }
+    } catch (err) {
+      console.error("Failed to play TTS", err);
+    }
+  }
+
+  const openLangModal = (type: 'source' | 'target') => {
+    setLangSelectionType(type);
+    setLangModalVisible(true);
+  };
+
+  const selectLanguage = (code: string) => {
+    if (langSelectionType === 'source') setSourceLanguage(code);
+    else setTargetLanguage(code);
+    setLangModalVisible(false);
+  };
+
+  const AVAILABLE_LANGUAGES = [
+    { code: 'fr', name: 'Français' },
+    { code: 'ja', name: 'Japonais' },
+    { code: 'en', name: 'Anglais' },
+    { code: 'es', name: 'Espagnol' }
+  ];
+
   return (
     <SafeAreaView className="flex-1 bg-[#1A0533]">
       {/* Header */}
@@ -120,13 +154,19 @@ export default function CopilotScreen() {
 
       {/* Language Selector Indicator */}
       <View className="px-6 mt-4 flex-row justify-center items-center">
-        <TouchableOpacity className="bg-white/10 px-5 py-2 rounded-full border border-white/5">
+        <TouchableOpacity 
+          className="bg-white/10 px-5 py-2 rounded-full border border-white/5"
+          onPress={() => openLangModal('source')}
+        >
           <Text className="text-white font-semibold">{getLangName(sourceLanguage)}</Text>
         </TouchableOpacity>
         <View className="mx-4">
           <Ionicons name="swap-horizontal" size={20} color="#FF6B35" />
         </View>
-        <TouchableOpacity className="bg-white/10 px-5 py-2 rounded-full border border-white/5">
+        <TouchableOpacity 
+          className="bg-white/10 px-5 py-2 rounded-full border border-white/5"
+          onPress={() => openLangModal('target')}
+        >
           <Text className="text-white font-semibold">{getLangName(targetLanguage)}</Text>
         </TouchableOpacity>
       </View>
@@ -166,7 +206,7 @@ export default function CopilotScreen() {
           <View className="mt-8 border-t border-white/10 pt-8">
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-[#7C3AED] text-xs font-bold tracking-widest uppercase">traduction ({targetLanguage})</Text>
-              <TouchableOpacity className="bg-white/10 p-3 rounded-full">
+              <TouchableOpacity className="bg-white/10 p-3 rounded-full" onPress={playTranslation}>
                 <Ionicons name="volume-high" size={20} color="white" />
               </TouchableOpacity>
             </View>
@@ -196,6 +236,31 @@ export default function CopilotScreen() {
           {isListening ? 'Enregistrement...' : 'Maintenir pour parler'}
         </Text>
       </View>
+
+      {/* Language Modal */}
+      <Modal visible={langModalVisible} transparent animationType="fade">
+        <Pressable className="flex-1 bg-black/60 justify-end" onPress={() => setLangModalVisible(false)}>
+          <View className="bg-[#1A0533] rounded-t-3xl border-t border-white/10 p-6 pb-12 w-full">
+            <Text className="text-white text-xl font-bold mb-6">
+              Choisir la langue {langSelectionType === 'source' ? 'source' : 'cible'}
+            </Text>
+            {AVAILABLE_LANGUAGES.map((lang) => (
+              <TouchableOpacity 
+                key={lang.code}
+                className="py-4 border-b border-white/5 flex-row justify-between items-center"
+                onPress={() => selectLanguage(lang.code)}
+              >
+                <Text className={`text-lg font-medium ${(langSelectionType === 'source' ? sourceLanguage : targetLanguage) === lang.code ? 'text-primary' : 'text-white'}`}>
+                  {lang.name}
+                </Text>
+                {(langSelectionType === 'source' ? sourceLanguage : targetLanguage) === lang.code && (
+                  <Ionicons name="checkmark-circle" size={24} color="#FF6B35" />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
