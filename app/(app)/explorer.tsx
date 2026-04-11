@@ -74,7 +74,7 @@ export default function ExplorerScreen() {
             {tendances.map((item, index) => (
               <TouchableOpacity key={item.id} className={`mr-4 ${index === tendances.length - 1 ? 'mr-12' : ''}`}>
                 <Image source={{ uri: item.img }} className="w-56 h-64 rounded-3xl bg-gray-200" />
-                <View className="absolute w-56 h-64 bg-black/40 rounded-3xl p-5 justify-end">
+                <View className="absolute inset-0 w-56 bg-black/40 rounded-3xl p-5 justify-end">
                   <Text className="text-white font-bold text-2xl" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{item.title}</Text>
                 </View>
               </TouchableOpacity>

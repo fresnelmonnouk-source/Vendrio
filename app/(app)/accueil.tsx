@@ -116,7 +116,7 @@ export default function AccueilScreen() {
               ].map((item, index) => (
                 <TouchableOpacity key={item.id} className={`mr-4 ${index === 2 ? 'mr-12' : ''}`}>
                   <Image source={{ uri: item.img }} className="w-40 h-48 rounded-2xl bg-gray-200" />
-                  <View className="absolute w-40 h-48 bg-black/40 rounded-2xl p-4 justify-end">
+                  <View className="absolute inset-0 w-40 bg-black/40 rounded-2xl p-4 justify-end">
                     <Text className="text-white font-bold text-lg">{item.title}</Text>
                   </View>
                 </TouchableOpacity>
