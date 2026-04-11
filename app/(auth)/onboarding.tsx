@@ -33,7 +33,7 @@ export default function OnboardingScreen() {
   };
 
   const skip = () => {
-    router.navigate('/(auth)/login');
+    router.push('/(auth)/login');
   };
 
   return (
@@ -76,18 +76,18 @@ export default function OnboardingScreen() {
         </View>
 
         {currentIndex === SLIDES.length - 1 ? (
-          <View className="space-y-4">
+          <View className="gap-4">
             <TouchableOpacity
-              onPress={() => router.navigate('/(auth)/register/step-1')}
-              className="bg-primary w-full h-14 rounded-full items-center justify-center shadow-md active:opacity-80"
+              onPress={() => router.push('/(auth)/register/step-1')}
+              className="bg-primary w-full h-14 rounded-2xl items-center justify-center shadow-md active:opacity-80"
             >
-              <Text className="text-white font-bold text-lg font-body">Commencer gratuitement →</Text>
+              <Text className="text-white font-bold text-lg font-body">Commencer gratuitement</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.navigate('/(auth)/login')}
-              className="w-full h-14 rounded-full items-center justify-center border-2 border-gray-200 active:bg-gray-50"
+              onPress={() => router.push('/(auth)/login')}
+              className="w-full h-11 rounded-2xl items-center justify-center bg-white border border-gray-200 active:bg-gray-50"
             >
-              <Text className="text-gray-700 font-bold text-lg font-body">J'ai déjà un compte</Text>
+              <Text className="text-gray-600 font-semibold text-base font-body">J'ai déjà un compte</Text>
             </TouchableOpacity>
           </View>
         ) : (

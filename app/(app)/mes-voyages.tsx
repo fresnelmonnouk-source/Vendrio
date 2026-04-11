@@ -67,7 +67,7 @@ export default function MesVoyagesScreen() {
         <ScrollView showsVerticalScrollIndicator={false} className="flex-1 px-6 pt-2">
           {filteredVoyages.length > 0 ? (
             filteredVoyages.map((voyage) => (
-              <VoyageCard key={voyage.id} voyage={voyage} onPress={() => router.push(`/(app)/voyage/${voyage.id}` as any)} />
+              <VoyageCard key={voyage.id} voyage={voyage} onPress={() => router.push(`/voyage/${voyage.id}` as any)} />
             ))
           ) : (
             <View className="flex-1 justify-center items-center py-20">
@@ -83,7 +83,7 @@ export default function MesVoyagesScreen() {
               
               <TouchableOpacity 
                 className="bg-primary px-6 py-3 rounded-full flex-row items-center shadow-sm shadow-orange-300"
-                onPress={() => router.push('/(app)/creer')}
+                onPress={() => router.push('/creer')}
               >
                 <Ionicons name="add" size={20} color="white" className="mr-2" />
                 <Text className="text-white font-bold">Créer un voyage</Text>

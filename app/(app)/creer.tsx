@@ -130,7 +130,7 @@ export default function CreerScreen() {
       if (result.data) {
         // Rediriger vers l'écran du programme
         const programmeId = result.data.id ?? 'v-1';
-        router.replace(`/(app)/programme/${programmeId}` as any);
+        router.replace(`/programme/${programmeId}` as any);
       }
     } catch (error) {
       console.error(error);

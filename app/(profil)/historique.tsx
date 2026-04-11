@@ -223,8 +223,8 @@ export default function HistoriqueScreen() {
             <TripCard
               key={voyage.id}
               voyage={voyage}
-              onPress={() => router.push(`/(app)/voyage/${voyage.id}`)}
-              onPosttrip={() => router.push(`/(app)/posttrip/${voyage.id}`)}
+              onPress={() => router.push(`/voyage/${voyage.id}`)}
+              onPosttrip={() => router.push(`/posttrip/${voyage.id}`)}
             />
           ))
         )}

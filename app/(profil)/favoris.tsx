@@ -134,7 +134,7 @@ export default function FavorisScreen() {
             Sauvegardez des destinations depuis l'onglet Explorer pour les retrouver ici.
           </Text>
           <TouchableOpacity
-            onPress={() => router.push('/(app)/explorer')}
+            onPress={() => router.push('/explorer')}
             className="bg-primary rounded-full px-8 py-3"
           >
             <Text className="text-white font-bold">Explorer les destinations</Text>
@@ -149,7 +149,7 @@ export default function FavorisScreen() {
             <FavCard
               key={fav.id}
               fav={fav}
-              onPlanPress={() => router.push('/(app)/creer')}
+              onPlanPress={() => router.push('/creer')}
               onRemovePress={() => {}}
             />
           ))}
