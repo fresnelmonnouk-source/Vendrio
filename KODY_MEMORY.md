@@ -44,8 +44,8 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS      : 3 — CoPilot KIKO
 SEMAINE EN COURS    : 10 / 13
-TÂCHE EN COURS      : Démarrage Phase 3 — S10 Traduction vocale CoPilot KIKO
-PROGRESSION GLOBALE : 70%
+TÂCHE EN COURS      : S10 Traduction vocale CoPilot KIKO (Enregistrement et UI immersive)
+PROGRESSION GLOBALE : 71%
 STATUT GLOBAL       : 🟢 Dans les temps
 
 PROCHAINE TÂCHE     : S10 Traduction vocale CoPilot KIKO (après validation CP2)
@@ -77,7 +77,7 @@ PHASE 2 — FONCTIONNALITÉS (S5-S9) — 100% ✅
   → CHECKPOINT 2 (fin S9) — ✅ Validé par Fresnel
 
 PHASE 3 — COPILOT KIKO (S10-S11) — 0%
-  S10 Traduction vocale           : 0% 🔄
+  S10 Traduction vocale           : 5% 🔄 (Planification architecturale validée)
   S11 Traduction visuelle         : 0% ⏳
   → CHECKPOINT 3 (fin S11)
 
@@ -138,6 +138,18 @@ Toute régression = bug bloquant priorité absolue.
     Reproduction: Clic sur 'J'ai déjà un compte'
     Cause       : Fichier login crachait silencieusement car URL Supabase absente (effet .env) + Text node parasite.
     Solution    : Fichier .env créé. Nettoyage Text nodes. Inversion routes absolues /(auth).
+    Résolu le   : 2026-04-11
+    Test régression : Non nécessaire
+    Débugué avec : KODY seul
+
+  [BUG-009] [Overlay dimensionnement flex-wrap et inset-0]
+    Détecté le  : 2026-04-11
+    Phase       : 3 · Semaine : 10
+    Fichier     : app/(app)/accueil.tsx, explorer.tsx
+    Description : Fond noir derrière le texte de la carte ne recouvrait pas l'image.
+    Reproduction: Regarder les destinations Accueil/Explorer.
+    Cause       : Propriété inset-0 avec NativeWind et flex wrappers ignorait la longueur parent non explicite.
+    Solution    : Dimensions fixes (w-40, w-56) et retrait layout bas.
     Résolu le   : 2026-04-11
     Test régression : Non nécessaire
     Débugué avec : KODY seul
