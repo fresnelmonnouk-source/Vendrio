@@ -41,7 +41,7 @@ export default function AccueilScreen() {
           <View className="px-6 py-4">
             <TouchableOpacity 
               className="rounded-3xl overflow-hidden shadow-sm"
-              onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
+              onPress={() => router.push(`/(app)/voyage/${voyageActif.id}` as any)}
             >
               <Image 
                 source={{ uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop' }} 
@@ -75,7 +75,7 @@ export default function AccueilScreen() {
             </View>
             <TouchableOpacity 
               className="mt-4 flex-row items-center justify-between bg-gray-50 p-4 rounded-2xl"
-              onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
+              onPress={() => router.push(`/(app)/voyage/${voyageActif.id}` as any)}
             >
               <Text className="font-medium text-gray-700">Continuer la préparation</Text>
               <Ionicons name="arrow-forward" size={20} color="#FF6B35" />
@@ -101,7 +101,7 @@ export default function AccueilScreen() {
           <View className="py-4 mb-6">
             <View className="px-6 mb-3 flex-row justify-between items-center">
               <Text className="text-lg font-bold">Inspirations</Text>
-              <TouchableOpacity onPress={() => router.push('/explorer')}>
+              <TouchableOpacity onPress={() => router.push('/(app)/explorer')}>
                 <Text className="text-primary font-medium text-sm">Voir tout</Text>
               </TouchableOpacity>
             </View>
@@ -161,7 +161,7 @@ export default function AccueilScreen() {
 
           <TouchableOpacity 
             className="w-full bg-primary py-4 rounded-full flex-row justify-center items-center mb-4 shadow-sm shadow-orange-300"
-            onPress={() => router.push('/creer')}
+            onPress={() => router.push('/(app)/creer')}
           >
             <Ionicons name="sparkles" size={20} color="white" className="mr-2" />
             <Text className="text-white font-bold text-lg ml-2">Créer mon premier voyage</Text>
@@ -169,7 +169,7 @@ export default function AccueilScreen() {
 
           <TouchableOpacity 
             className="w-full bg-white border border-gray-200 py-4 rounded-full justify-center items-center"
-            onPress={() => router.push('/explorer')}
+            onPress={() => router.push('/(app)/explorer')}
           >
             <Text className="text-gray-700 font-bold text-lg">Explorer les destinations</Text>
           </TouchableOpacity>

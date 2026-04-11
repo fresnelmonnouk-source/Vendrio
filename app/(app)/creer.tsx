@@ -122,14 +122,15 @@ export default function CreerScreen() {
     setIsGenerating(true);
     setMessages(prev => [
       ...prev, 
-      { id: 'generating', isBot: true, text: "Parfait ! Je prépare votre programme personnalisé.\nÇa prend moins de 60 secondes... ✨" }
+      { id: 'generating', isBot: true, text: "Parfait ! Je prépare votre programme personnalisé.\nCa prend moins de 60 secondes..." }
     ]);
 
     try {
       const result = await claudeService.generateProgramme(finalAnswers);
       if (result.data) {
         // Rediriger vers l'écran du programme
-        router.replace(`/programme/${result.data.id}` as any);
+        const programmeId = result.data.id ?? 'v-1';
+        router.replace(`/(app)/programme/${programmeId}` as any);
       }
     } catch (error) {
       console.error(error);
