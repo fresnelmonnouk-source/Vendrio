@@ -77,7 +77,7 @@ export default function LoginScreen() {
 
           <TouchableOpacity
             className="self-end mt-3 px-1 py-1"
-            onPress={() => router.push('/forgot-password')}
+            onPress={() => router.push('/(auth)/forgot-password')}
           >            <Text className="text-primary font-bold text-base">Mot de passe oublié ?</Text>
           </TouchableOpacity>
         </View>
@@ -97,7 +97,7 @@ export default function LoginScreen() {
 
         <View className="flex-row justify-center mt-10">
           <Text className="text-gray-600 text-base font-body">Nouveau voyageur ? </Text>
-          <TouchableOpacity onPress={() => router.replace('/register/step-1')}>
+          <TouchableOpacity onPress={() => router.replace('/(auth)/register/step-1')}>
             <Text className="text-primary font-bold text-base">Créer un compte</Text>
           </TouchableOpacity>
         </View>
