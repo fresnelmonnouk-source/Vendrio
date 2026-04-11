@@ -74,9 +74,9 @@ export default function ExplorerScreen() {
             {tendances.map((item, index) => (
               <TouchableOpacity key={item.id} className={`mr-4 ${index === tendances.length - 1 ? 'mr-12' : ''}`}>
                 <Image source={{ uri: item.img }} className="w-56 h-64 rounded-3xl bg-gray-200" />
-                <LinearGradient colors={['transparent', 'rgba(0,0,0,0.8)']} className="absolute inset-0 rounded-3xl p-5 justify-end">
+                <View className="absolute inset-0 bg-black/40 rounded-3xl p-5 justify-end">
                   <Text className="text-white font-bold text-2xl" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{item.title}</Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             ))}
           </ScrollView>
