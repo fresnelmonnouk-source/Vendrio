@@ -3,9 +3,10 @@ import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, Modal, Pressabl
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, withTiming, Easing } from 'react-native-reanimated';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, withTiming, Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { useCopilotStore } from '../../stores/copilotStore';
-import { transcribeAudio, translateText, synthesizeSpeech } from '../../services/googleCloud';
+import { transcribeAudio, translateText, synthesizeSpeech, translateImageOCR } from '../../services/googleCloud';
 
 const AVAILABLE_LANGUAGES = [
   { code: 'fr', name: 'Français' },
@@ -30,10 +31,10 @@ export default function CopilotScreen() {
   const router = useRouter();
   const { 
     isListening, isProcessing, isSpeaking,
-    sourceText, translatedText, targetLanguage, sourceLanguage,
+    sourceText, translatedText, targetLanguage, sourceLanguage, copilotMode,
     startListening, stopListening, setProcessing,
     setTranslationResult, addToHistory, history, clearHistory,
-    setSourceLanguage, setTargetLanguage,
+    setSourceLanguage, setTargetLanguage, setCopilotMode,
     botName
   } = useCopilotStore();
 
@@ -41,6 +42,9 @@ export default function CopilotScreen() {
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [cameraRef, setCameraRef] = useState<any>(null);
+  const [isScanning, setIsScanning] = useState(false);
 
   // Animation values
   const pulseAnim = useSharedValue(1);
@@ -118,6 +122,41 @@ export default function CopilotScreen() {
     }
   }
 
+  async function handleTakePicture() {
+    if (!cameraRef) return;
+    if (!cameraPermission?.granted) {
+      await requestCameraPermission();
+      if (!cameraPermission?.granted) return;
+    }
+
+    setIsScanning(true);
+    setTranslationResult('', ''); // Clear previous
+
+    try {
+      // 1. Take Picture
+      const photo = await cameraRef.takePictureAsync({ quality: 0.5, base64: false });
+      
+      // 2. Mock OCR Translate
+      const result = await translateImageOCR(photo.uri, targetLanguage);
+      
+      setTranslationResult(result.source, result.translated);
+      
+      // 3. Save History
+      addToHistory({
+        userId: 'local-user',
+        sourceText: result.source,
+        translatedText: result.translated,
+        sourceLanguage: sourceLanguage || 'fr',
+        targetLanguage,
+        type: 'camera'
+      });
+    } catch (error) {
+      console.error("Camera capture error:", error);
+    } finally {
+      setIsScanning(false);
+    }
+  }
+
   async function playTranslation() {
     if (!translatedText) return;
     try {
@@ -158,8 +197,24 @@ export default function CopilotScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Target Mode Selector */}
+      <View className="flex-row mx-6 mt-6 bg-white/5 rounded-full p-1 border border-white/10">
+        <TouchableOpacity 
+          className={`flex-1 py-2.5 rounded-full items-center ${copilotMode === 'voice' ? 'bg-[#7C3AED] shadow-lg' : ''}`}
+          onPress={() => setCopilotMode('voice')}
+        >
+          <Text className={`font-bold text-xs tracking-wider ${copilotMode === 'voice' ? 'text-white' : 'text-gray-400'}`}>VOIX</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          className={`flex-1 py-2.5 rounded-full items-center ${copilotMode === 'camera' ? 'bg-[#7C3AED] shadow-lg' : ''}`}
+          onPress={() => setCopilotMode('camera')}
+        >
+          <Text className={`font-bold text-xs tracking-wider ${copilotMode === 'camera' ? 'text-white' : 'text-gray-400'}`}>CAMÉRA</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Language Selector Indicator */}
-      <View className="px-6 mt-4 flex-row justify-center items-center">
+      <View className="px-6 mt-6 flex-row justify-center items-center">
         <TouchableOpacity 
           className="bg-white/10 px-5 py-2 rounded-full border border-white/5"
           onPress={() => openLangModal('source')}
@@ -177,71 +232,139 @@ export default function CopilotScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Main Conversation Area */}
-      <ScrollView className="flex-1 px-6 mt-10">
-        {!sourceText && !isListening && !isProcessing && (
-          <View className="flex-1 justify-center items-center mt-32">
-            <Ionicons name="mic-circle" size={100} color="rgba(255,255,255,0.1)" />
-            <Text className="text-gray-400 text-center text-lg mt-6 font-medium">Maintenez le bouton enfoncé pour parler à {botName}</Text>
-          </View>
-        )}
+      {/* Main Area */}
+      {copilotMode === 'voice' ? (
+        <>
+          <ScrollView className="flex-1 px-6 mt-6">
+            {!sourceText && !isListening && !isProcessing && (
+              <View className="flex-1 justify-center items-center mt-32">
+                <Ionicons name="mic-circle" size={100} color="rgba(255,255,255,0.1)" />
+                <Text className="text-gray-400 text-center text-lg mt-6 font-medium">Maintenez le bouton enfoncé pour parler à {botName}</Text>
+              </View>
+            )}
 
-        {isListening && !sourceText && (
-          <View className="flex-1 justify-center items-center mt-32">
-            <Text className="text-primary text-2xl font-bold italic">Je vous écoute...</Text>
-          </View>
-        )}
+            {isListening && !sourceText && (
+              <View className="flex-1 justify-center items-center mt-32">
+                <Text className="text-primary text-2xl font-bold italic">Je vous écoute...</Text>
+              </View>
+            )}
 
-        {sourceText ? (
-          <View className="mb-8">
-            <Text className="text-gray-400 text-xs font-bold tracking-widest mb-3">VOUS DITES</Text>
-            <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-              "{sourceText}"
+            {sourceText ? (
+              <View className="mb-8">
+                <Text className="text-gray-400 text-xs font-bold tracking-widest mb-3">VOUS DITES</Text>
+                <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+                  "{sourceText}"
+                </Text>
+              </View>
+            ) : null}
+
+            {isProcessing && (
+              <View className="flex-row items-center mt-10">
+                <View className="w-4 h-4 rounded-full bg-primary mr-3" />
+                <Text className="text-gray-300 font-bold text-lg">{botName} traduit votre phrase...</Text>
+              </View>
+            )}
+
+            {translatedText ? (
+              <View className="mt-8 border-t border-white/10 pt-8 flex-1 pb-10">
+                <View className="flex-row items-center justify-between mb-4">
+                  <Text className="text-[#7C3AED] text-xs font-bold tracking-widest uppercase">traduction ({targetLanguage})</Text>
+                  <TouchableOpacity className="bg-white/10 p-3 rounded-full" onPress={playTranslation}>
+                    <Ionicons name="volume-high" size={20} color="white" />
+                  </TouchableOpacity>
+                </View>
+                <Text className="text-white text-4xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+                  {translatedText}
+                </Text>
+              </View>
+            ) : null}
+          </ScrollView>
+
+          {/* Controls Voice */}
+          <View className="px-6 pb-12 pt-4 items-center">
+            <Animated.View style={animatedMicStyle}>
+              <TouchableOpacity 
+                onPressIn={handleStartRecording}
+                onPressOut={handleStopRecording}
+                activeOpacity={0.9}
+                className={`w-28 h-28 rounded-full items-center justify-center shadow-2xl ${
+                  isListening ? 'bg-primary' : 'bg-[#7C3AED]'
+                }`}
+              >
+                <Ionicons name="mic" size={48} color="white" />
+              </TouchableOpacity>
+            </Animated.View>
+            
+            <Text className={`mt-6 font-bold tracking-widest uppercase text-xs ${isListening ? 'text-primary' : 'text-gray-400'}`}>
+              {isListening ? 'Enregistrement...' : 'Maintenir pour parler'}
             </Text>
           </View>
-        ) : null}
-
-        {isProcessing && (
-          <View className="flex-row items-center mt-10">
-            <View className="w-4 h-4 rounded-full bg-primary mr-3" />
-            <Text className="text-gray-300 font-bold text-lg">{botName} traduit votre phrase...</Text>
-          </View>
-        )}
-
-        {translatedText ? (
-          <View className="mt-8 border-t border-white/10 pt-8">
-            <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-[#7C3AED] text-xs font-bold tracking-widest uppercase">traduction ({targetLanguage})</Text>
-              <TouchableOpacity className="bg-white/10 p-3 rounded-full" onPress={playTranslation}>
-                <Ionicons name="volume-high" size={20} color="white" />
+        </>
+      ) : (
+        /* Camera Mode */
+        <View className="flex-1 px-6 mt-6 pb-12">
+          {!cameraPermission?.granted ? (
+            <View className="flex-1 justify-center items-center">
+              <Text className="text-white mb-4 text-center">TravelFlow AI a besoin d'accéder à la caméra pour la traduction visuelle.</Text>
+              <TouchableOpacity onPress={requestCameraPermission} className="bg-primary px-6 py-3 rounded-full">
+                <Text className="text-white font-bold">Autoriser la caméra</Text>
               </TouchableOpacity>
             </View>
-            <Text className="text-white text-4xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-              {translatedText}
-            </Text>
-          </View>
-        ) : null}
-      </ScrollView>
+          ) : (
+            <View className="flex-1 rounded-[32px] overflow-hidden bg-black relative border border-white/10">
+              <CameraView 
+                style={{ flex: 1 }} 
+                facing="back"
+                ref={(ref) => setCameraRef(ref)}
+              />
 
-      {/* Controls */}
-      <View className="px-6 pb-12 pt-6 items-center">
-        <Animated.View style={animatedMicStyle}>
-          <TouchableOpacity 
-            onPressIn={handleStartRecording}
-            onPressOut={handleStopRecording}
-            activeOpacity={0.9}
-            className={`w-28 h-28 rounded-full items-center justify-center shadow-2xl ${
-              isListening ? 'bg-primary' : 'bg-[#7C3AED]'
-            }`}
-          >
-            <Ionicons name="mic" size={48} color="white" />
-          </TouchableOpacity>
-        </Animated.View>
-        
-        <Text className={`mt-6 font-bold tracking-widest uppercase text-xs ${isListening ? 'text-primary' : 'text-gray-400'}`}>
-          {isListening ? 'Enregistrement...' : 'Maintenir pour parler'}
-        </Text>
-      </View>
+              {/* Scanning Overlay */}
+              {isScanning && (
+                <View className="absolute inset-0 bg-black/60 items-center justify-center z-10">
+                  <Animated.View entering={FadeIn} className="items-center">
+                    <Ionicons name="scan-outline" size={80} color="#FF6B35" />
+                    <Text className="text-white mt-4 font-bold text-lg">Analyse visuelle...</Text>
+                  </Animated.View>
+                </View>
+              )}
+
+              {/* Result Overlay */}
+              {translatedText && !isScanning && (
+                <View className="absolute inset-0 bg-black/80 p-6 pt-10 z-20">
+                  <TouchableOpacity 
+                    className="absolute top-4 right-4 bg-white/20 w-10 h-10 rounded-full items-center justify-center z-30"
+                    onPress={() => setTranslationResult('', '')}
+                  >
+                    <Ionicons name="close" size={20} color="white" />
+                  </TouchableOpacity>
+                  
+                  <ScrollView showsVerticalScrollIndicator={false}>
+                    <Text className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-2">Texte détecté</Text>
+                    <Text className="text-white text-lg font-medium mb-8">"{sourceText}"</Text>
+                    
+                    <View className="h-px bg-white/20 w-full mb-8" />
+                    
+                    <Text className="text-primary text-xs font-bold tracking-widest uppercase mb-2">Traduction ({targetLanguage})</Text>
+                    <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{translatedText}</Text>
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Camera Trigger */}
+              {!isScanning && !translatedText && (
+                <View className="absolute bottom-8 left-0 right-0 items-center z-10">
+                  <TouchableOpacity 
+                    onPress={handleTakePicture}
+                    className="w-20 h-20 rounded-full border-4 border-white items-center justify-center"
+                  >
+                    <View className="w-16 h-16 rounded-full bg-white/50" />
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+      )}
 
       {/* Language Modal */}
       <Modal visible={langModalVisible} transparent animationType="fade">

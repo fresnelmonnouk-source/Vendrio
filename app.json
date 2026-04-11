@@ -18,7 +18,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "ai.travelflow.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "TravelFlow AI a besoin du microphone pour écouter et traduire vos paroles."
+        "NSMicrophoneUsageDescription": "TravelFlow AI a besoin du microphone pour écouter et traduire vos paroles.",
+        "NSCameraUsageDescription": "TravelFlow AI a besoin de la caméra pour scanner et traduire visuellement votre environnement."
       }
     },
     "android": {
@@ -29,7 +30,8 @@
       "package": "ai.travelflow.app",
       "permissions": [
         "android.permission.DETECT_SCREEN_CAPTURE",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
       ]
     },
     "web": {

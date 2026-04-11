@@ -44,3 +44,19 @@ export const synthesizeSpeech = async (text: string, targetLanguage: string): Pr
     resolve(audioUrl);
   });
 };
+
+export const translateImageOCR = async (imageUri: string, targetLanguage: string): Promise<{ source: string, translated: string }> => {
+  // TODO: Use true Google Cloud Vision API for OCR + Translation
+  // Currently mocked to simulate photo scanning
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const mockResults = [
+        { source: "MENU\n- Ramens au porc épicé\n- Sushi assortiment\n- Thé vert", translated: "MENU\n- Spicy Pork Ramen\n- Sushi Assortment\n- Green Tea" },
+        { source: "Interdit de stationner\nRisque de fourrière", translated: "No parking\nTow-away zone" },
+        { source: "Avertissement:\nL'eau de cette fontaine n'est pas potable.", translated: "Warning:\nThe water from this fountain is not drinkable." }
+      ];
+      const randomResult = mockResults[Math.floor(Math.random() * mockResults.length)];
+      resolve(randomResult);
+    }, MOCK_DELAY + 2000);
+  });
+};

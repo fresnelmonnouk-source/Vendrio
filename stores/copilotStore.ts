@@ -8,6 +8,7 @@ interface CopilotState {
   botName: string;
   sourceLanguage: string;
   targetLanguage: string;
+  copilotMode: 'voice' | 'camera';
   
   // Real-time states
   isListening: boolean;
@@ -22,6 +23,7 @@ interface CopilotState {
   history: CopilotHistory[];
   
   // Actions
+  setCopilotMode: (mode: 'voice' | 'camera') => void;
   setSourceLanguage: (lang: string) => void;
   setTargetLanguage: (lang: string) => void;
   startListening: () => void;
@@ -39,6 +41,7 @@ export const useCopilotStore = create<CopilotState>()(
       botName: 'KIKO',
       sourceLanguage: 'fr',
       targetLanguage: 'ja', // Default to Japanese based on Phase 2
+      copilotMode: 'voice',
       
       isListening: false,
       isProcessing: false,
@@ -49,6 +52,7 @@ export const useCopilotStore = create<CopilotState>()(
       
       history: [],
       
+      setCopilotMode: (mode) => set({ copilotMode: mode }),
       setSourceLanguage: (lang) => set({ sourceLanguage: lang }),
       setTargetLanguage: (lang) => set({ targetLanguage: lang }),
       
