@@ -47,10 +47,7 @@ export default function AccueilScreen() {
                 source={{ uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop' }} 
                 className="w-full h-64 bg-gray-200"
               />
-              <LinearGradient
-                colors={['transparent', 'rgba(0,0,0,0.8)']}
-                className="absolute inset-0 p-6 justify-end"
-              >
+              <View className="absolute inset-0 w-full bg-black/40 rounded-t-3xl p-6 justify-end">
                 <View className="bg-primary/90 self-start px-3 py-1 rounded-full mb-3">
                   <Text className="text-white font-bold text-xs">J-23</Text>
                 </View>
@@ -60,7 +57,7 @@ export default function AccueilScreen() {
                 <Text className="text-gray-200 text-sm">
                   {voyageActif.travelerCount} voyageurs · {new Date(voyageActif.startDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} - {new Date(voyageActif.endDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                 </Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -116,7 +113,7 @@ export default function AccueilScreen() {
               ].map((item, index) => (
                 <TouchableOpacity key={item.id} className={`mr-4 ${index === 2 ? 'mr-12' : ''}`}>
                   <Image source={{ uri: item.img }} className="w-40 h-48 rounded-2xl bg-gray-200" />
-                  <View className="absolute inset-0 w-40 bg-black/40 rounded-2xl p-4 justify-end">
+                  <View className="absolute inset-0 w-40 bg-black/40 rounded-t-2xl p-4 justify-end">
                     <Text className="text-white font-bold text-lg">{item.title}</Text>
                   </View>
                 </TouchableOpacity>
