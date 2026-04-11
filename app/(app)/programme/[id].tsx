@@ -73,7 +73,7 @@ export default function ProgrammeScreen() {
             <Text className="text-gray-800 font-bold text-xl mb-1">Jour {day.dayNumber} — {day.city}</Text>
             <Text className="text-gray-500 mb-4">{day.title}</Text>
             
-            {day.photoSuggestionUrl && (
+            {!!day.photoSuggestionUrl && (
               <Image 
                 source={{ uri: day.photoSuggestionUrl }} 
                 className="w-full h-40 rounded-2xl mb-4"

@@ -229,7 +229,7 @@ export default function CreerScreen() {
       >
         {messages.map((msg, index) => (
           <View 
-            key={msg.id} 
+            key={`${msg.id}-${index}`} 
             className={`mb-6 max-w-[85%] ${msg.isBot ? 'self-start' : 'self-end'}`}
           >
             {msg.isBot && index === messages.length - 1 && isGenerating ? (

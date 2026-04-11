@@ -154,6 +154,36 @@ Toute régression = bug bloquant priorité absolue.
     Test régression : Non nécessaire
     Débugué avec : KODY seul
 
+  [BUG-010] [Crash programme Text strings]
+    Détecté le  : 2026-04-12
+    Phase       : 3 · Checkpoint 3 / Test EndToEnd
+    Fichier     : app/(app)/programme/[id].tsx
+    Description : 'Text strings must be rendered within a <Text> component' au chargement.
+    Cause       : 'day.photoSuggestionUrl &&' renvoyait une string vide ("") considérée comme noeud texte.
+    Solution    : Ajout conversion booléenne '!!day.photoSuggestionUrl'.
+    Résolu le   : 2026-04-12
+    Débugué avec : KODY seul
+
+  [BUG-011] [SyntaxError Copilot]
+    Détecté le  : 2026-04-12
+    Phase       : 3 · Semaine : 10
+    Fichier     : app/(app)/copilot.tsx
+    Description : 'SyntaxError: return outside of function' à la ligne 146.
+    Cause       : Artefact '};' résiduel après une édition.
+    Solution    : Suppression manuelle du noeud residuel.
+    Résolu le   : 2026-04-12
+    Débugué avec : KODY seul
+
+  [BUG-012] [Warning Array Key Brief IA]
+    Détecté le  : 2026-04-12
+    Phase       : 3 · Checkpoint 3 / Test EndToEnd
+    Fichier     : app/(app)/creer.tsx
+    Description : 'Encountered two children with the same key' dans le chat.
+    Cause       : Soumissions multiples rapides généraient plusieurs messages avec le même ID ('generating').
+    Solution    : key={`${msg.id}-${index}`} lors du rendu.
+    Résolu le   : 2026-04-12
+    Débugué avec : KODY seul
+
 FORMAT D'ENTRÉE BUG :
   [BUG-NNN] [titre court]
     Détecté le  : [date]

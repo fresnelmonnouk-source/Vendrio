@@ -142,8 +142,6 @@ export default function CopilotScreen() {
     setLangModalVisible(false);
   };
 
-  };
-
   return (
     <SafeAreaView className="flex-1 bg-[#1A0533]">
       {/* Header */}
