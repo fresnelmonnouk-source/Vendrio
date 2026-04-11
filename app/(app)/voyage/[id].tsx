@@ -79,7 +79,7 @@ export default function VoyageDetailScreen() {
       {/* ── PreTrip Banner ── */}
       <TouchableOpacity
         className="mb-6 rounded-2xl overflow-hidden"
-        onPress={() => router.push(`/pretrip/${id}`)}
+        onPress={() => router.push(`/(app)/pretrip/${id}`)}
         activeOpacity={0.85}
       >
         <LinearGradient
@@ -109,7 +109,7 @@ export default function VoyageDetailScreen() {
       {/* ── Passeport Card ── */}
       <TouchableOpacity
         className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6 flex-row items-center"
-        onPress={() => router.push(`/passeport/${id}`)}
+        onPress={() => router.push(`/(app)/passeport/${id}`)}
         activeOpacity={0.8}
       >
         <View className="bg-green-100 w-12 h-12 rounded-full items-center justify-center mr-4">
@@ -130,7 +130,7 @@ export default function VoyageDetailScreen() {
       {/* ── Bot Voyage ── */}
       <TouchableOpacity
         className="bg-white rounded-2xl border border-orange-100 shadow-sm p-4 mb-6 flex-row items-center"
-        onPress={() => router.push(`/bot-voyage/${id}`)}
+        onPress={() => router.push(`/(app)/bot-voyage/${id}`)}
         activeOpacity={0.8}
       >
         <View className="bg-orange-100 w-12 h-12 rounded-full items-center justify-center mr-4">
@@ -147,7 +147,7 @@ export default function VoyageDetailScreen() {
       <View className="mb-8">
         <View className="flex-row items-center justify-between mb-4">
           <Text className="font-bold text-gray-800 text-lg">Vos Vols</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push(`/(app)/bot-voyage/${id}`)}>
             <Text className="text-primary font-bold">Ajouter +</Text>
           </TouchableOpacity>
         </View>
@@ -294,7 +294,7 @@ export default function VoyageDetailScreen() {
           </TouchableOpacity>
           <TouchableOpacity 
             className={`px-6 py-4 items-center border-b-2 ${activeTab === 'itineraire' ? 'border-primary' : 'border-transparent'}`}
-            onPress={() => router.push(`/programme/${id}`)}
+            onPress={() => router.push(`/(app)/programme/${id}`)}
           >
             <Text className="font-bold text-gray-500">Itinéraire</Text>
           </TouchableOpacity>
@@ -324,7 +324,7 @@ export default function VoyageDetailScreen() {
             </Text>
             <TouchableOpacity 
               className="mt-6 bg-primary px-6 py-3 rounded-full"
-              onPress={() => router.push(`/programme/${id}`)}
+              onPress={() => router.push(`/(app)/programme/${id}`)}
             >
               <Text className="text-white font-bold">Voir l'itinéraire</Text>
             </TouchableOpacity>

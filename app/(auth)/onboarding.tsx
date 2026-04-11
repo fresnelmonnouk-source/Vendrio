@@ -33,7 +33,7 @@ export default function OnboardingScreen() {
   };
 
   const skip = () => {
-    router.replace('/(auth)/login');
+    router.navigate('/(auth)/login');
   };
 
   return (
@@ -78,13 +78,13 @@ export default function OnboardingScreen() {
         {currentIndex === SLIDES.length - 1 ? (
           <View className="space-y-4">
             <TouchableOpacity
-              onPress={() => router.replace('/(auth)/register/step-1')}
+              onPress={() => router.navigate('/(auth)/register/step-1')}
               className="bg-primary w-full h-14 rounded-full items-center justify-center shadow-md active:opacity-80"
             >
               <Text className="text-white font-bold text-lg font-body">Commencer gratuitement →</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.replace('/(auth)/login')}
+              onPress={() => router.navigate('/(auth)/login')}
               className="w-full h-14 rounded-full items-center justify-center border-2 border-gray-200 active:bg-gray-50"
             >
               <Text className="text-gray-700 font-bold text-lg font-body">J'ai déjà un compte</Text>

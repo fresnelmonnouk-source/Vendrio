@@ -25,7 +25,7 @@ export default function RegisterStep1() {
             Créons votre compte
           </Text>
           <View className="bg-green-100 self-start px-3 py-1.5 rounded-full border border-green-200">
-            <Text className="text-green-800 font-bold font-body text-sm">C'est gratuit, pour toujours ✨</Text>
+            <Text className="text-green-800 font-bold font-body text-sm">C'est gratuit, pour toujours</Text>
           </View>
         </View>
 

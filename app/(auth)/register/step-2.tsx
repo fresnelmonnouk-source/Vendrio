@@ -45,7 +45,7 @@ export default function RegisterStep2() {
         {selectedAgent === 'KIKO' && (
           <View className="bg-green-100 border border-green-300 p-5 rounded-2xl shadow-sm">
             <Text className="text-green-800 font-body font-bold text-base leading-relaxed">
-              ✨ Excellent choix ! KIKO est le spécialiste de la traduction en temps réel et de la culture locale.
+              Excellent choix ! KIKO est le spécialiste de la traduction en temps réel et de la culture locale.
             </Text>
           </View>
         )}
@@ -53,7 +53,7 @@ export default function RegisterStep2() {
         <View className="flex-1 justify-end pb-10">
           <TouchableOpacity 
             className="bg-primary w-full h-[60px] rounded-full items-center justify-center shadow-md active:opacity-80"
-            onPress={() => router.push('/(auth)/register/step-3')}
+            onPress={() => router.push('./step-3')}
           >
             <Text className="text-white font-bold text-lg font-body">Dernière étape →</Text>
           </TouchableOpacity>

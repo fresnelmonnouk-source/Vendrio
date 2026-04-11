@@ -36,7 +36,7 @@ export default function LoginScreen() {
       >
         <View className="mb-12">
           <Text className="font-title text-[40px] leading-tight font-bold text-gray-900 mb-3">
-            Bon retour 👋
+            Bon retour
           </Text>
           <Text className="font-body text-gray-600 text-lg">
             Prêt pour votre prochaine aventure ?

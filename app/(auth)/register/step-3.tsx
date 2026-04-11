@@ -45,7 +45,7 @@ export default function RegisterStep3() {
   };
 
   const submit = () => {
-    router.replace('/(auth)/verify-email');
+    router.navigate('/(app)/accueil');
   };
 
   return (
@@ -98,7 +98,7 @@ export default function RegisterStep3() {
             disabled={!code.every(d => d !== '')}
             onPress={submit}
           >
-            <Text className="text-white font-bold text-lg font-body">Créer mon compte 🎉</Text>
+            <Text className="text-white font-bold text-lg font-body">Créer mon compte</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

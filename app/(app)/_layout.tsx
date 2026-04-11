@@ -68,8 +68,15 @@ export default function AppLayout() {
           tabBarIcon: ({ color }) => <Ionicons name="sparkles" size={24} color={color} />,
         }}
       />
-      
-      {/* Exclure les écrans liés aux navigations enfants dynamiques si nécessaire via configuration de display */}
+
+      {/* ── Masquer tous les sous-écrans dynamiques de la tab bar ── */}
+      <Tabs.Screen name="voyage/[id]"             options={{ href: null }} />
+      <Tabs.Screen name="programme/[id]"          options={{ href: null }} />
+      <Tabs.Screen name="modifier-programme/[id]" options={{ href: null }} />
+      <Tabs.Screen name="pretrip/[id]"            options={{ href: null }} />
+      <Tabs.Screen name="passeport/[id]"          options={{ href: null }} />
+      <Tabs.Screen name="bot-voyage/[id]"         options={{ href: null }} />
+      <Tabs.Screen name="posttrip/[id]"           options={{ href: null }} />
     </Tabs>
   );
 }

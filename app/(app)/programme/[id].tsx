@@ -210,7 +210,7 @@ export default function ProgrammeScreen() {
         <View className="flex-1">
           <View className="flex-row items-center mb-1">
             <View className="bg-orange-100 px-2 py-0.5 rounded mr-2">
-              <Text className="text-primary font-bold text-xs">✨ Programme IA</Text>
+              <Text className="text-primary font-bold text-xs">Programme IA</Text>
             </View>
             <Text className="text-gray-500 text-xs font-medium">&lt; 60s</Text>
           </View>
@@ -247,13 +247,13 @@ export default function ProgrammeScreen() {
       <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 px-6 flex-row shadow-lg pb-safe">
         <TouchableOpacity 
           className="flex-1 bg-gray-100 py-3.5 rounded-full mr-3 items-center"
-          onPress={() => router.push(`/modifier-programme/${id}`)}
+          onPress={() => router.push(`/(app)/modifier-programme/${id}`)}
         >
           <Text className="text-gray-700 font-bold">Modifier</Text>
         </TouchableOpacity>
         <TouchableOpacity 
           className="flex-1 bg-primary py-3.5 rounded-full items-center flex-row justify-center"
-          onPress={() => router.push(`/voyage/${id}`)}
+          onPress={() => router.push(`/(app)/voyage/${id}`)}
         >
           <Text className="text-white font-bold mr-2">Sauvegarder</Text>
           <Ionicons name="checkmark" size={18} color="white" />
