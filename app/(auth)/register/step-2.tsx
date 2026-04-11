@@ -53,7 +53,7 @@ export default function RegisterStep2() {
         <View className="flex-1 justify-end pb-10">
           <TouchableOpacity 
             className="bg-primary w-full h-[60px] rounded-full items-center justify-center shadow-md active:opacity-80"
-            onPress={() => router.push('/(auth)/register/step-3')}
+            onPress={() => router.push('/register/step-3')}
           >
             <Text className="text-white font-bold text-lg font-body">Dernière étape →</Text>
           </TouchableOpacity>
