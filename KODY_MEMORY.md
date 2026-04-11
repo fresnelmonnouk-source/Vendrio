@@ -44,7 +44,7 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS      : 3 — CoPilot KIKO
 SEMAINE EN COURS    : 10 / 13
-TÂCHE EN COURS      : ⚠️ CHECKPOINT 2 — En attente validation Fresnel
+TÂCHE EN COURS      : Démarrage Phase 3 — S10 Traduction vocale CoPilot KIKO
 PROGRESSION GLOBALE : 70%
 STATUT GLOBAL       : 🟢 Dans les temps
 
@@ -74,10 +74,10 @@ PHASE 2 — FONCTIONNALITÉS (S5-S9) — 100% ✅
   S7 DIY + Mon voyage + Documents : 100% ✅
   S8 PreTrip + Passeport + Bot    : 100% ✅
   S9 PostTrip + Profil + Params   : 100% ✅
-  → CHECKPOINT 2 (fin S9) — ⚠️ En attente test Fresnel
+  → CHECKPOINT 2 (fin S9) — ✅ Validé par Fresnel
 
 PHASE 3 — COPILOT KIKO (S10-S11) — 0%
-  S10 Traduction vocale           : 0% ⏳
+  S10 Traduction vocale           : 0% 🔄
   S11 Traduction visuelle         : 0% ⏳
   → CHECKPOINT 3 (fin S11)
 
@@ -130,7 +130,17 @@ Toute régression = bug bloquant priorité absolue.
   [Aucun au démarrage]
 
 ### ✅ Bugs résolus (historique)
-  [Aucun au démarrage]
+  [BUG-008] [Crash navigation Auth UnmatchedRoute]
+    Détecté le  : 2026-04-11
+    Phase       : 3 · Semaine : 10
+    Fichier     : app/(auth)/onboarding.tsx, login.tsx
+    Description : Impossible de naviguer sur la page de connexion, écran Sitemap.
+    Reproduction: Clic sur 'J'ai déjà un compte'
+    Cause       : Fichier login crachait silencieusement car URL Supabase absente (effet .env) + Text node parasite.
+    Solution    : Fichier .env créé. Nettoyage Text nodes. Inversion routes absolues /(auth).
+    Résolu le   : 2026-04-11
+    Test régression : Non nécessaire
+    Débugué avec : KODY seul
 
 FORMAT D'ENTRÉE BUG :
   [BUG-NNN] [titre court]
@@ -925,6 +935,13 @@ sans validation Fresnel du checkpoint précédent.
   Bloquants   : Aucun
   SKILLS      : N/A
   Prochaine   : CHECKPOINT 2 — test Fresnel → puis S10 CoPilot KIKO
+  Validé par  : Fresnel ✅
+
+### Session 10 — 2026-04-11
+  Tâche       : Débogage post-CP2 (Build Android + Navigation)
+  Progression : 100% (Bugs résolus)
+  Livré       : Correction des routes absolues invalides, ajout explicite des écrans dans _layout.tsx, création .env (Supabase), suppression Text node illégal dans JSX.
+  Décisions   : Les groupes de route (auth) ne sont jamais utilisés dans les URLs Expo Router V3. Le .env est indispensable au démarrage d'Expo Router.
   Validé par  : Fresnel ✅
 
 ### Sessions suivantes
