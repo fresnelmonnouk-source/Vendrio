@@ -93,7 +93,8 @@ export default function ForgotPasswordScreen() {
           <TouchableOpacity
             className="w-full h-[60px] rounded-full border-2 border-primary items-center justify-center bg-transparent active:bg-gray-50"
             onPress={() => router.replace('/login')}
-          >            <Text className="text-primary font-bold text-lg font-body">Retour à la connexion</Text>
+          >
+            <Text className="text-primary font-bold text-lg font-body">Retour à la connexion</Text>
           </TouchableOpacity>
         )}
       </KeyboardAvoidingView>
