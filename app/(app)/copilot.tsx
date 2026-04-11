@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, Modal, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -43,7 +43,7 @@ export default function CopilotScreen() {
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
   const [cameraPermission, requestCameraPermission] = Camera.useCameraPermissions();
-  const [cameraRef, setCameraRef] = useState<any>(null);
+  const cameraRef = useRef<any>(null);
   const [isScanning, setIsScanning] = useState(false);
 
   // Animation values
@@ -123,7 +123,7 @@ export default function CopilotScreen() {
   }
 
   async function handleTakePicture() {
-    if (!cameraRef) return;
+    if (!cameraRef.current) return;
     if (!cameraPermission?.granted) {
       await requestCameraPermission();
       if (!cameraPermission?.granted) return;
@@ -134,7 +134,7 @@ export default function CopilotScreen() {
 
     try {
       // 1. Take Picture
-      const photo = await cameraRef.takePictureAsync({ quality: 0.5, base64: false });
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.5, base64: false });
       
       // 2. Mock OCR Translate
       const result = await translateImageOCR(photo.uri, targetLanguage);
@@ -315,7 +315,7 @@ export default function CopilotScreen() {
               <Camera 
                 style={{ flex: 1 }} 
                 type={CameraType.back}
-                ref={(ref) => setCameraRef(ref)}
+                ref={cameraRef}
               />
 
               {/* Scanning Overlay */}
