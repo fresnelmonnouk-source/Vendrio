@@ -20,9 +20,17 @@ export const translateText = async (text: string, targetLanguage: string): Promi
 
 export const transcribeAudio = async (audioUri: string): Promise<string> => {
   // TODO: Use true Google Cloud Speech-To-Text API via Edge Function or direct REST
+  // Currently, audio content is not sent anywhere. We mock transcription to visualize UI.
   return new Promise((resolve) => {
     setTimeout(() => {
-      resolve("Bonjour, où se trouve la gare s'il vous plaît ?");
+      const mockPhrases = [
+        "Bonjour, où se trouve la gare s'il vous plaît ?",
+        "Combien coûte ce souvenir ?",
+        "Merci pour l'excellent repas.",
+        "Où sont les toilettes publiques ?"
+      ];
+      const randomPhrase = mockPhrases[Math.floor(Math.random() * mockPhrases.length)];
+      resolve(randomPhrase);
     }, MOCK_DELAY + 1000);
   });
 };
