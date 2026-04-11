@@ -7,30 +7,40 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, wit
 import { useCopilotStore } from '../../stores/copilotStore';
 import { transcribeAudio, translateText, synthesizeSpeech } from '../../services/googleCloud';
 
+const AVAILABLE_LANGUAGES = [
+  { code: 'fr', name: 'Français' },
+  { code: 'ja', name: 'Japonais' },
+  { code: 'en', name: 'Anglais' },
+  { code: 'es', name: 'Espagnol' },
+  { code: 'it', name: 'Italien' },
+  { code: 'de', name: 'Allemand' },
+  { code: 'pt', name: 'Portugais' },
+  { code: 'zh', name: 'Chinois' },
+  { code: 'ko', name: 'Coréen' },
+  { code: 'ru', name: 'Russe' },
+  { code: 'ar', name: 'Arabe' }
+];
+
+const getLangName = (code: string) => {
+  const lang = AVAILABLE_LANGUAGES.find(l => l.code === code);
+  return lang ? lang.name : code.toUpperCase();
+};
+
 export default function CopilotScreen() {
   const router = useRouter();
   const { 
     isListening, isProcessing, isSpeaking,
     sourceText, translatedText, targetLanguage, sourceLanguage,
     startListening, stopListening, setProcessing,
-    setTranslationResult, addToHistory,
+    setTranslationResult, addToHistory, history, clearHistory,
     setSourceLanguage, setTargetLanguage,
     botName
   } = useCopilotStore();
 
-  const getLangName = (code: string) => {
-    switch(code) {
-      case 'fr': return 'Français';
-      case 'ja': return 'Japonais';
-      case 'en': return 'Anglais';
-      case 'es': return 'Espagnol';
-      default: return code.toUpperCase();
-    }
-  };
-
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
+  const [historyModalVisible, setHistoryModalVisible] = useState(false);
 
   // Animation values
   const pulseAnim = useSharedValue(1);
@@ -132,12 +142,7 @@ export default function CopilotScreen() {
     setLangModalVisible(false);
   };
 
-  const AVAILABLE_LANGUAGES = [
-    { code: 'fr', name: 'Français' },
-    { code: 'ja', name: 'Japonais' },
-    { code: 'en', name: 'Anglais' },
-    { code: 'es', name: 'Espagnol' }
-  ];
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-[#1A0533]">
@@ -147,7 +152,10 @@ export default function CopilotScreen() {
           <Ionicons name="close" size={24} color="white" />
         </TouchableOpacity>
         <Text className="text-white font-bold text-lg tracking-wider">{botName} COPILOT</Text>
-        <TouchableOpacity className="w-10 h-10 bg-white/10 rounded-full items-center justify-center">
+        <TouchableOpacity 
+          className="w-10 h-10 bg-white/10 rounded-full items-center justify-center"
+          onPress={() => setHistoryModalVisible(true)}
+        >
           <Ionicons name="time-outline" size={20} color="white" />
         </TouchableOpacity>
       </View>
@@ -260,6 +268,50 @@ export default function CopilotScreen() {
             ))}
           </View>
         </Pressable>
+      </Modal>
+
+      {/* History Modal */}
+      <Modal visible={historyModalVisible} animationType="slide" presentationStyle="pageSheet">
+        <SafeAreaView className="flex-1 bg-[#1A0533]">
+          <View className="px-6 pt-6 pb-4 border-b border-white/10 flex-row justify-between items-center bg-[#1A0533]">
+            <Text className="text-white text-xl font-bold">Historique</Text>
+            <TouchableOpacity onPress={() => setHistoryModalVisible(false)} className="bg-white/10 p-2 rounded-full">
+              <Ionicons name="close" size={24} color="white" />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView className="flex-1 px-6">
+            {history.length === 0 ? (
+              <View className="flex-1 justify-center items-center mt-32">
+                <Ionicons name="time-outline" size={60} color="rgba(255,255,255,0.2)" />
+                <Text className="text-gray-400 mt-4 font-medium text-center">Aucune traduction enregistrée.</Text>
+              </View>
+            ) : (
+              <View className="mt-4 pb-12">
+                <View className="flex-row justify-between items-center mb-6">
+                  <Text className="text-gray-400 text-sm">{history.length} traductions</Text>
+                  <TouchableOpacity onPress={clearHistory}>
+                    <Text className="text-primary font-bold text-sm">Tout effacer</Text>
+                  </TouchableOpacity>
+                </View>
+                {history.map((item) => (
+                  <View key={item.id} className="bg-white/5 rounded-2xl p-5 mb-4 border border-white/5">
+                    <View className="flex-row justify-between items-start mb-2">
+                      <View className="bg-white/10 px-2 py-1 rounded">
+                        <Text className="text-gray-300 text-xs font-bold">{getLangName(item.sourceLanguage)} → {getLangName(item.targetLanguage)}</Text>
+                      </View>
+                      <Text className="text-gray-500 text-xs">
+                        {new Date(item.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                    </View>
+                    <Text className="text-white text-lg font-medium mt-1">"{item.sourceText}"</Text>
+                    <Text className="text-primary text-xl font-bold mt-2" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{item.translatedText}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </ScrollView>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
