@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, Modal, Pressabl
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Camera, CameraType } from 'expo-camera';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, withTiming, Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { useCopilotStore } from '../../stores/copilotStore';
 import { transcribeAudio, translateText, synthesizeSpeech, translateImageOCR } from '../../services/googleCloud';
@@ -42,7 +42,7 @@ export default function CopilotScreen() {
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [cameraPermission, requestCameraPermission] = Camera.useCameraPermissions();
   const [cameraRef, setCameraRef] = useState<any>(null);
   const [isScanning, setIsScanning] = useState(false);
 
@@ -312,9 +312,9 @@ export default function CopilotScreen() {
             </View>
           ) : (
             <View className="flex-1 rounded-[32px] overflow-hidden bg-black relative border border-white/10">
-              <CameraView 
+              <Camera 
                 style={{ flex: 1 }} 
-                facing="back"
+                type={CameraType.back}
                 ref={(ref) => setCameraRef(ref)}
               />
 
