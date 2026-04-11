@@ -36,5 +36,9 @@ allprojects {
         google()
         mavenCentral()
         maven { url 'https://www.jitpack.io' }
+        maven { 
+            // Fix for expo-camera api dependency resolution in app module
+            url "$rootDir/../node_modules/expo-camera/android/maven" 
+        }
     }
 }
