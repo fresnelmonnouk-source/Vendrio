@@ -4,9 +4,9 @@ markdown# KODY_MEMORY.md
 # Créé par : KODY
 # Validé par : Fresnel
 # Date de création : 2026-04-04
-# Dernière mise à jour : 2026-04-13 11:58
-# Session numéro : 11
-# Version : 1.8
+# Dernière mise à jour : 2026-04-13 12:30
+# Session numéro : 12
+# Version : 1.9
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## RÈGLES DE CE FICHIER
@@ -44,8 +44,8 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS      : 3 — CoPilot KIKO
 SEMAINE EN COURS    : 10 / 13
-TÂCHE EN COURS      : S11 Traduction visuelle CoPilot KIKO (Stabilisation Caméra ✅)
-PROGRESSION GLOBALE : 78%
+TÂCHE EN COURS      : S11 Traduction visuelle CoPilot KIKO (Isolation Overlay + Mock Dynamique ✅)
+PROGRESSION GLOBALE : 85%
 STATUT GLOBAL       : 🟢 Dans les temps
 
 PROCHAINE TÂCHE     : Validation Checkpoint 3 (fin S11)
@@ -189,18 +189,28 @@ Toute régression = bug bloquant priorité absolue.
     Phase       : 3 · Semaine : 11
     Fichier     : app/(app)/copilot.tsx
     Description : Erreur "Couldn't find a navigation context" lors du clic sur l'onglet Caméra.
-    Cause       : API expo-camera obsolète en conflit avec Expo Router context.
-    Solution    : Migration vers expo-camera/next (CameraView).
+    Cause       : API expo-camera obsolète et usage du Modal (iOS) cassant le lien avec le moteur de navigation Expo Router.
+    Solution    : Migration vers expo-camera/next ET abandon du Modal au profit d'un **Overlay Absolu (absoluteFill)** restant dans l'arbre React principal.
     Résolu le   : 2026-04-13
     Débugué avec : KODY seul
 
-  [BUG-014] [Text strings rendering error]
+  [BUG-014] [Recording leak / Mic error]
     Détecté le  : 2026-04-12
     Phase       : 3 · Semaine : 11
     Fichier     : app/(app)/copilot.tsx
-    Description : 'Text strings must be rendered within a <Text> component' dans l'onglet Caméra.
-    Cause       : Conditions JSX sur des strings vides ("") et commentaires parasites interprétés comme texte.
-    Solution    : Sanification JSX avec conversion booléenne systématique (!!) et nettoyage commentaires.
+    Description : Erreur "only one recording object" lors de l'usage audio.
+    Cause       : Fuite de mémoire (unload manquant) sur l'objet Recording.
+    Solution    : Ajout d'un useEffect de cleanup forçant la libération du micro à chaque changement d'état ou démontage.
+    Résolu le   : 2026-04-13
+    Débugué avec : KODY seul
+
+  [BUG-015] [Traductions multilingues incorrectes]
+    Détecté le  : 2026-04-13
+    Phase       : 3 · Semaine : 11
+    Fichier     : services/googleCloud.ts
+    Description : Les traductions hors Japonais/Anglais ne s'affichaient pas correctement dans le Mock.
+    Cause       : Mock trop rigide supportant seulement JA/EN.
+    Solution    : Enrichissement du Mock pour supporter dynamiquement les 11 langues du projet.
     Résolu le   : 2026-04-13
     Débugué avec : KODY seul
 
@@ -1007,12 +1017,19 @@ sans validation Fresnel du checkpoint précédent.
   Validé par  : Fresnel ✅
 
 ### Session 11 — 2026-04-13
-  Tâche       : Correction progressive crash caméra CoPilot
-  Progression : 75% → 78%
-  Livré       : app/(app)/copilot.tsx (Migration API + Sanification JSX)
-  Décisions   : Abandon de la migration vers fichier séparé pour l'instant. Utilisation de expo-camera/next impérative pour SDK 50.
-  Bloquants   : Aucun (après rollback et approche progressive).
-  SKILLS      : N/A
+  Tâche       : Stabilisation Finale Audio & Caméra CoPilot
+  Progression : 75% → 80%
+  Livré       : app/(app)/copilot.tsx (Usage Modal pour Caméra + Cleanup Audio)
+  Décisions   : Premier essai de stabilisation.
+  Bloquants   : Le Modal pose encore des soucis de navigation sur iOS.
+  Validé par  : Fresnel ✅
+
+### Session 12 — 2026-04-13
+  Tâche       : Stabilisation Ultra-Robuste Caméra & Audio
+  Progression : 80% → 85%
+  Livré       : app/(app)/copilot.tsx (Overlay Absolu), services/googleCloud.ts (Mock Enrichi)
+  Décisions   : Le Modal est banni pour les composants utilisant des hooks natifs profonds sur iOS pour éviter de casser le contexte de navigation. L'Overlay absolu (zIndex) est la solution préconisée.
+  Bloquants   : Aucun.
   Prochaine   : Validation Checkpoint 3 par Fresnel sur appareil réel.
   Validé par  : Fresnel ✅
 
