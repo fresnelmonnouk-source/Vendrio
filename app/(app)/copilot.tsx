@@ -61,11 +61,27 @@ export default function CopilotScreen() {
     }
   }, [isListening]);
 
+  // Cleanup for audio recording
+  useEffect(() => {
+    return () => {
+      if (recording) {
+        recording.stopAndUnloadAsync().catch(err => console.log('Cleanup recording error:', err));
+      }
+    };
+  }, [recording]);
+
   const animatedMicStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulseAnim.value }],
   }));
 
   async function handleStartRecording() {
+    if (recording) {
+      try {
+        await recording.stopAndUnloadAsync();
+        setRecording(null);
+      } catch (e) {}
+    }
+
     try {
       const permission = await Audio.requestPermissionsAsync();
       if (permission.status === 'granted') {
@@ -297,67 +313,92 @@ export default function CopilotScreen() {
         </>
       ) : (
         <View className="flex-1 px-6 mt-6 pb-12">
-          {!cameraPermission?.granted ? (
-            <View className="flex-1 justify-center items-center">
-              <Text className="text-white mb-4 text-center">TravelFlow AI a besoin d'accéder à la caméra pour la traduction visuelle.</Text>
-              <TouchableOpacity onPress={requestCameraPermission} className="bg-primary px-6 py-3 rounded-full">
-                <Text className="text-white font-bold">Autoriser la caméra</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View className="flex-1 rounded-[32px] overflow-hidden bg-black relative border border-white/10">
-              <CameraView 
-                style={{ flex: 1 }} 
-                facing="back"
-                ref={cameraRef}
-              />
-
-              {/* Scanning Overlay */}
-              {!!isScanning && (
-                <View className="absolute inset-0 bg-black/60 items-center justify-center z-10">
-                  <Animated.View entering={FadeIn} className="items-center">
-                    <Ionicons name="scan-outline" size={80} color="#FF6B35" />
-                    <Text className="text-white mt-4 font-bold text-lg">Analyse visuelle...</Text>
-                  </Animated.View>
-                </View>
-              )}
-
-              {/* Result Overlay */}
-              {(!!translatedText && !isScanning) && (
-                <View className="absolute inset-0 bg-black/80 p-6 pt-10 z-20">
-                  <TouchableOpacity 
-                    className="absolute top-4 right-4 bg-white/20 w-10 h-10 rounded-full items-center justify-center z-30"
-                    onPress={() => setTranslationResult('', '')}
-                  >
-                    <Ionicons name="close" size={20} color="white" />
-                  </TouchableOpacity>
-                  
-                  <ScrollView showsVerticalScrollIndicator={false}>
-                    <Text className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-2">Texte détecté</Text>
-                    <Text className="text-white text-lg font-medium mb-8">"{String(sourceText)}"</Text>
-                    
-                    <View className="h-px bg-white/20 w-full mb-8" />
-                    
-                    <Text className="text-primary text-xs font-bold tracking-widest uppercase mb-2">Traduction ({String(targetLanguage)})</Text>
-                    <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{String(translatedText)}</Text>
-                  </ScrollView>
-                </View>
-              )}
-
-              {(!isScanning && !translatedText) && (
-                <View className="absolute bottom-8 left-0 right-0 items-center z-10">
-                  <TouchableOpacity 
-                    onPress={handleTakePicture}
-                    className="w-20 h-20 rounded-full border-4 border-white items-center justify-center"
-                  >
-                    <View className="w-16 h-16 rounded-full bg-white/50" />
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          )}
+          <View className="flex-1 justify-center items-center mt-32">
+            <Ionicons name="camera-outline" size={100} color="rgba(255,255,255,0.1)" />
+            <Text className="text-gray-400 text-center text-lg mt-6 font-medium">Bascule vers l'objectif {String(botName)}...</Text>
+          </View>
         </View>
       )}
+
+      {/* Camera Mode Modal - Isolated from navigation context issues */}
+      <Modal 
+        visible={copilotMode === 'camera'} 
+        animationType="slide"
+        onRequestClose={() => setCopilotMode('voice')}
+      >
+        <SafeAreaView className="flex-1 bg-black">
+          <View className="px-6 py-4 flex-row justify-between items-center bg-black">
+            <TouchableOpacity 
+              onPress={() => setCopilotMode('voice')} 
+              className="w-10 h-10 bg-white/10 rounded-full items-center justify-center"
+            >
+              <Ionicons name="close" size={24} color="white" />
+            </TouchableOpacity>
+            <Text className="text-white font-bold text-lg tracking-wider">LENS {String(botName)}</Text>
+            <View className="w-10" />
+          </View>
+
+          <View className="flex-1 px-4 pb-6">
+            {!cameraPermission?.granted ? (
+              <View className="flex-1 justify-center items-center">
+                <Text className="text-white mb-4 text-center">TravelFlow AI a besoin d'accéder à la caméra pour la traduction visuelle.</Text>
+                <TouchableOpacity onPress={requestCameraPermission} className="bg-primary px-6 py-3 rounded-full">
+                  <Text className="text-white font-bold">Autoriser la caméra</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View className="flex-1 rounded-[32px] overflow-hidden bg-black relative border border-white/10">
+                <CameraView 
+                  style={{ flex: 1 }} 
+                  facing="back"
+                  ref={cameraRef}
+                />
+
+                {!!isScanning && (
+                  <View className="absolute inset-0 bg-black/60 items-center justify-center z-10">
+                    <Animated.View entering={FadeIn} className="items-center">
+                      <Ionicons name="scan-outline" size={80} color="#FF6B35" />
+                      <Text className="text-white mt-4 font-bold text-lg">Analyse visuelle...</Text>
+                    </Animated.View>
+                  </View>
+                )}
+
+                {(!!translatedText && !isScanning) && (
+                  <View className="absolute inset-0 bg-black/80 p-6 pt-10 z-20">
+                    <TouchableOpacity 
+                      className="absolute top-4 right-4 bg-white/20 w-10 h-10 rounded-full items-center justify-center z-30"
+                      onPress={() => setTranslationResult('', '')}
+                    >
+                      <Ionicons name="close" size={20} color="white" />
+                    </TouchableOpacity>
+                    
+                    <ScrollView showsVerticalScrollIndicator={false}>
+                      <Text className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-2">Texte détecté</Text>
+                      <Text className="text-white text-lg font-medium mb-8">"{String(sourceText)}"</Text>
+                      
+                      <View className="h-px bg-white/20 w-full mb-8" />
+                      
+                      <Text className="text-primary text-xs font-bold tracking-widest uppercase mb-2">Traduction ({String(targetLanguage)})</Text>
+                      <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{String(translatedText)}</Text>
+                    </ScrollView>
+                  </View>
+                )}
+
+                {(!isScanning && !translatedText) && (
+                  <View className="absolute bottom-8 left-0 right-0 items-center z-10">
+                    <TouchableOpacity 
+                      onPress={handleTakePicture}
+                      className="w-20 h-20 rounded-full border-4 border-white items-center justify-center"
+                    >
+                      <View className="w-16 h-16 rounded-full bg-white/50" />
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+        </SafeAreaView>
+      </Modal>
 
       {/* Language Modal */}
       <Modal visible={langModalVisible} transparent animationType="fade">
