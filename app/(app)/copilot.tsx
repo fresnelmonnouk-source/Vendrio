@@ -318,8 +318,6 @@ export default function CopilotScreen() {
         </View>
       )}
 
-      )}
-
       {/* Camera Mode Overlay - Absolute positioning instead of Modal to preserve context */}
       {copilotMode === 'camera' && (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'black', zIndex: 1000 }}>
