@@ -259,14 +259,14 @@ export default function CopilotScreen() {
               </View>
             )}
 
-            {!!sourceText ? (
+            {!!sourceText && (
               <View className="mb-8">
                 <Text className="text-gray-400 text-xs font-bold tracking-widest mb-3 uppercase">VOUS DITES</Text>
                 <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-                  "{String(sourceText)}"
+                  {`"${sourceText}"`}
                 </Text>
               </View>
-            ) : null}
+            )}
 
             {isProcessing && (
               <View className="flex-row items-center mt-10">
@@ -275,19 +275,19 @@ export default function CopilotScreen() {
               </View>
             )}
 
-            {!!translatedText ? (
+            {!!translatedText && (
               <View className="mt-8 border-t border-white/10 pt-8 flex-1 pb-10">
                 <View className="flex-row items-center justify-between mb-4">
-                  <Text className="text-[#7C3AED] text-xs font-bold tracking-widest uppercase">traduction ({String(targetLanguage)})</Text>
+                  <Text className="text-[#7C3AED] text-xs font-bold tracking-widest uppercase">{`traduction (${targetLanguage})`}</Text>
                   <TouchableOpacity className="bg-white/10 p-3 rounded-full" onPress={playTranslation}>
                     <Ionicons name="volume-high" size={20} color="white" />
                   </TouchableOpacity>
                 </View>
                 <Text className="text-white text-4xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-                  {String(translatedText)}
+                  {translatedText}
                 </Text>
               </View>
-            ) : null}
+            )}
           </ScrollView>
 
           <View className="px-6 pb-12 pt-4 items-center">
@@ -303,7 +303,6 @@ export default function CopilotScreen() {
                 <Ionicons name="mic" size={48} color="white" />
               </TouchableOpacity>
             </Animated.View>
-            
             <Text className={`mt-6 font-bold tracking-widest uppercase text-xs ${isListening ? 'text-primary' : 'text-gray-400'}`}>
               {isListening ? 'Enregistrement...' : 'Maintenir pour parler'}
             </Text>
@@ -313,12 +312,11 @@ export default function CopilotScreen() {
         <View className="flex-1 px-6 mt-6 pb-12">
           <View className="flex-1 justify-center items-center mt-32">
             <Ionicons name="camera-outline" size={100} color="rgba(255,255,255,0.1)" />
-            <Text className="text-gray-400 text-center text-lg mt-6 font-medium">Bascule vers l'objectif {String(botName)}...</Text>
+            <Text className="text-gray-400 text-center text-lg mt-6 font-medium">{`Bascule vers l'objectif ${botName}...`}</Text>
           </View>
         </View>
       )}
 
-      {/* Camera Mode Overlay - Absolute positioning instead of Modal to preserve context */}
       {copilotMode === 'camera' && (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'black', zIndex: 1000 }}>
           <SafeAreaView className="flex-1 bg-black">
@@ -329,7 +327,7 @@ export default function CopilotScreen() {
               >
                 <Ionicons name="close" size={24} color="white" />
               </TouchableOpacity>
-              <Text className="text-white font-bold text-lg tracking-wider">LENS {String(botName)}</Text>
+              <Text className="text-white font-bold text-lg tracking-wider">{`LENS ${botName}`}</Text>
               <View className="w-10" />
             </View>
 
@@ -366,15 +364,12 @@ export default function CopilotScreen() {
                       >
                         <Ionicons name="close" size={20} color="white" />
                       </TouchableOpacity>
-                      
                       <ScrollView showsVerticalScrollIndicator={false}>
                         <Text className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-2">Texte détecté</Text>
-                        <Text className="text-white text-lg font-medium mb-8">"{String(sourceText)}"</Text>
-                        
+                        <Text className="text-white text-lg font-medium mb-8">{`"${sourceText}"`}</Text>
                         <View className="h-px bg-white/20 w-full mb-8" />
-                        
-                        <Text className="text-primary text-xs font-bold tracking-widest uppercase mb-2">Traduction ({String(targetLanguage)})</Text>
-                        <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{String(translatedText)}</Text>
+                        <Text className="text-primary text-xs font-bold tracking-widest uppercase mb-2">{`Traduction (${targetLanguage})`}</Text>
+                        <Text className="text-white text-3xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{translatedText}</Text>
                       </ScrollView>
                     </View>
                   )}
@@ -401,7 +396,7 @@ export default function CopilotScreen() {
         <Pressable className="flex-1 bg-black/60 justify-end" onPress={() => setLangModalVisible(false)}>
           <View className="bg-[#1A0533] rounded-t-3xl border-t border-white/10 p-6 pb-12 w-full">
             <Text className="text-white text-xl font-bold mb-6">
-              Choisir la langue {langSelectionType === 'source' ? 'source' : 'cible'}
+              {`Choisir la langue ${langSelectionType === 'source' ? 'source' : 'cible'}`}
             </Text>
             {AVAILABLE_LANGUAGES.map((lang) => (
               <TouchableOpacity 
@@ -430,7 +425,6 @@ export default function CopilotScreen() {
               <Ionicons name="close" size={24} color="white" />
             </TouchableOpacity>
           </View>
-
           <ScrollView className="flex-1 px-6">
             {history.length === 0 ? (
               <View className="flex-1 justify-center items-center mt-32">
@@ -440,7 +434,7 @@ export default function CopilotScreen() {
             ) : (
               <View className="mt-4 pb-12">
                 <View className="flex-row justify-between items-center mb-6">
-                  <Text className="text-gray-400 text-sm">{history.length} traductions</Text>
+                  <Text className="text-gray-400 text-sm">{`${history.length} traductions`}</Text>
                   <TouchableOpacity onPress={clearHistory}>
                     <Text className="text-primary font-bold text-sm">Tout effacer</Text>
                   </TouchableOpacity>
@@ -449,13 +443,13 @@ export default function CopilotScreen() {
                   <View key={item.id} className="bg-white/5 rounded-2xl p-5 mb-4 border border-white/5">
                     <View className="flex-row justify-between items-start mb-2">
                       <View className="bg-white/10 px-2 py-1 rounded">
-                        <Text className="text-gray-300 text-xs font-bold">{getLangName(item.sourceLanguage)} → {getLangName(item.targetLanguage)}</Text>
+                        <Text className="text-gray-300 text-xs font-bold">{`${getLangName(item.sourceLanguage)} → ${getLangName(item.targetLanguage)}`}</Text>
                       </View>
                       <Text className="text-gray-500 text-xs">
                         {new Date(item.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                       </Text>
                     </View>
-                    <Text className="text-white text-lg font-medium mt-1">"{item.sourceText}"</Text>
+                    <Text className="text-white text-lg font-medium mt-1">{`"${item.sourceText}"`}</Text>
                     <Text className="text-primary text-xl font-bold mt-2" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{item.translatedText}</Text>
                   </View>
                 ))}
