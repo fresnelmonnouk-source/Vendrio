@@ -9,10 +9,11 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,9 +25,27 @@ import { PassportData, PassportAlert } from '../../../types/passport';
 
 const AlertCard = ({ alert }: { alert: PassportAlert }) => {
   const SEVERITY_CONFIG = {
-    critical: { bg: '#FEF2F2', border: '#FECACA', icon: 'close-circle', color: '#EF4444', label: 'Critique' },
-    warning:  { bg: '#FFFBEB', border: '#FDE68A', icon: 'warning',      color: '#F59E0B', label: 'Attention' },
-    info:     { bg: '#EFF6FF', border: '#BFDBFE', icon: 'information-circle', color: '#3B82F6', label: 'Info' },
+    critical: {
+      bg: '#FEF2F2',
+      border: '#FECACA',
+      icon: 'close-circle',
+      color: '#EF4444',
+      label: 'Critique',
+    },
+    warning: {
+      bg: '#FFFBEB',
+      border: '#FDE68A',
+      icon: 'warning',
+      color: '#F59E0B',
+      label: 'Attention',
+    },
+    info: {
+      bg: '#EFF6FF',
+      border: '#BFDBFE',
+      icon: 'information-circle',
+      color: '#3B82F6',
+      label: 'Info',
+    },
   };
 
   const config = SEVERITY_CONFIG[alert.severity];
@@ -42,9 +61,7 @@ const AlertCard = ({ alert }: { alert: PassportAlert }) => {
           <Text style={{ color: config.color }} className="font-bold text-sm mb-1">
             {config.label}
           </Text>
-          <Text className="text-gray-700 text-sm leading-relaxed">
-            {alert.message}
-          </Text>
+          <Text className="text-gray-700 text-sm leading-relaxed">{alert.message}</Text>
           {alert.actionLabel && (
             <TouchableOpacity className="mt-2">
               <Text style={{ color: config.color }} className="font-bold text-sm underline">
@@ -60,7 +77,15 @@ const AlertCard = ({ alert }: { alert: PassportAlert }) => {
 
 // ─── Info Row Component ───────────────────────────────────────
 
-const InfoRow = ({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) => (
+const InfoRow = ({
+  label,
+  value,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) => (
   <View className="flex-row items-center justify-between py-3 border-b border-gray-50">
     <Text className="text-gray-500 font-medium text-sm">{label}</Text>
     <Text className={`font-bold text-sm ${highlight ? 'text-green-600' : 'text-gray-800'}`}>
@@ -109,7 +134,10 @@ export default function PasseportScreen() {
     if (!permission?.granted) {
       const { granted } = await requestPermission();
       if (!granted) {
-        Alert.alert('Permission requise', "L'accès à la caméra est nécessaire pour scanner le passeport.");
+        Alert.alert(
+          'Permission requise',
+          "L'accès à la caméra est nécessaire pour scanner le passeport.",
+        );
         return;
       }
     }
@@ -123,7 +151,7 @@ export default function PasseportScreen() {
         'mock_base64_image',
         id ?? 'v-1',
         'Japon',
-        '2026-06-26'
+        '2026-06-26',
       );
       if (result.success && result.data) {
         setPassport(result.data);
@@ -133,7 +161,7 @@ export default function PasseportScreen() {
         setScreenState('no_passport');
       }
     } catch {
-      setError('Erreur lors du scan. Vérifiez la qualité de l\'image.');
+      setError("Erreur lors du scan. Vérifiez la qualité de l'image.");
       setScreenState('no_passport');
     }
   };
@@ -145,7 +173,7 @@ export default function PasseportScreen() {
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Scanner', onPress: handleScanPassport },
-      ]
+      ],
     );
   };
 
@@ -171,17 +199,14 @@ export default function PasseportScreen() {
     return (
       <SafeAreaView className="flex-1 bg-black">
         <View className="absolute top-10 left-6 z-10">
-          <TouchableOpacity 
-            onPress={() => setScreenState('no_passport')} 
+          <TouchableOpacity
+            onPress={() => setScreenState('no_passport')}
             className="w-10 h-10 bg-black/50 rounded-full items-center justify-center"
           >
             <Ionicons name="close" size={24} color="white" />
           </TouchableOpacity>
         </View>
-        <Camera
-          style={{ flex: 1 }}
-          type={CameraType.back}
-        >
+        <Camera style={{ flex: 1 }} type={CameraType.back}>
           <View className="flex-1 justify-center items-center">
             {/* Guide MRZ zone */}
             <View className="w-11/12 h-48 border-2 border-white/80 rounded-xl bg-black/20" />
@@ -190,7 +215,7 @@ export default function PasseportScreen() {
             </Text>
           </View>
           <View className="absolute bottom-12 w-full items-center">
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={executeMockScan}
               className="w-20 h-20 bg-white rounded-full items-center justify-center"
             >
@@ -231,7 +256,8 @@ export default function PasseportScreen() {
               Aucun passeport enregistré
             </Text>
             <Text className="text-gray-500 text-center leading-relaxed px-4">
-              Scannez votre passeport pour vérifier sa validité et les règles visa pour votre destination.
+              Scannez votre passeport pour vérifier sa validité et les règles visa pour votre
+              destination.
             </Text>
           </View>
 
@@ -292,7 +318,11 @@ export default function PasseportScreen() {
     <SafeAreaView className="flex-1 bg-gray-50">
       {/* ── Header ── */}
       <LinearGradient
-        colors={passport?.isValid && passport?.isExpirySufficient ? ['#059669', '#10B981'] : ['#DC2626', '#EF4444']}
+        colors={
+          passport?.isValid && passport?.isExpirySufficient
+            ? ['#059669', '#10B981']
+            : ['#DC2626', '#EF4444']
+        }
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         className="px-6 pt-4 pb-6"
@@ -327,7 +357,6 @@ export default function PasseportScreen() {
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-4 pt-4 pb-12">
-
           {/* ── Alertes ── */}
           {criticalAlerts.length > 0 && (
             <View className="mb-4">
@@ -347,10 +376,10 @@ export default function PasseportScreen() {
               <Text className="font-bold text-gray-800 text-lg">Données du passeport</Text>
             </View>
 
-            <InfoRow label="Nom"           value={`${passport?.firstName} ${passport?.lastName}`} />
-            <InfoRow label="Nationalité"   value={passport?.nationality ?? '—'} />
+            <InfoRow label="Nom" value={`${passport?.firstName} ${passport?.lastName}`} />
+            <InfoRow label="Nationalité" value={passport?.nationality ?? '—'} />
             <InfoRow label="Date de naissance" value={formatDate(passport?.birthDate ?? '')} />
-            <InfoRow label="N° passeport"  value={passport?.passportNumber ?? '—'} />
+            <InfoRow label="N° passeport" value={passport?.passportNumber ?? '—'} />
             <InfoRow
               label="Expire le"
               value={formatDate(passport?.expiryDate ?? '')}
@@ -378,7 +407,8 @@ export default function PasseportScreen() {
                 <View className="ml-3 flex-1">
                   <Text className="font-bold text-green-800">Entrée sans visa</Text>
                   <Text className="text-green-700 text-sm mt-1">
-                    Les ressortissants français peuvent séjourner jusqu'à 90 jours sans visa au Japon.
+                    Les ressortissants français peuvent séjourner jusqu'à 90 jours sans visa au
+                    Japon.
                   </Text>
                 </View>
               </View>
@@ -417,7 +447,6 @@ export default function PasseportScreen() {
               </TouchableOpacity>
             </View>
           </View>
-
         </View>
       </ScrollView>
     </SafeAreaView>

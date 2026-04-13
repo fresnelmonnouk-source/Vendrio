@@ -9,11 +9,10 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
-  TextInput,
-  ActivityIndicator,
-  Animated,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -34,8 +33,16 @@ const STEP_LABELS: Record<Step, string> = {
 const STEPS: Step[] = ['nps', 'ratings', 'testimonial', 'ai_reformulate', 'done'];
 
 const NPS_EMOJI: Record<number, string> = {
-  1: '😤', 2: '😠', 3: '😞', 4: '😕', 5: '😐',
-  6: '🙂', 7: '😊', 8: '😀', 9: '🤩', 10: '🥰',
+  1: '😤',
+  2: '😠',
+  3: '😞',
+  4: '😕',
+  5: '😐',
+  6: '🙂',
+  7: '😊',
+  8: '😀',
+  9: '🤩',
+  10: '🥰',
 };
 
 const NPS_LABEL = (score: number): string => {
@@ -81,9 +88,9 @@ const mockReformulate = async (text: string): Promise<string> => {
     setTimeout(() => {
       resolve(
         `Un voyage absolument inoubliable au cœur du Japon authentique. ` +
-        `Le programme TravelFlow m'a guidée avec précision entre les temples de Kyoto, ` +
-        `les néons d'Osaka et la frénésie tokyoïte, tout en laissant de l'espace ` +
-        `pour les découvertes spontanées. Une expérience que je recommande les yeux fermés. ✨`
+          `Le programme TravelFlow m'a guidée avec précision entre les temples de Kyoto, ` +
+          `les néons d'Osaka et la frénésie tokyoïte, tout en laissant de l'espace ` +
+          `pour les découvertes spontanées. Une expérience que je recommande les yeux fermés. ✨`,
       );
     }, 2000);
   });
@@ -116,7 +123,10 @@ export default function PosttripScreen() {
   };
 
   const goBack = () => {
-    if (stepIndex === 0) { router.back(); return; }
+    if (stepIndex === 0) {
+      router.back();
+      return;
+    }
     const prev = STEPS[stepIndex - 1];
     if (prev) setCurrentStep(prev);
   };
@@ -148,17 +158,13 @@ export default function PosttripScreen() {
       <Text className="font-bold text-gray-800 text-2xl mb-2 text-center">
         Comment s'est passé votre voyage au Japon ?
       </Text>
-      <Text className="text-gray-500 text-center mb-10">
-        De 0 (pas du tout) à 10 (absolument)
-      </Text>
+      <Text className="text-gray-500 text-center mb-10">De 0 (pas du tout) à 10 (absolument)</Text>
 
       {/* Score sélectionné */}
       {draft.npsScore && (
         <View className="items-center mb-8">
           <Text style={{ fontSize: 64 }}>{NPS_EMOJI[draft.npsScore]}</Text>
-          <Text className="text-primary font-bold text-xl mt-2">
-            {NPS_LABEL(draft.npsScore)}
-          </Text>
+          <Text className="text-primary font-bold text-xl mt-2">{NPS_LABEL(draft.npsScore)}</Text>
         </View>
       )}
 
@@ -175,7 +181,11 @@ export default function PosttripScreen() {
             <TouchableOpacity
               key={score}
               onPress={() => handleNpsSelect(score)}
-              style={{ backgroundColor: getColor(), borderWidth: isSelected ? 0 : 1, borderColor: '#E5E7EB' }}
+              style={{
+                backgroundColor: getColor(),
+                borderWidth: isSelected ? 0 : 1,
+                borderColor: '#E5E7EB',
+              }}
               className="w-14 h-14 rounded-2xl items-center justify-center shadow-sm"
               activeOpacity={0.7}
             >
@@ -289,7 +299,9 @@ export default function PosttripScreen() {
         className={`rounded-2xl py-4 items-center ${draft.testimonial.length >= 10 ? 'bg-primary' : 'bg-gray-200'}`}
         activeOpacity={0.85}
       >
-        <Text className={`font-bold text-base ${draft.testimonial.length >= 10 ? 'text-white' : 'text-gray-400'}`}>
+        <Text
+          className={`font-bold text-base ${draft.testimonial.length >= 10 ? 'text-white' : 'text-gray-400'}`}
+        >
           Publier sans reformulation
         </Text>
       </TouchableOpacity>
@@ -314,9 +326,7 @@ export default function PosttripScreen() {
       ) : (
         <>
           <Text className="font-bold text-gray-800 text-2xl mb-2">Résultat IA ✨</Text>
-          <Text className="text-gray-500 mb-6">
-            Choisissez la version à publier
-          </Text>
+          <Text className="text-gray-500 mb-6">Choisissez la version à publier</Text>
 
           {/* Version IA */}
           <TouchableOpacity
@@ -329,7 +339,12 @@ export default function PosttripScreen() {
                 <Text className="text-purple-700 font-bold text-xs ml-1">Version IA</Text>
               </View>
               {useAiVersion && (
-                <Ionicons name="checkmark-circle" size={20} color="#7C3AED" style={{ marginLeft: 'auto' }} />
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color="#7C3AED"
+                  style={{ marginLeft: 'auto' }}
+                />
               )}
             </View>
             <Text className="text-gray-700 leading-relaxed text-sm">{aiReformulated}</Text>
@@ -345,7 +360,12 @@ export default function PosttripScreen() {
                 <Text className="text-primary font-bold text-xs">Ma version</Text>
               </View>
               {!useAiVersion && (
-                <Ionicons name="checkmark-circle" size={20} color="#FF6B35" style={{ marginLeft: 'auto' }} />
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color="#FF6B35"
+                  style={{ marginLeft: 'auto' }}
+                />
               )}
             </View>
             <Text className="text-gray-700 leading-relaxed text-sm">{draft.testimonial}</Text>
@@ -366,10 +386,10 @@ export default function PosttripScreen() {
   // ── Step Done ──
   const renderStepDone = () => (
     <View className="flex-1 items-center justify-center px-6">
-      <Text style={{ fontSize: 80 }} className="mb-6">🎌</Text>
-      <Text className="font-bold text-gray-800 text-3xl text-center mb-4">
-        Merci, Marie !
+      <Text style={{ fontSize: 80 }} className="mb-6">
+        🎌
       </Text>
+      <Text className="font-bold text-gray-800 text-3xl text-center mb-4">Merci, Marie !</Text>
       <Text className="text-gray-500 text-center text-base leading-relaxed mb-10">
         Votre avis est publié. Il aidera d'autres voyageurs à préparer leur aventure japonaise.
       </Text>
@@ -402,7 +422,10 @@ export default function PosttripScreen() {
           <Text className="font-bold text-gray-800 ml-2">Prochaine aventure ?</Text>
         </View>
         <Text className="text-gray-600 text-sm leading-relaxed">
-          Basé sur votre amour du Japon, KODY vous suggère : <Text className="font-bold text-primary">Corée du Sud</Text> ou <Text className="font-bold text-primary">Taiwan</Text>. Deux destinations aux saveurs asiatiques inoubliables.
+          Basé sur votre amour du Japon, KODY vous suggère :{' '}
+          <Text className="font-bold text-primary">Corée du Sud</Text> ou{' '}
+          <Text className="font-bold text-primary">Taiwan</Text>. Deux destinations aux saveurs
+          asiatiques inoubliables.
         </Text>
       </View>
 
@@ -430,7 +453,11 @@ export default function PosttripScreen() {
             onPress={goBack}
             className="w-9 h-9 bg-white/20 rounded-full items-center justify-center"
           >
-            <Ionicons name={currentStep === 'done' ? 'close' : 'arrow-back'} size={20} color="white" />
+            <Ionicons
+              name={currentStep === 'done' ? 'close' : 'arrow-back'}
+              size={20}
+              color="white"
+            />
           </TouchableOpacity>
           <Text className="text-white font-bold text-base">{STEP_LABELS[currentStep]}</Text>
           <View className="w-9" />
@@ -442,9 +469,7 @@ export default function PosttripScreen() {
             {STEPS.slice(0, -1).map((step, idx) => (
               <View
                 key={step}
-                className={`h-1.5 rounded-full ${
-                  idx <= stepIndex ? 'bg-white' : 'bg-white/30'
-                }`}
+                className={`h-1.5 rounded-full ${idx <= stepIndex ? 'bg-white' : 'bg-white/30'}`}
                 style={{ width: idx <= stepIndex ? 24 : 8 }}
               />
             ))}
@@ -453,12 +478,16 @@ export default function PosttripScreen() {
       </LinearGradient>
 
       {/* ── Steps Content ── */}
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {currentStep === 'nps'           && renderStepNps()}
-        {currentStep === 'ratings'       && renderStepRatings()}
-        {currentStep === 'testimonial'   && renderStepTestimonial()}
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {currentStep === 'nps' && renderStepNps()}
+        {currentStep === 'ratings' && renderStepRatings()}
+        {currentStep === 'testimonial' && renderStepTestimonial()}
         {currentStep === 'ai_reformulate' && renderStepAiReformulate()}
-        {currentStep === 'done'          && renderStepDone()}
+        {currentStep === 'done' && renderStepDone()}
       </ScrollView>
     </SafeAreaView>
   );

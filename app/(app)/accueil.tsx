@@ -1,5 +1,13 @@
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, SafeAreaView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,7 +22,7 @@ export default function AccueilScreen() {
     fetchVoyageActif();
   }, []);
 
-  const voyagesPasses = voyages.filter(v => v.status === 'completed');
+  const voyagesPasses = voyages.filter((v) => v.status === 'completed');
 
   if (isLoading) {
     return (
@@ -31,7 +39,9 @@ export default function AccueilScreen() {
         <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
           {/* Header */}
           <View className="px-6 pt-4 pb-2 flex-row justify-between items-center">
-            <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>Mon voyage</Text>
+            <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+              Mon voyage
+            </Text>
             <TouchableOpacity>
               <Ionicons name="notifications-outline" size={24} color="black" />
             </TouchableOpacity>
@@ -39,23 +49,37 @@ export default function AccueilScreen() {
 
           {/* Hero Card */}
           <View className="px-6 py-4">
-            <TouchableOpacity 
+            <TouchableOpacity
               className="rounded-3xl overflow-hidden shadow-sm"
               onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
             >
-              <Image 
-                source={{ uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop' }} 
+              <Image
+                source={{
+                  uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop',
+                }}
                 className="w-full h-64 bg-gray-200"
               />
               <View className="absolute inset-0 w-full bg-black/40 rounded-t-3xl p-6 justify-end">
                 <View className="bg-primary/90 self-start px-3 py-1 rounded-full mb-3">
                   <Text className="text-white font-bold text-xs">J-23</Text>
                 </View>
-                <Text className="text-white text-3xl font-bold mb-1" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+                <Text
+                  className="text-white text-3xl font-bold mb-1"
+                  style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
+                >
                   {voyageActif.title}
                 </Text>
                 <Text className="text-gray-200 text-sm">
-                  {voyageActif.travelerCount} voyageurs · {new Date(voyageActif.startDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} - {new Date(voyageActif.endDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                  {voyageActif.travelerCount} voyageurs ·{' '}
+                  {new Date(voyageActif.startDate).toLocaleDateString('fr-FR', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}{' '}
+                  -{' '}
+                  {new Date(voyageActif.endDate).toLocaleDateString('fr-FR', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -70,7 +94,7 @@ export default function AccueilScreen() {
             <View className="h-2 bg-gray-100 rounded-full overflow-hidden">
               <View className="h-full bg-primary rounded-full" style={{ width: '60%' }} />
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               className="mt-4 flex-row items-center justify-between bg-gray-50 p-4 rounded-2xl"
               onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
             >
@@ -82,7 +106,7 @@ export default function AccueilScreen() {
           {/* À faire maintenant */}
           <View className="px-6 py-4">
             <Text className="text-lg font-bold mb-3">À faire maintenant</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex-row items-center"
               onPress={() => router.push(`/passeport/${voyageActif.id}` as any)}
             >
@@ -91,7 +115,9 @@ export default function AccueilScreen() {
               </View>
               <View className="flex-1">
                 <Text className="font-bold text-gray-800 mb-1">Scanner votre passeport</Text>
-                <Text className="text-sm text-gray-600">Requis pour vérifier les règles de visa pour le Japon.</Text>
+                <Text className="text-sm text-gray-600">
+                  Requis pour vérifier les règles de visa pour le Japon.
+                </Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#FF6B35" />
             </TouchableOpacity>
@@ -107,9 +133,21 @@ export default function AccueilScreen() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="pl-6">
               {[
-                { id: '1', title: 'Pérou', img: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?q=80&w=400&auto=format&fit=crop' },
-                { id: '2', title: 'Vietnam', img: 'https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=400&auto=format&fit=crop' },
-                { id: '3', title: 'Tanzanie', img: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?q=80&w=400&auto=format&fit=crop' }
+                {
+                  id: '1',
+                  title: 'Pérou',
+                  img: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?q=80&w=400&auto=format&fit=crop',
+                },
+                {
+                  id: '2',
+                  title: 'Vietnam',
+                  img: 'https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=400&auto=format&fit=crop',
+                },
+                {
+                  id: '3',
+                  title: 'Tanzanie',
+                  img: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?q=80&w=400&auto=format&fit=crop',
+                },
               ].map((item, index) => (
                 <TouchableOpacity key={item.id} className={`mr-4 ${index === 2 ? 'mr-12' : ''}`}>
                   <Image source={{ uri: item.img }} className="w-40 h-48 rounded-2xl bg-gray-200" />
@@ -130,7 +168,9 @@ export default function AccueilScreen() {
     <SafeAreaView className="flex-1 bg-white">
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
         <View className="px-6 pt-8 pb-4 flex-row justify-between items-center">
-          <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>Bonjour !</Text>
+          <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+            Bonjour !
+          </Text>
           <TouchableOpacity>
             <Ionicons name="notifications-outline" size={24} color="black" />
           </TouchableOpacity>
@@ -140,11 +180,19 @@ export default function AccueilScreen() {
           <View className="w-48 h-48 bg-orange-50 rounded-full items-center justify-center mb-8 relative">
             <Ionicons name="globe-outline" size={100} color="#FF6B35" opacity={0.2} />
             <View className="absolute">
-              <Ionicons name="airplane" size={60} color="#FF6B35" style={{ transform: [{ rotate: '-45deg' }] }} />
+              <Ionicons
+                name="airplane"
+                size={60}
+                color="#FF6B35"
+                style={{ transform: [{ rotate: '-45deg' }] }}
+              />
             </View>
           </View>
 
-          <Text className="text-2xl font-bold text-center mb-3" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+          <Text
+            className="text-2xl font-bold text-center mb-3"
+            style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
+          >
             Prêt pour l'aventure ?
           </Text>
           <Text className="text-center text-gray-500 mb-8 leading-6">
@@ -153,13 +201,16 @@ export default function AccueilScreen() {
 
           <View className="flex-row flex-wrap justify-center mb-10">
             {['Japon ?', 'Bali ?', 'Pérou ?', 'Islande ?'].map((chip) => (
-              <View key={chip} className="mr-2 mb-2 bg-gray-100 px-4 py-2 rounded-full border border-gray-200">
+              <View
+                key={chip}
+                className="mr-2 mb-2 bg-gray-100 px-4 py-2 rounded-full border border-gray-200"
+              >
                 <Text className="text-gray-600 font-medium">{chip}</Text>
               </View>
             ))}
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             className="w-full bg-primary py-4 rounded-full flex-row justify-center items-center mb-4 shadow-sm shadow-orange-300"
             onPress={() => router.push('/creer')}
           >
@@ -167,7 +218,7 @@ export default function AccueilScreen() {
             <Text className="text-white font-bold text-lg ml-2">Créer mon premier voyage</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             className="w-full bg-white border border-gray-200 py-4 rounded-full justify-center items-center"
             onPress={() => router.push('/explorer')}
           >

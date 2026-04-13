@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -15,10 +16,11 @@ export default function VerifyEmailScreen() {
         Compte vérifié !
       </Text>
       <Text className="font-body text-center text-gray-600 text-lg mb-12 px-4 leading-relaxed">
-        Votre profil TravelFlow AI est prêt. Laissez-nous préparer votre première aventure et configurer votre CoPilot.
+        Votre profil TravelFlow AI est prêt. Laissez-nous préparer votre première aventure et
+        configurer votre CoPilot.
       </Text>
-      
-      <TouchableOpacity 
+
+      <TouchableOpacity
         className="bg-primary w-full h-[60px] rounded-full items-center justify-center shadow-lg active:opacity-80"
         onPress={() => router.replace('/accueil')}
       >

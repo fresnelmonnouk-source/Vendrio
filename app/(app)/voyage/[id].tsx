@@ -1,16 +1,15 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, SafeAreaView, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-
 
 type Tab = 'vue_ensemble' | 'itineraire' | 'budget' | 'docs';
 
 export default function VoyageDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  
+
   const [activeTab, setActiveTab] = useState<Tab>('vue_ensemble');
 
   const renderTabVueEnsemble = () => (
@@ -56,13 +55,15 @@ export default function VoyageDetailScreen() {
         <View className="bg-white rounded-2xl border border-gray-100 p-2 shadow-sm">
           <TouchableOpacity className="flex-row items-center p-3 border-b border-gray-50">
             <Ionicons name="checkbox" size={24} color="#FF6B35" />
-            <Text className="text-gray-800 font-medium ml-3 line-through opacity-70">Valider le programme IA</Text>
+            <Text className="text-gray-800 font-medium ml-3 line-through opacity-70">
+              Valider le programme IA
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity className="flex-row items-center p-3 border-b border-gray-50">
             <Ionicons name="square-outline" size={24} color="#9CA3AF" />
             <Text className="text-gray-800 font-medium ml-3">Réserver les billets d'avion</Text>
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             className="flex-row items-center p-3 border-b border-gray-50"
             onPress={() => router.push(`/passeport/${id}` as any)}
           >
@@ -97,10 +98,14 @@ export default function VoyageDetailScreen() {
                 <View className="bg-white/30 w-5 h-5 rounded-full items-center justify-center mr-2">
                   <Text className="text-white font-bold text-xs">3</Text>
                 </View>
-                <Text className="text-white/80 text-xs font-bold uppercase tracking-widest">Non lus</Text>
+                <Text className="text-white/80 text-xs font-bold uppercase tracking-widest">
+                  Non lus
+                </Text>
               </View>
               <Text className="text-white font-bold text-lg">Messages Avant Départ</Text>
-              <Text className="text-white/80 text-sm mt-0.5">J-14 à J-1 · Conseils personnalisés</Text>
+              <Text className="text-white/80 text-sm mt-0.5">
+                J-14 à J-1 · Conseils personnalisés
+              </Text>
             </View>
             <View className="bg-white/20 w-12 h-12 rounded-full items-center justify-center ml-4">
               <Ionicons name="mail" size={24} color="white" />
@@ -141,7 +146,9 @@ export default function VoyageDetailScreen() {
         </View>
         <View className="flex-1">
           <Text className="font-bold text-gray-800 text-base">Assistant Voyage</Text>
-          <Text className="text-gray-500 text-sm mt-0.5">Questions sur votre programme, transports, restaurants…</Text>
+          <Text className="text-gray-500 text-sm mt-0.5">
+            Questions sur votre programme, transports, restaurants…
+          </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
       </TouchableOpacity>
@@ -150,7 +157,9 @@ export default function VoyageDetailScreen() {
       <View className="mb-8">
         <View className="flex-row items-center justify-between mb-4">
           <Text className="font-bold text-gray-800 text-lg">Vos Vols</Text>
-          <TouchableOpacity onPress={() => Alert.alert("L'ajout de vols manuels sera disponible prochainement.")}>
+          <TouchableOpacity
+            onPress={() => Alert.alert("L'ajout de vols manuels sera disponible prochainement.")}
+          >
             <Text className="text-primary font-bold">Ajouter +</Text>
           </TouchableOpacity>
         </View>
@@ -187,23 +196,29 @@ export default function VoyageDetailScreen() {
         <Ionicons name="checkmark-circle" size={24} color="#10B981" />
         <View className="ml-3 flex-1">
           <Text className="text-green-800 font-bold">Mode hors ligne activé</Text>
-          <Text className="text-green-700 text-xs mt-1">Ces documents sont accessibles sans connexion internet.</Text>
+          <Text className="text-green-700 text-xs mt-1">
+            Ces documents sont accessibles sans connexion internet.
+          </Text>
         </View>
       </View>
 
-      <TouchableOpacity 
+      <TouchableOpacity
         className="border-2 border-dashed border-gray-300 rounded-2xl p-6 items-center justify-center mb-6 bg-gray-50"
-        onPress={() => Alert.alert("L'upload de documents sera disponible dans la prochaine version.")}
+        onPress={() =>
+          Alert.alert("L'upload de documents sera disponible dans la prochaine version.")
+        }
       >
         <View className="bg-white p-3 rounded-full mb-3 shadow-sm">
           <Ionicons name="cloud-upload-outline" size={28} color="#FF6B35" />
         </View>
         <Text className="text-gray-800 font-bold">Uploader un document</Text>
-        <Text className="text-gray-500 text-sm mt-1">Billets, réservations, visas (PDF ou images)</Text>
+        <Text className="text-gray-500 text-sm mt-1">
+          Billets, réservations, visas (PDF ou images)
+        </Text>
       </TouchableOpacity>
 
       <Text className="font-bold text-gray-800 text-lg mb-4">Vos documents</Text>
-      
+
       <View className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-4">
         <TouchableOpacity className="flex-row items-center p-4 border-b border-gray-50">
           <View className="bg-orange-100 p-3 rounded-xl mr-4">
@@ -223,8 +238,10 @@ export default function VoyageDetailScreen() {
     <SafeAreaView className="flex-1 bg-gray-50">
       {/* Header Immersif */}
       <View className="h-64 relative bg-gray-900">
-        <Image 
-          source={{ uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800' }} 
+        <Image
+          source={{
+            uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800',
+          }}
           className="w-full h-full absolute opacity-70"
           resizeMode="cover"
         />
@@ -233,7 +250,7 @@ export default function VoyageDetailScreen() {
           className="absolute inset-0"
         />
         <SafeAreaView className="flex-1 justify-between p-6">
-          <TouchableOpacity 
+          <TouchableOpacity
             className="w-10 h-10 bg-white/20 rounded-full items-center justify-center backdrop-blur-md"
             onPress={() => router.back()}
           >
@@ -259,7 +276,7 @@ export default function VoyageDetailScreen() {
       <View className="bg-white px-6 py-4 border-b border-gray-100 flex-row justify-between items-center relative">
         {/* Ligne de fond */}
         <View className="absolute top-8 left-10 right-10 h-1 bg-gray-100 -z-10" />
-        
+
         {/* Étapes */}
         <View className="items-center z-10 w-1/4">
           <View className="w-8 h-8 rounded-full bg-green-500 items-center justify-center mb-1">
@@ -290,31 +307,41 @@ export default function VoyageDetailScreen() {
       {/* Custom Tabs */}
       <View className="flex-row border-b border-gray-100 bg-white shadow-sm z-10">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`px-6 py-4 items-center border-b-2 ${activeTab === 'vue_ensemble' ? 'border-primary' : 'border-transparent'}`}
             onPress={() => setActiveTab('vue_ensemble')}
           >
-            <Text className={`font-bold ${activeTab === 'vue_ensemble' ? 'text-primary' : 'text-gray-500'}`}>
+            <Text
+              className={`font-bold ${activeTab === 'vue_ensemble' ? 'text-primary' : 'text-gray-500'}`}
+            >
               Vue d'ensemble
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`px-6 py-4 items-center border-b-2 ${activeTab === 'itineraire' ? 'border-primary' : 'border-transparent'}`}
             onPress={() => router.push(`/programme/${id}`)}
           >
             <Text className="font-bold text-gray-500">Itinéraire</Text>
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`px-6 py-4 items-center border-b-2 ${activeTab === 'budget' ? 'border-primary' : 'border-transparent'}`}
             onPress={() => setActiveTab('budget')}
           >
-            <Text className={`font-bold ${activeTab === 'budget' ? 'text-primary' : 'text-gray-500'}`}>Budget</Text>
+            <Text
+              className={`font-bold ${activeTab === 'budget' ? 'text-primary' : 'text-gray-500'}`}
+            >
+              Budget
+            </Text>
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`px-6 py-4 items-center border-b-2 ${activeTab === 'docs' ? 'border-primary' : 'border-transparent'}`}
             onPress={() => setActiveTab('docs')}
           >
-            <Text className={`font-bold ${activeTab === 'docs' ? 'text-primary' : 'text-gray-500'}`}>Docs</Text>
+            <Text
+              className={`font-bold ${activeTab === 'docs' ? 'text-primary' : 'text-gray-500'}`}
+            >
+              Docs
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
@@ -328,7 +355,7 @@ export default function VoyageDetailScreen() {
             <Text className="text-gray-500 text-center font-medium mt-4">
               {`Les détails du budget se trouvent dans l'onglet Itinéraire > Budget.`}
             </Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               className="mt-6 bg-primary px-6 py-3 rounded-full"
               onPress={() => router.push(`/programme/${id}`)}
             >

@@ -13,8 +13,8 @@ export interface PassportData {
   firstName: string;
   passportNumber: string;
   nationality: string;
-  birthDate: string;     // ISO Date
-  expiryDate: string;    // ISO Date
+  birthDate: string; // ISO Date
+  expiryDate: string; // ISO Date
   gender: 'M' | 'F' | 'X';
 
   // Alertes et validité
@@ -44,8 +44,8 @@ export interface PassportScanResult {
 
 export interface VisaRule {
   id: string;
-  nationalityCode: string;   // ISO 3166-1 alpha-2
-  destinationCode: string;   // ISO 3166-1 alpha-2
+  nationalityCode: string; // ISO 3166-1 alpha-2
+  destinationCode: string; // ISO 3166-1 alpha-2
   visaRequired: boolean;
   visaType: 'tourist' | 'business' | 'e-visa' | 'on-arrival' | 'free' | null;
   maxStayDays: number | null;

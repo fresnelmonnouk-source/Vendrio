@@ -2,7 +2,7 @@
   "expo": {
     "name": "TravelFlow AI",
     "slug": "travelflow-ai",
-    "version": "1.0.0",
+    "version": "1.0.0-rc1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -11,15 +11,14 @@
       "resizeMode": "contain",
       "backgroundColor": "#FF6B35"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "ai.travelflow.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "TravelFlow AI a besoin du microphone pour écouter et traduire vos paroles.",
-        "NSCameraUsageDescription": "TravelFlow AI a besoin de la caméra pour scanner et traduire visuellement votre environnement."
+        "NSMicrophoneUsageDescription": "TravelFlow AI utilise le microphone pour permettre la traduction vocale en temps réel via KIKO.",
+        "NSCameraUsageDescription": "TravelFlow AI utilise la caméra pour traduire instantanément les panneaux, menus et documents via Lens.",
+        "NSPhotoLibraryUsageDescription": "TravelFlow AI accède à vos photos pour vous permettre d'importer et traduire des documents de voyage."
       }
     },
     "android": {
@@ -44,6 +43,14 @@
         "expo-av",
         {
           "microphonePermission": "TravelFlow AI a besoin du microphone pour traduire votre voix."
+        }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "travelflow-ai",
+          "organization": "votre-organisation"
         }
       ]
     ],

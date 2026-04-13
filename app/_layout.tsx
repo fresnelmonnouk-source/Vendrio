@@ -1,9 +1,18 @@
+import { Platform } from 'react-native';
 import { Stack, SplashScreen } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
 import { useEffect } from 'react';
 import '../global.css';
+
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { initSentry } from '../services/sentry';
+import { analyticsService } from '../services/analytics';
+
+// 1. Initialiser Sentry tout en haut, avant même le rendu React
+initSentry();
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -16,6 +25,9 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    // 2. Initialiser Mixpanel au lancement de l'application
+    analyticsService.init();
+
     if (loaded || error) {
       SplashScreen.hideAsync();
     }
@@ -26,11 +38,14 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* Configuration du routing basé sur les dossiers */}
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="(app)" options={{ headerShown: false }} />
-      <Stack.Screen name="(profil)" options={{ headerShown: false }} />
-    </Stack>
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* Configuration du routing basé sur les dossiers */}
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
+        <Stack.Screen name="(profil)" options={{ headerShown: false }} />
+      </Stack>
+    </SafeAreaProvider>
   );
 }

@@ -14,8 +14,8 @@ export interface Review {
   npsScore: NpsScore;
 
   // Témoignage
-  testimonial: string;           // Texte brut saisi par l'utilisateur
-  testimonialAi: string | null;  // Reformulation Claude (optionnelle)
+  testimonial: string; // Texte brut saisi par l'utilisateur
+  testimonialAi: string | null; // Reformulation Claude (optionnelle)
   isAiReformulated: boolean;
 
   // Évaluations détaillées
@@ -33,7 +33,7 @@ export interface Review {
 }
 
 export interface ReviewRatings {
-  programme: 1 | 2 | 3 | 4 | 5;    // Qualité du programme IA
+  programme: 1 | 2 | 3 | 4 | 5; // Qualité du programme IA
   hebergements: 1 | 2 | 3 | 4 | 5; // Hébergements recommandés
   rapport_qualite: 1 | 2 | 3 | 4 | 5; // Rapport qualité/prix
 }

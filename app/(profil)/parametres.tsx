@@ -4,14 +4,8 @@
 // ─────────────────────────────────────────────────────────────
 
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  Switch,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -33,7 +27,10 @@ const ToggleRow = ({
   color?: string;
 }) => (
   <View className="flex-row items-center py-4 border-b border-gray-50">
-    <View className="w-9 h-9 rounded-full items-center justify-center mr-3" style={{ backgroundColor: color + '18' }}>
+    <View
+      className="w-9 h-9 rounded-full items-center justify-center mr-3"
+      style={{ backgroundColor: color + '18' }}
+    >
       <Ionicons name={icon as any} size={18} color={color} />
     </View>
     <View className="flex-1">
@@ -64,8 +61,15 @@ const SelectRow = ({
   onPress: () => void;
   color?: string;
 }) => (
-  <TouchableOpacity onPress={onPress} className="flex-row items-center py-4 border-b border-gray-50" activeOpacity={0.7}>
-    <View className="w-9 h-9 rounded-full items-center justify-center mr-3" style={{ backgroundColor: color + '18' }}>
+  <TouchableOpacity
+    onPress={onPress}
+    className="flex-row items-center py-4 border-b border-gray-50"
+    activeOpacity={0.7}
+  >
+    <View
+      className="w-9 h-9 rounded-full items-center justify-center mr-3"
+      style={{ backgroundColor: color + '18' }}
+    >
       <Ionicons name={icon as any} size={18} color={color} />
     </View>
     <Text className="font-semibold text-gray-800 flex-1">{label}</Text>
@@ -114,7 +118,6 @@ export default function ParametresScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
         <View className="px-4 pt-6 pb-12">
-
           {/* ── CoPilot ── */}
           <SectionHeader label="Mon CoPilot" />
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 mb-6">
@@ -206,7 +209,10 @@ export default function ParametresScreen() {
           {/* ── Données & Confidentialité ── */}
           <SectionHeader label="Données & Confidentialité" />
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 mb-6">
-            <TouchableOpacity className="flex-row items-center py-4 border-b border-gray-50" activeOpacity={0.7}>
+            <TouchableOpacity
+              className="flex-row items-center py-4 border-b border-gray-50"
+              activeOpacity={0.7}
+            >
               <View className="w-9 h-9 rounded-full bg-gray-100 items-center justify-center mr-3">
                 <Ionicons name="download-outline" size={18} color="#374151" />
               </View>
@@ -226,7 +232,6 @@ export default function ParametresScreen() {
           <Text className="text-gray-400 text-xs text-center">
             TravelFlow AI v1.0 · Build 2026.04
           </Text>
-
         </View>
       </ScrollView>
     </SafeAreaView>

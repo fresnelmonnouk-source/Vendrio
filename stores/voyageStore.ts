@@ -7,7 +7,7 @@ interface VoyageState {
   voyageActif: Voyage | null;
   isLoading: boolean;
   error: string | null;
-  
+
   // Actions
   fetchVoyages: () => Promise<void>;
   fetchVoyageActif: () => Promise<void>;

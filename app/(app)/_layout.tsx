@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons'; 
+import { Ionicons } from '@expo/vector-icons';
 
 export default function AppLayout() {
   return (
@@ -26,7 +26,7 @@ export default function AppLayout() {
           fontFamily: 'Inter',
           fontSize: 10,
           fontWeight: '600',
-        }
+        },
       }}
     >
       <Tabs.Screen
@@ -70,13 +70,14 @@ export default function AppLayout() {
       />
 
       {/* ── Masquer tous les sous-écrans dynamiques de la tab bar ── */}
-      <Tabs.Screen name="voyage/[id]"             options={{ href: null }} />
-      <Tabs.Screen name="programme/[id]"          options={{ href: null }} />
+      <Tabs.Screen name="voyage/[id]" options={{ href: null }} />
+      <Tabs.Screen name="programme/[id]" options={{ href: null }} />
       <Tabs.Screen name="modifier-programme/[id]" options={{ href: null }} />
-      <Tabs.Screen name="pretrip/[id]"            options={{ href: null }} />
-      <Tabs.Screen name="passeport/[id]"          options={{ href: null }} />
-      <Tabs.Screen name="bot-voyage/[id]"         options={{ href: null }} />
-      <Tabs.Screen name="posttrip/[id]"           options={{ href: null }} />
+      <Tabs.Screen name="pretrip/[id]" options={{ href: null }} />
+      <Tabs.Screen name="passeport/[id]" options={{ href: null }} />
+      <Tabs.Screen name="bot-voyage/[id]" options={{ href: null }} />
+      <Tabs.Screen name="posttrip/[id]" options={{ href: null }} />
+      <Tabs.Screen name="copilot-camera" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, SafeAreaView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { authService } from '../../services/authService';
 
@@ -22,7 +31,7 @@ export default function LoginScreen() {
     setIsLoading(false);
 
     if (!success) {
-      setErrorMsg(error || "Identifiants invalides ou erreur système.");
+      setErrorMsg(error || 'Identifiants invalides ou erreur système.');
     } else {
       router.replace('/accueil');
     }
@@ -30,7 +39,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-center px-8"
       >
@@ -83,14 +92,12 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`w-full h-[60px] rounded-full flex-row items-center justify-center shadow-md ${isLoading ? 'bg-primary/80' : 'bg-primary'} active:opacity-80`}
           onPress={handleLogin}
           disabled={isLoading}
         >
-          {isLoading ? (
-            <ActivityIndicator color="white" className="mr-2" />
-          ) : null}
+          {isLoading ? <ActivityIndicator color="white" className="mr-2" /> : null}
           <Text className="text-white font-bold text-lg font-body">
             {isLoading ? 'Connexion...' : 'Se connecter'}
           </Text>

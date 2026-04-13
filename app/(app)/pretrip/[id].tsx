@@ -4,13 +4,8 @@
 // ─────────────────────────────────────────────────────────────
 
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,7 +20,8 @@ const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
     userId: 'user-test',
     daysBeforeDeparture: 14,
     title: '🌸 J-14 · Vos préparatifs commencent !',
-    content: "C'est le bon moment pour vérifier votre passeport et commencer à rassembler vos documents. Le Japon vous attend dans 2 semaines !",
+    content:
+      "C'est le bon moment pour vérifier votre passeport et commencer à rassembler vos documents. Le Japon vous attend dans 2 semaines !",
     category: 'checklist',
     isRead: true,
     sentAt: '2026-05-29T08:00:00.000Z',
@@ -36,7 +32,8 @@ const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
     userId: 'user-test',
     daysBeforeDeparture: 10,
     title: '💴 J-10 · Pensez au Yen',
-    content: 'Le Japon est encore largement une société cash. Prévoyez 30 000 à 50 000 Yens en espèces (200-330€). Commandez votre change en ligne pour avoir le meilleur taux.',
+    content:
+      'Le Japon est encore largement une société cash. Prévoyez 30 000 à 50 000 Yens en espèces (200-330€). Commandez votre change en ligne pour avoir le meilleur taux.',
     category: 'argent',
     isRead: true,
     sentAt: '2026-06-02T08:00:00.000Z',
@@ -47,7 +44,8 @@ const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
     userId: 'user-test',
     daysBeforeDeparture: 7,
     title: '🧳 J-7 · La grande valise',
-    content: "L'heure de sortir la valise ! N'oubliez pas l'adaptateur de prise japonaise (Type A) et de légers vêtements pour la mi-juin. Les supermarchés japonais ont tout ce dont vous aurez besoin.",
+    content:
+      "L'heure de sortir la valise ! N'oubliez pas l'adaptateur de prise japonaise (Type A) et de légers vêtements pour la mi-juin. Les supermarchés japonais ont tout ce dont vous aurez besoin.",
     category: 'packing',
     isRead: false,
     sentAt: '2026-06-05T08:00:00.000Z',
@@ -58,7 +56,8 @@ const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
     userId: 'user-test',
     daysBeforeDeparture: 3,
     title: '🚌 J-3 · Votre transfert aéroport',
-    content: 'Pensez à confirmer comment vous allez à Charles de Gaulle. Le RER B part toutes les 10-15 min. Prévoyez au moins 3h avant l\'embarquement.',
+    content:
+      "Pensez à confirmer comment vous allez à Charles de Gaulle. Le RER B part toutes les 10-15 min. Prévoyez au moins 3h avant l'embarquement.",
     category: 'transport',
     isRead: false,
     sentAt: '2026-06-09T08:00:00.000Z',
@@ -69,7 +68,8 @@ const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
     userId: 'user-test',
     daysBeforeDeparture: 1,
     title: '✈️ J-1 · Dernière nuit avant le décollage !',
-    content: "Tout est prêt ? Faites les dernières vérifications : documents dans le sac cabine, téléphone chargé, KIKO activé. Demain, l'aventure commence. Bon voyage, Marie ! 🎌",
+    content:
+      "Tout est prêt ? Faites les dernières vérifications : documents dans le sac cabine, téléphone chargé, KIKO activé. Demain, l'aventure commence. Bon voyage, Marie ! 🎌",
     category: 'motivation',
     isRead: false,
     sentAt: '2026-06-11T08:00:00.000Z',
@@ -78,26 +78,23 @@ const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
 
 // ─── Category Config ──────────────────────────────────────────
 
-const CATEGORY_CONFIG: Record<PretripCategory, { icon: string; color: string; bg: string; label: string }> = {
-  checklist:   { icon: 'checkbox',              color: '#FF6B35', bg: '#FFF3EE', label: 'Checklist' },
-  meteo:       { icon: 'partly-sunny',          color: '#F59E0B', bg: '#FFFBEB', label: 'Météo' },
-  packing:     { icon: 'bag',                   color: '#8B5CF6', bg: '#F5F3FF', label: 'Bagages' },
-  transport:   { icon: 'bus',                   color: '#3B82F6', bg: '#EEF2FF', label: 'Transport' },
-  sante:       { icon: 'medkit',                color: '#EF4444', bg: '#FEF2F2', label: 'Santé' },
-  argent:      { icon: 'wallet',                color: '#10B981', bg: '#ECFDF5', label: 'Argent' },
-  culture:     { icon: 'globe',                 color: '#0891B2', bg: '#ECFEFF', label: 'Culture' },
-  motivation:  { icon: 'rocket',                color: '#FF6B35', bg: '#FFF3EE', label: 'Motivation' },
+const CATEGORY_CONFIG: Record<
+  PretripCategory,
+  { icon: string; color: string; bg: string; label: string }
+> = {
+  checklist: { icon: 'checkbox', color: '#FF6B35', bg: '#FFF3EE', label: 'Checklist' },
+  meteo: { icon: 'partly-sunny', color: '#F59E0B', bg: '#FFFBEB', label: 'Météo' },
+  packing: { icon: 'bag', color: '#8B5CF6', bg: '#F5F3FF', label: 'Bagages' },
+  transport: { icon: 'bus', color: '#3B82F6', bg: '#EEF2FF', label: 'Transport' },
+  sante: { icon: 'medkit', color: '#EF4444', bg: '#FEF2F2', label: 'Santé' },
+  argent: { icon: 'wallet', color: '#10B981', bg: '#ECFDF5', label: 'Argent' },
+  culture: { icon: 'globe', color: '#0891B2', bg: '#ECFEFF', label: 'Culture' },
+  motivation: { icon: 'rocket', color: '#FF6B35', bg: '#FFF3EE', label: 'Motivation' },
 };
 
 // ─── Sub-components ───────────────────────────────────────────
 
-const MessageCard = ({
-  message,
-  onPress,
-}: {
-  message: PretripMessage;
-  onPress: () => void;
-}) => {
+const MessageCard = ({ message, onPress }: { message: PretripMessage; onPress: () => void }) => {
   const config = CATEGORY_CONFIG[message.category] ?? CATEGORY_CONFIG.checklist;
   const jLabel = `J-${message.daysBeforeDeparture}`;
 
@@ -113,14 +110,17 @@ const MessageCard = ({
           <View className="bg-gray-100 px-2 py-1 rounded-full">
             <Text className="text-gray-600 font-bold text-xs">{jLabel}</Text>
           </View>
-          <View style={{ backgroundColor: config.bg }} className="px-2 py-1 rounded-full flex-row items-center">
+          <View
+            style={{ backgroundColor: config.bg }}
+            className="px-2 py-1 rounded-full flex-row items-center"
+          >
             <Ionicons name={config.icon as any} size={12} color={config.color} />
-            <Text style={{ color: config.color }} className="font-bold text-xs ml-1">{config.label}</Text>
+            <Text style={{ color: config.color }} className="font-bold text-xs ml-1">
+              {config.label}
+            </Text>
           </View>
         </View>
-        {!message.isRead && (
-          <View className="w-2.5 h-2.5 rounded-full bg-primary" />
-        )}
+        {!message.isRead && <View className="w-2.5 h-2.5 rounded-full bg-primary" />}
       </View>
 
       {/* Titre */}
@@ -144,14 +144,14 @@ interface ChecklistItem {
 }
 
 const DEPARTURE_CHECKLIST: ChecklistItem[] = [
-  { id: 'c1',  label: 'Passeport dans le sac cabine',     isDone: true,  category: 'docs' },
-  { id: 'c2',  label: 'Billet d\'avion imprimé + mobile', isDone: true,  category: 'docs' },
-  { id: 'c3',  label: 'Assurance voyage Chapka',          isDone: false, category: 'docs' },
-  { id: 'c4',  label: 'Yens (30 000 min) en liquide',     isDone: false, category: 'docs' },
-  { id: 'c5',  label: 'KIKO activé sur TravelFlow',       isDone: false, category: 'digital' },
-  { id: 'c6',  label: 'Programme hors ligne téléchargé',  isDone: true,  category: 'digital' },
-  { id: 'c7',  label: 'Téléphone + batterie externe',     isDone: false, category: 'packing' },
-  { id: 'c8',  label: 'Adaptateur prise Japon (Type A)',  isDone: false, category: 'packing' },
+  { id: 'c1', label: 'Passeport dans le sac cabine', isDone: true, category: 'docs' },
+  { id: 'c2', label: "Billet d'avion imprimé + mobile", isDone: true, category: 'docs' },
+  { id: 'c3', label: 'Assurance voyage Chapka', isDone: false, category: 'docs' },
+  { id: 'c4', label: 'Yens (30 000 min) en liquide', isDone: false, category: 'docs' },
+  { id: 'c5', label: 'KIKO activé sur TravelFlow', isDone: false, category: 'digital' },
+  { id: 'c6', label: 'Programme hors ligne téléchargé', isDone: true, category: 'digital' },
+  { id: 'c7', label: 'Téléphone + batterie externe', isDone: false, category: 'packing' },
+  { id: 'c8', label: 'Adaptateur prise Japon (Type A)', isDone: false, category: 'packing' },
 ];
 
 const CHECKLIST_CATEGORY_LABELS: Record<string, string> = {
@@ -177,16 +177,12 @@ export default function PretripScreen() {
   const progress = Math.round((doneCount / checklist.length) * 100);
 
   const handleMessagePress = (messageId: string) => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, isRead: true } : m))
-    );
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, isRead: true } : m)));
     setExpandedMessage(expandedMessage === messageId ? null : messageId);
   };
 
   const toggleChecklistItem = (itemId: string) => {
-    setChecklist((prev) =>
-      prev.map((c) => (c.id === itemId ? { ...c, isDone: !c.isDone } : c))
-    );
+    setChecklist((prev) => prev.map((c) => (c.id === itemId ? { ...c, isDone: !c.isDone } : c)));
   };
 
   // Grouped checklist
@@ -197,7 +193,7 @@ export default function PretripScreen() {
       acc[cat].push(checklist.find((c) => c.id === item.id) ?? item);
       return acc;
     },
-    {}
+    {},
   );
 
   return (
@@ -248,7 +244,9 @@ export default function PretripScreen() {
               size={18}
               color={activeTab === 'messages' ? '#FF6B35' : '#9CA3AF'}
             />
-            <Text className={`font-bold ${activeTab === 'messages' ? 'text-primary' : 'text-gray-400'}`}>
+            <Text
+              className={`font-bold ${activeTab === 'messages' ? 'text-primary' : 'text-gray-400'}`}
+            >
               Messages
             </Text>
             {unreadCount > 0 && (
@@ -268,7 +266,9 @@ export default function PretripScreen() {
               size={18}
               color={activeTab === 'checklist' ? '#FF6B35' : '#9CA3AF'}
             />
-            <Text className={`font-bold ${activeTab === 'checklist' ? 'text-primary' : 'text-gray-400'}`}>
+            <Text
+              className={`font-bold ${activeTab === 'checklist' ? 'text-primary' : 'text-gray-400'}`}
+            >
               Checklist
             </Text>
           </View>
@@ -290,16 +290,11 @@ export default function PretripScreen() {
 
             {messages.map((msg) => (
               <View key={msg.id}>
-                <MessageCard
-                  message={msg}
-                  onPress={() => handleMessagePress(msg.id)}
-                />
+                <MessageCard message={msg} onPress={() => handleMessagePress(msg.id)} />
                 {/* Message expanded */}
                 {expandedMessage === msg.id && (
                   <View className="bg-orange-50 border border-orange-100 rounded-2xl p-4 mb-3 -mt-1">
-                    <Text className="text-gray-700 leading-relaxed text-sm">
-                      {msg.content}
-                    </Text>
+                    <Text className="text-gray-700 leading-relaxed text-sm">{msg.content}</Text>
                   </View>
                 )}
               </View>
@@ -311,7 +306,9 @@ export default function PretripScreen() {
             <View className="bg-white rounded-2xl p-4 mb-4 shadow-sm border border-gray-100">
               <View className="flex-row items-center justify-between mb-3">
                 <Text className="font-bold text-gray-800">Progression</Text>
-                <Text className="font-bold text-primary">{doneCount}/{checklist.length}</Text>
+                <Text className="font-bold text-primary">
+                  {doneCount}/{checklist.length}
+                </Text>
               </View>
               <View className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
                 <View

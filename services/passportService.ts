@@ -11,15 +11,14 @@ import { PassportData, PassportScanResult, PassportAlert } from '../types/passpo
 const getMonthsUntil = (dateString: string): number => {
   const target = new Date(dateString);
   const now = new Date();
-  return (target.getFullYear() - now.getFullYear()) * 12 +
-    (target.getMonth() - now.getMonth());
+  return (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
 };
 
 const buildAlerts = (
   expiryDate: string,
   returnDate: string,
   visaRequired: boolean,
-  visaType: string | null
+  visaType: string | null,
 ): PassportAlert[] => {
   const alerts: PassportAlert[] = [];
   const monthsToExpiry = getMonthsUntil(expiryDate);
@@ -34,7 +33,8 @@ const buildAlerts = (
     alerts.push({
       type: 'validity_insufficient',
       severity: 'critical',
-      message: 'Votre passeport expire dans moins de 6 mois après votre retour. Renouvelez-le avant le voyage.',
+      message:
+        'Votre passeport expire dans moins de 6 mois après votre retour. Renouvelez-le avant le voyage.',
       actionLabel: 'Informations renouvellement',
     });
   } else if (monthsToExpiry < 12) {
@@ -69,7 +69,7 @@ export const passportService = {
     imageBase64: string,
     voyageId: string,
     destination: string,
-    returnDate: string
+    returnDate: string,
   ): Promise<PassportScanResult> => {
     return new Promise((resolve) => {
       setTimeout(() => {
@@ -109,7 +109,7 @@ export const passportService = {
    * Récupère les données passeport stockées pour un voyage.
    */
   getPassportForVoyage: async (
-    voyageId: string
+    voyageId: string,
   ): Promise<{ data?: PassportData; error?: string }> => {
     return new Promise((resolve) => {
       setTimeout(() => {
@@ -135,13 +135,17 @@ export const passportService = {
             isExpirySufficient: true,
             visaRequired: false,
             visaType: null,
-            alerts: alerts.length > 0 ? alerts : [
-              {
-                type: 'info',
-                severity: 'info',
-                message: 'Passeport valide pour le Japon. Aucun visa requis pour les ressortissants français.',
-              },
-            ],
+            alerts:
+              alerts.length > 0
+                ? alerts
+                : [
+                    {
+                      type: 'info',
+                      severity: 'info',
+                      message:
+                        'Passeport valide pour le Japon. Aucun visa requis pour les ressortissants français.',
+                    },
+                  ],
             scannedAt: '2026-04-10T10:00:00.000Z',
             imageUrl: null,
           },

@@ -26,5 +26,50 @@ export const authService = {
       return { success: false, error: error.message };
     }
     return { success: true };
-  }
+  },
+
+  async signUp(email: string, password: string, firstName: string, lastName: string) {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          firstName,
+          lastName,
+          role: 'traveler',
+        },
+      },
+    });
+
+    if (error) {
+      // Détecter les erreurs de connexion pour aider au debug
+      if (error.message.includes('fetch')) {
+        return { 
+          success: false, 
+          error: "Erreur réseau. Vérifiez votre URL Supabase dans le .env et votre connexion internet." 
+        };
+      }
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, user: data.user };
+  },
+
+  async verifyOTP(email: string, token: string) {
+    const { data, error } = await supabase.auth.verifyOTP({
+      email,
+      token,
+      type: 'signup',
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    if (data.session) {
+      useAuthStore.getState().setSession(data.session);
+    }
+    
+    return { success: true, data };
+  },
 };

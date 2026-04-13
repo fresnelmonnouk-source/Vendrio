@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, SafeAreaView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useVoyageStore } from '../../stores/voyageStore';
@@ -19,11 +27,11 @@ export default function MesVoyagesScreen() {
   const getFilteredVoyages = () => {
     switch (activeTab) {
       case 'en_cours':
-        return voyages.filter(v => v.status === 'active' || v.status === 'preparing');
+        return voyages.filter((v) => v.status === 'active' || v.status === 'preparing');
       case 'a_venir':
-        return voyages.filter(v => v.status === 'draft'); // Ou selon la date
+        return voyages.filter((v) => v.status === 'draft'); // Ou selon la date
       case 'passes':
-        return voyages.filter(v => v.status === 'completed');
+        return voyages.filter((v) => v.status === 'completed');
       default:
         return [];
     }
@@ -34,28 +42,42 @@ export default function MesVoyagesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row justify-between items-center">
-        <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>Mes voyages</Text>
+        <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+          Mes voyages
+        </Text>
       </View>
 
       {/* Tabs */}
       <View className="flex-row px-6 mb-4 mt-2">
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`pb-2 mr-6 ${activeTab === 'en_cours' ? 'border-b-2 border-primary' : ''}`}
           onPress={() => setActiveTab('en_cours')}
         >
-          <Text className={`font-bold ${activeTab === 'en_cours' ? 'text-primary' : 'text-gray-400'}`}>En cours</Text>
+          <Text
+            className={`font-bold ${activeTab === 'en_cours' ? 'text-primary' : 'text-gray-400'}`}
+          >
+            En cours
+          </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`pb-2 mr-6 ${activeTab === 'a_venir' ? 'border-b-2 border-primary' : ''}`}
           onPress={() => setActiveTab('a_venir')}
         >
-          <Text className={`font-bold ${activeTab === 'a_venir' ? 'text-primary' : 'text-gray-400'}`}>À venir</Text>
+          <Text
+            className={`font-bold ${activeTab === 'a_venir' ? 'text-primary' : 'text-gray-400'}`}
+          >
+            À venir
+          </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`pb-2 ${activeTab === 'passes' ? 'border-b-2 border-primary' : ''}`}
           onPress={() => setActiveTab('passes')}
         >
-          <Text className={`font-bold ${activeTab === 'passes' ? 'text-primary' : 'text-gray-400'}`}>Passés</Text>
+          <Text
+            className={`font-bold ${activeTab === 'passes' ? 'text-primary' : 'text-gray-400'}`}
+          >
+            Passés
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -67,7 +89,11 @@ export default function MesVoyagesScreen() {
         <ScrollView showsVerticalScrollIndicator={false} className="flex-1 px-6 pt-2">
           {filteredVoyages.length > 0 ? (
             filteredVoyages.map((voyage) => (
-              <VoyageCard key={voyage.id} voyage={voyage} onPress={() => router.push(`/voyage/${voyage.id}` as any)} />
+              <VoyageCard
+                key={voyage.id}
+                voyage={voyage}
+                onPress={() => router.push(`/voyage/${voyage.id}` as any)}
+              />
             ))
           ) : (
             <View className="flex-1 justify-center items-center py-20">
@@ -76,12 +102,14 @@ export default function MesVoyagesScreen() {
               </View>
               <Text className="text-xl font-bold text-gray-800 mb-2">Aucun voyage</Text>
               <Text className="text-gray-500 text-center mb-8">
-                {activeTab === 'en_cours' ? "Vous n'avez pas de voyage en préparation." : 
-                 activeTab === 'a_venir' ? "Vous n'avez pas de voyage planifié." : 
-                 "Vous n'avez pas encore terminé de voyage."}
+                {activeTab === 'en_cours'
+                  ? "Vous n'avez pas de voyage en préparation."
+                  : activeTab === 'a_venir'
+                    ? "Vous n'avez pas de voyage planifié."
+                    : "Vous n'avez pas encore terminé de voyage."}
               </Text>
-              
-              <TouchableOpacity 
+
+              <TouchableOpacity
                 className="bg-primary px-6 py-3 rounded-full flex-row items-center shadow-sm shadow-orange-300"
                 onPress={() => router.push('/creer')}
               >
@@ -98,12 +126,12 @@ export default function MesVoyagesScreen() {
 
 function VoyageCard({ voyage, onPress }: { voyage: Voyage; onPress: () => void }) {
   const isCompleted = voyage.status === 'completed';
-  const imageUrl = voyage.destination.includes('Japon') 
+  const imageUrl = voyage.destination.includes('Japon')
     ? 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=600&auto=format&fit=crop'
     : 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?q=80&w=600&auto=format&fit=crop';
 
   return (
-    <TouchableOpacity 
+    <TouchableOpacity
       className="bg-white rounded-3xl overflow-hidden mb-6 border border-gray-100 shadow-sm shadow-gray-100"
       onPress={onPress}
     >
@@ -116,11 +144,18 @@ function VoyageCard({ voyage, onPress }: { voyage: Voyage; onPress: () => void }
         )}
       </View>
       <View className="p-5">
-        <Text className="text-xl font-bold mb-1" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>{voyage.title}</Text>
-        <Text className="text-gray-500 text-sm mb-4">
-          {new Date(voyage.startDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} - {new Date(voyage.endDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+        <Text className="text-xl font-bold mb-1" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+          {voyage.title}
         </Text>
-        
+        <Text className="text-gray-500 text-sm mb-4">
+          {new Date(voyage.startDate).toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'short',
+          })}{' '}
+          -{' '}
+          {new Date(voyage.endDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+        </Text>
+
         {!isCompleted ? (
           <View>
             <View className="flex-row justify-between items-center mb-1">

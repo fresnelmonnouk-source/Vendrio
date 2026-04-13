@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { authService } from '../../services/authService';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle'|'loading'|'success'|'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
   const handleReset = async () => {
@@ -18,27 +26,29 @@ export default function ForgotPasswordScreen() {
 
     setStatus('loading');
     const { success, error } = await authService.resetPassword(email);
-    
+
     if (success) {
       setStatus('success');
       setMessage('Un lien de réinitialisation a été envoyé si ce compte existe.');
     } else {
       setStatus('error');
-      setMessage(error || "Erreur de connexion avec le serveur.");
+      // Amélioration du message d'erreur pour le debug réseau
+      if (error?.toLowerCase().includes('fetch')) {
+        setMessage("Erreur réseau : Impossible de contacter Supabase. Vérifiez l'URL dans votre fichier .env et votre connexion.");
+      } else {
+        setMessage(error || 'Erreur de connexion avec le serveur.');
+      }
     }
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-center px-8 relative"
       >
         {/* Navigation header minimaliste */}
-        <TouchableOpacity 
-          className="absolute top-12 left-6 z-10 p-2"
-          onPress={() => router.back()}
-        >
+        <TouchableOpacity className="absolute top-12 left-6 z-10 p-2" onPress={() => router.back()}>
           <Text className="text-primary font-bold text-[17px]">← Retour</Text>
         </TouchableOpacity>
 
@@ -56,7 +66,7 @@ export default function ForgotPasswordScreen() {
             <Text className="text-red-600 text-center font-body">{message}</Text>
           </View>
         )}
-        
+
         {status === 'success' && (
           <View className="bg-green-50 border border-green-200 p-4 rounded-2xl mb-6">
             <Text className="text-green-700 text-center font-body">{message}</Text>
@@ -80,7 +90,7 @@ export default function ForgotPasswordScreen() {
         </View>
 
         {status !== 'success' ? (
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`w-full h-[60px] rounded-full items-center justify-center shadow-md ${status === 'loading' ? 'bg-primary/80' : 'bg-primary'} active:opacity-80`}
             onPress={handleReset}
             disabled={status === 'loading'}

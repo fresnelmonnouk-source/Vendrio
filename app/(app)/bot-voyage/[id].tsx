@@ -11,11 +11,11 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,33 +41,52 @@ interface BotContext {
 // ─── Quick Questions ──────────────────────────────────────────
 
 const QUICK_QUESTIONS = [
-  "🚌 Comment aller à Fushimi Inari ?",
-  "🍜 Où manger du ramen ce soir ?",
-  "💱 Où changer des euros en Yens ?",
+  '🚌 Comment aller à Fushimi Inari ?',
+  '🍜 Où manger du ramen ce soir ?',
+  '💱 Où changer des euros en Yens ?',
   "🏥 Numéros d'urgence au Japon ?",
   "🌧️ Que faire s'il pleut demain ?",
-  "🛒 Les supermarchés ferment à quelle heure ?",
+  '🛒 Les supermarchés ferment à quelle heure ?',
 ];
 
 // ─── Mock bot responses ───────────────────────────────────────
 
 const BOT_RESPONSES: Record<string, string> = {
-  "": "Bonjour Marie ! Je suis votre assistant de voyage pour le Japon. Je connais votre programme jour par jour. Que puis-je faire pour vous ? 😊",
-  transport: "Pour aller à Fushimi Inari depuis Kyoto Station, prenez la ligne JR Nara (direction Nara) jusqu'à Inari Station (2 min, 150¥). Trains toutes les 15 minutes environ. Le sanctuaire est à 5 min à pied. 🚃",
-  ramen: "Ce soir à Kyoto, je vous recommande **Ippudo Kyoto** (Kawaramachi, ouvert jusqu'à 23h) pour un tonkotsu classique, ou **Menya Inoichi** pour un bouillon dashi de Kyoto plus délicat. Budget : 900-1 200¥ par personne. 🍜",
-  urgence: "Numéros d'urgence au Japon :\n\n🚑 Ambulance : **119**\n🚒 Pompiers : **119**\n👮 Police : **110**\n🌐 Assistance tourisme : **+81-3-3201-3331** (EN/FR)\n\nCes numéros sont gratuits depuis n'importe quel téléphone. 📱",
-  default: "Bonne question ! Au Japon, je vous conseille de chercher un konbini (7-Eleven, Lawson) — il y en a partout et ils peuvent vous aider pour beaucoup de choses. Votre programme du jour est en cours de chargement. Des infos plus précises ? 🗾",
+  '': 'Bonjour Marie ! Je suis votre assistant de voyage pour le Japon. Je connais votre programme jour par jour. Que puis-je faire pour vous ? 😊',
+  transport:
+    "Pour aller à Fushimi Inari depuis Kyoto Station, prenez la ligne JR Nara (direction Nara) jusqu'à Inari Station (2 min, 150¥). Trains toutes les 15 minutes environ. Le sanctuaire est à 5 min à pied. 🚃",
+  ramen:
+    "Ce soir à Kyoto, je vous recommande **Ippudo Kyoto** (Kawaramachi, ouvert jusqu'à 23h) pour un tonkotsu classique, ou **Menya Inoichi** pour un bouillon dashi de Kyoto plus délicat. Budget : 900-1 200¥ par personne. 🍜",
+  urgence:
+    "Numéros d'urgence au Japon :\n\n🚑 Ambulance : **119**\n🚒 Pompiers : **119**\n👮 Police : **110**\n🌐 Assistance tourisme : **+81-3-3201-3331** (EN/FR)\n\nCes numéros sont gratuits depuis n'importe quel téléphone. 📱",
+  default:
+    'Bonne question ! Au Japon, je vous conseille de chercher un konbini (7-Eleven, Lawson) — il y en a partout et ils peuvent vous aider pour beaucoup de choses. Votre programme du jour est en cours de chargement. Des infos plus précises ? 🗾',
 };
 
 const getBotResponse = (message: string): string => {
   const lower = message.toLowerCase();
-  if (lower.includes('inari') || lower.includes('transport') || lower.includes('aller') || lower.includes('comment')) {
+  if (
+    lower.includes('inari') ||
+    lower.includes('transport') ||
+    lower.includes('aller') ||
+    lower.includes('comment')
+  ) {
     return BOT_RESPONSES.transport;
   }
-  if (lower.includes('ramen') || lower.includes('manger') || lower.includes('restaurant') || lower.includes('dîner')) {
+  if (
+    lower.includes('ramen') ||
+    lower.includes('manger') ||
+    lower.includes('restaurant') ||
+    lower.includes('dîner')
+  ) {
     return BOT_RESPONSES.ramen;
   }
-  if (lower.includes('urgence') || lower.includes('urgences') || lower.includes('ambulance') || lower.includes('police')) {
+  if (
+    lower.includes('urgence') ||
+    lower.includes('urgences') ||
+    lower.includes('ambulance') ||
+    lower.includes('police')
+  ) {
     return BOT_RESPONSES.urgence;
   }
   return BOT_RESPONSES.default;
@@ -98,8 +117,8 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
             isUser
               ? 'bg-primary rounded-tr-sm'
               : message.isError
-              ? 'bg-red-50 border border-red-200'
-              : 'bg-white border border-gray-100 shadow-sm rounded-tl-sm'
+                ? 'bg-red-50 border border-red-200'
+                : 'bg-white border border-gray-100 shadow-sm rounded-tl-sm'
           }`}
         >
           <Text
@@ -149,7 +168,7 @@ export default function BotVoyageScreen() {
     {
       id: 'init',
       role: 'assistant',
-      content: BOT_RESPONSES[""],
+      content: BOT_RESPONSES[''],
       timestamp: new Date().toISOString(),
     },
   ]);
@@ -176,17 +195,20 @@ export default function BotVoyageScreen() {
     setIsTyping(true);
 
     // Simulated response delay (En prod: appel Edge Function bot-voyage → Claude API)
-    setTimeout(() => {
-      const responseText = getBotResponse(text);
-      const botMsg: ChatMessage = {
-        id: 'b-' + Date.now(),
-        role: 'assistant',
-        content: responseText,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, botMsg]);
-      setIsTyping(false);
-    }, 1200 + Math.random() * 800);
+    setTimeout(
+      () => {
+        const responseText = getBotResponse(text);
+        const botMsg: ChatMessage = {
+          id: 'b-' + Date.now(),
+          role: 'assistant',
+          content: responseText,
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, botMsg]);
+        setIsTyping(false);
+      },
+      1200 + Math.random() * 800,
+    );
   };
 
   const handleQuickQuestion = (question: string) => {
@@ -316,18 +338,14 @@ export default function BotVoyageScreen() {
                 inputText.trim() && !isTyping ? 'bg-primary' : 'bg-gray-300'
               }`}
             >
-              <Ionicons
-                name="send"
-                size={16}
-                color="white"
-                style={{ marginLeft: 2 }}
-              />
+              <Ionicons name="send" size={16} color="white" style={{ marginLeft: 2 }} />
             </TouchableOpacity>
           </View>
 
           {/* Disclaimer */}
           <Text className="text-gray-400 text-xs text-center mt-2">
-            IA · Les informations peuvent être imprécises. Vérifiez toujours les sources officielles.
+            IA · Les informations peuvent être imprécises. Vérifiez toujours les sources
+            officielles.
           </Text>
         </View>
       </KeyboardAvoidingView>

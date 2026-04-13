@@ -4,7 +4,12 @@
 // ─────────────────────────────────────────────────────────────
 
 import { create } from 'zustand';
-import { AppNotification, NotificationPreferences, PretripMessage, PushToken } from '../types/notification';
+import {
+  AppNotification,
+  NotificationPreferences,
+  PretripMessage,
+  PushToken,
+} from '../types/notification';
 
 interface NotificationState {
   // État
@@ -77,9 +82,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   markAsRead: (notificationId) => {
     set((state) => {
       const updated = state.notifications.map((n) =>
-        n.id === notificationId
-          ? { ...n, isRead: true, readAt: new Date().toISOString() }
-          : n
+        n.id === notificationId ? { ...n, isRead: true, readAt: new Date().toISOString() } : n,
       );
       const unreadCount = updated.filter((n) => !n.isRead).length;
       return { notifications: updated, unreadCount };
@@ -113,7 +116,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   markPretripRead: (messageId) => {
     set((state) => ({
       pretripMessages: state.pretripMessages.map((m) =>
-        m.id === messageId ? { ...m, isRead: true } : m
+        m.id === messageId ? { ...m, isRead: true } : m,
       ),
     }));
   },

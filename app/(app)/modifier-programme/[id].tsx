@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, SafeAreaView, ActivityIndicator, Switch } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { claudeService } from '../../../services/claude';
@@ -34,9 +43,9 @@ export default function ModifierProgrammeScreen() {
 
   const toggleActivity = (dayId: string, activityIndex: number) => {
     const key = `${dayId}-${activityIndex}`;
-    setDisabledActivities(prev => ({
+    setDisabledActivities((prev) => ({
       ...prev,
-      [key]: !prev[key]
+      [key]: !prev[key],
     }));
   };
 
@@ -67,9 +76,9 @@ export default function ModifierProgrammeScreen() {
       <ScrollView className="flex-1 px-4 pt-4" showsVerticalScrollIndicator={false}>
         {days.map((day) => {
           const isExpanded = expandedDay === day.dayNumber;
-          
+
           return (
-            <TouchableOpacity 
+            <TouchableOpacity
               key={day.id}
               activeOpacity={0.9}
               onPress={() => setExpandedDay(isExpanded ? null : day.dayNumber)}
@@ -80,15 +89,27 @@ export default function ModifierProgrammeScreen() {
               {/* Day Header compressé */}
               <View className="p-4 flex-row items-center justify-between">
                 <View className="flex-row items-center flex-1">
-                  <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${isExpanded ? 'bg-primary' : 'bg-gray-100'}`}>
-                    <Text className={`font-bold ${isExpanded ? 'text-white' : 'text-gray-600'}`}>{day.dayNumber}</Text>
+                  <View
+                    className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${isExpanded ? 'bg-primary' : 'bg-gray-100'}`}
+                  >
+                    <Text className={`font-bold ${isExpanded ? 'text-white' : 'text-gray-600'}`}>
+                      {day.dayNumber}
+                    </Text>
                   </View>
                   <View className="flex-1">
                     <Text className="font-bold text-gray-800">{day.city}</Text>
-                    {!isExpanded && <Text className="text-gray-500 text-xs truncate" numberOfLines={1}>{day.title}</Text>}
+                    {!isExpanded && (
+                      <Text className="text-gray-500 text-xs truncate" numberOfLines={1}>
+                        {day.title}
+                      </Text>
+                    )}
                   </View>
                 </View>
-                <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={20} color="#9CA3AF" />
+                <Ionicons
+                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color="#9CA3AF"
+                />
               </View>
 
               {/* Contenu Expanded */}
@@ -103,11 +124,17 @@ export default function ModifierProgrammeScreen() {
                           <Text className="text-white text-xs font-bold">IA recommande</Text>
                         </View>
                         <Text className="font-bold text-gray-800">{day.accommodation.name}</Text>
-                        <Text className="text-gray-600 text-sm mt-1">{day.accommodation.description}</Text>
+                        <Text className="text-gray-600 text-sm mt-1">
+                          {day.accommodation.description}
+                        </Text>
                       </View>
-                      
+
                       {/* Alternatives horizontales */}
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2 -mx-4 px-4 pb-2">
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        className="mt-2 -mx-4 px-4 pb-2"
+                      >
                         <View className="w-48 bg-white border border-gray-200 rounded-xl p-3 mr-3 shadow-sm">
                           <Text className="font-bold text-gray-800 text-sm">Hotel Zen Tokyo</Text>
                           <Text className="text-primary font-bold text-sm mt-1">120€ / nuit</Text>
@@ -142,27 +169,37 @@ export default function ModifierProgrammeScreen() {
                         <View key={i} className={`mb-4 ${isDisabled ? 'opacity-50' : ''}`}>
                           <View className="flex-row items-center justify-between bg-white border border-gray-100 p-3 rounded-xl shadow-sm">
                             <View className="flex-1 pr-4">
-                              <Text className={`font-bold text-gray-800 ${isDisabled ? 'line-through text-gray-400' : ''}`}>{act.title}</Text>
+                              <Text
+                                className={`font-bold text-gray-800 ${isDisabled ? 'line-through text-gray-400' : ''}`}
+                              >
+                                {act.title}
+                              </Text>
                               <Text className="text-gray-500 text-xs mt-1">{act.timeEstimate}</Text>
                             </View>
                             <Switch
                               value={!isDisabled}
                               onValueChange={() => toggleActivity(day.id, i)}
-                              trackColor={{ false: "#E5E7EB", true: "#FF6B35" }}
-                              thumbColor={"#FFFFFF"}
+                              trackColor={{ false: '#E5E7EB', true: '#FF6B35' }}
+                              thumbColor={'#FFFFFF'}
                             />
                           </View>
-                          
+
                           {/* Alternatives si désactivé */}
                           {isDisabled && (
                             <View className="mt-3 pl-2 border-l-2 border-orange-200">
-                              <Text className="text-xs text-gray-500 mb-2 ml-1">Alternatives suggérées :</Text>
+                              <Text className="text-xs text-gray-500 mb-2 ml-1">
+                                Alternatives suggérées :
+                              </Text>
                               <View className="flex-row flex-wrap ml-1">
                                 <TouchableOpacity className="mr-2 mb-2 bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
-                                  <Text className="text-primary text-xs font-medium">+ Musée National</Text>
+                                  <Text className="text-primary text-xs font-medium">
+                                    + Musée National
+                                  </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity className="mr-2 mb-2 bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
-                                  <Text className="text-primary text-xs font-medium">+ Marché local</Text>
+                                  <Text className="text-primary text-xs font-medium">
+                                    + Marché local
+                                  </Text>
                                 </TouchableOpacity>
                               </View>
                             </View>
@@ -188,7 +225,7 @@ export default function ModifierProgrammeScreen() {
 
       {/* Bouton Sauvegarder persistant */}
       <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 px-6 flex-row shadow-lg pb-safe">
-        <TouchableOpacity 
+        <TouchableOpacity
           className="flex-1 bg-primary py-4 rounded-full items-center flex-row justify-center"
           onPress={() => router.push(`/voyage/${id}`)}
         >

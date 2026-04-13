@@ -29,7 +29,7 @@ const mockVoyages: Voyage[] = [
     voyageType: 'solo',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  }
+  },
 ];
 
 export const voyageService = {
@@ -41,13 +41,14 @@ export const voyageService = {
       }, 500);
     });
   },
-  
+
   getVoyageActif: async (): Promise<{ data: Voyage | null; error: any }> => {
     return new Promise((resolve) => {
       setTimeout(() => {
-        const actif = mockVoyages.find(v => v.status === 'preparing' || v.status === 'active') || null;
+        const actif =
+          mockVoyages.find((v) => v.status === 'preparing' || v.status === 'active') || null;
         resolve({ data: actif, error: null });
       }, 500);
     });
-  }
+  },
 };

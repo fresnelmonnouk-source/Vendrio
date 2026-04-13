@@ -3,15 +3,8 @@
 // Écran Profil utilisateur (accès depuis tab photo profil)
 // ─────────────────────────────────────────────────────────────
 
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  Image,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -52,7 +45,17 @@ const MOCK_VOYAGES_HISTORY = [
 
 // ─── Stat Card ────────────────────────────────────────────────
 
-const StatCard = ({ icon, value, label, color }: { icon: string; value: string | number; label: string; color: string }) => (
+const StatCard = ({
+  icon,
+  value,
+  label,
+  color,
+}: {
+  icon: string;
+  value: string | number;
+  label: string;
+  color: string;
+}) => (
   <View className="flex-1 items-center bg-white rounded-2xl py-4 px-2 border border-gray-100 shadow-sm mx-1">
     <Ionicons name={icon as any} size={22} color={color} />
     <Text className="font-bold text-gray-800 text-xl mt-1">{value}</Text>
@@ -82,7 +85,10 @@ const MenuItem = ({
     className="flex-row items-center py-4 border-b border-gray-50"
     activeOpacity={0.7}
   >
-    <View className="w-9 h-9 rounded-full items-center justify-center mr-3" style={{ backgroundColor: color + '18' }}>
+    <View
+      className="w-9 h-9 rounded-full items-center justify-center mr-3"
+      style={{ backgroundColor: color + '18' }}
+    >
       <Ionicons name={icon as any} size={18} color={color} />
     </View>
     <View className="flex-1">
@@ -106,7 +112,6 @@ export default function ProfilScreen() {
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
       <ScrollView showsVerticalScrollIndicator={false}>
-
         {/* ── Header gradient ── */}
         <LinearGradient
           colors={['#FF6B35', '#FF8C5A']}
@@ -141,7 +146,12 @@ export default function ProfilScreen() {
 
         {/* ── Stats ── */}
         <View className="flex-row px-4 -mt-5 mb-6">
-          <StatCard icon="airplane" value={MOCK_PROFILE.totalVoyages} label="Voyages" color="#FF6B35" />
+          <StatCard
+            icon="airplane"
+            value={MOCK_PROFILE.totalVoyages}
+            label="Voyages"
+            color="#FF6B35"
+          />
           <StatCard icon="globe" value={MOCK_PROFILE.totalCountries} label="Pays" color="#7C3AED" />
           <StatCard icon="calendar" value={MOCK_PROFILE.totalDays} label="Jours" color="#3B82F6" />
           <StatCard icon="star" value={MOCK_PROFILE.npsAvg} label="NPS moy." color="#F59E0B" />
@@ -157,14 +167,25 @@ export default function ProfilScreen() {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
             {MOCK_VOYAGES_HISTORY.map((voyage) => (
-              <TouchableOpacity key={voyage.id} className="w-44 mr-3 rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm">
-                <Image source={{ uri: voyage.imageUrl }} className="w-full h-24" resizeMode="cover" />
+              <TouchableOpacity
+                key={voyage.id}
+                className="w-44 mr-3 rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm"
+              >
+                <Image
+                  source={{ uri: voyage.imageUrl }}
+                  className="w-full h-24"
+                  resizeMode="cover"
+                />
                 <View className="p-3">
-                  <Text className="font-bold text-gray-800 text-sm" numberOfLines={1}>{voyage.title}</Text>
+                  <Text className="font-bold text-gray-800 text-sm" numberOfLines={1}>
+                    {voyage.title}
+                  </Text>
                   <Text className="text-gray-500 text-xs mt-0.5">{voyage.date}</Text>
                   <View className="flex-row items-center mt-2">
                     <Ionicons name="star" size={12} color="#F59E0B" />
-                    <Text className="text-gray-600 font-bold text-xs ml-1">NPS {voyage.nps}/10</Text>
+                    <Text className="text-gray-600 font-bold text-xs ml-1">
+                      NPS {voyage.nps}/10
+                    </Text>
                   </View>
                 </View>
               </TouchableOpacity>
@@ -174,7 +195,9 @@ export default function ProfilScreen() {
 
         {/* ── Menu Mon Compte ── */}
         <View className="px-4 mb-4">
-          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">Mon Compte</Text>
+          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">
+            Mon Compte
+          </Text>
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4">
             <MenuItem
               icon="person-outline"
@@ -202,7 +225,9 @@ export default function ProfilScreen() {
 
         {/* ── Menu Voyage ── */}
         <View className="px-4 mb-4">
-          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">Voyage</Text>
+          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">
+            Voyage
+          </Text>
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4">
             <MenuItem
               icon="time-outline"
@@ -223,7 +248,9 @@ export default function ProfilScreen() {
 
         {/* ── Menu Paramètres ── */}
         <View className="px-4 mb-4">
-          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">Préférences</Text>
+          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">
+            Préférences
+          </Text>
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4">
             <MenuItem
               icon="settings-outline"
@@ -261,7 +288,6 @@ export default function ProfilScreen() {
             TravelFlow AI v1.0 · Membre depuis janv. 2026
           </Text>
         </View>
-
       </ScrollView>
     </SafeAreaView>
   );

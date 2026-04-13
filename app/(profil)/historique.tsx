@@ -3,15 +3,8 @@
 // Historique complet des voyages passés avec avis
 // ─────────────────────────────────────────────────────────────
 
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  Image,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -65,7 +58,7 @@ const TripCard = ({
   onPress,
   onPosttrip,
 }: {
-  voyage: typeof MOCK_HISTORY[0];
+  voyage: (typeof MOCK_HISTORY)[0];
   onPress: () => void;
   onPosttrip: () => void;
 }) => {
@@ -99,7 +92,9 @@ const TripCard = ({
         {/* Countries flags */}
         <View className="absolute top-3 right-3 flex-row">
           {voyage.countries.map((flag, i) => (
-            <Text key={i} style={{ fontSize: 20 }} className="ml-1">{flag}</Text>
+            <Text key={i} style={{ fontSize: 20 }} className="ml-1">
+              {flag}
+            </Text>
           ))}
         </View>
 
@@ -203,7 +198,9 @@ export default function HistoriqueScreen() {
               onPress={() => setFilter(f)}
               className={`px-4 py-2 rounded-full border ${filter === f ? 'bg-primary border-primary' : 'bg-white border-gray-200'}`}
             >
-              <Text className={`font-bold text-sm ${filter === f ? 'text-white' : 'text-gray-600'}`}>
+              <Text
+                className={`font-bold text-sm ${filter === f ? 'text-white' : 'text-gray-600'}`}
+              >
                 {labels[f]}
               </Text>
             </TouchableOpacity>
@@ -216,7 +213,9 @@ export default function HistoriqueScreen() {
         {filtered.length === 0 ? (
           <View className="items-center py-16">
             <Ionicons name="airplane-outline" size={48} color="#D1D5DB" />
-            <Text className="text-gray-400 font-medium mt-4">Aucun voyage dans cette catégorie</Text>
+            <Text className="text-gray-400 font-medium mt-4">
+              Aucun voyage dans cette catégorie
+            </Text>
           </View>
         ) : (
           filtered.map((voyage) => (

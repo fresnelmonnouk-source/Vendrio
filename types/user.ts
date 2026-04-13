@@ -8,7 +8,7 @@ export interface User {
 export interface Profile {
   id: string; // references users.id
   firstName: string; // Prénom : Marie
-  lastName: string;  // Nom : Chen
+  lastName: string; // Nom : Chen
   avatarUrl: string | null;
   copilotName: string; // Défaut : KIKO
   preferences: {

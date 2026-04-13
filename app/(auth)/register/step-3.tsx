@@ -1,12 +1,26 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { emailService } from '../../../services/emailService';
+import { useAuthStore } from '../../../stores/authStore';
+import { authService } from '../../../services/authService';
+import { ActivityIndicator } from 'react-native';
 
 export default function RegisterStep3() {
   const router = useRouter();
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const inputs = useRef<Array<TextInput | null>>([]);
   const [timeLeft, setTimeLeft] = useState(60);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (timeLeft > 0) {
@@ -23,7 +37,10 @@ export default function RegisterStep3() {
 
   const handleChange = (text: string, index: number) => {
     if (text.length > 1) {
-      const pastedCode = text.replace(/[^0-9]/g, '').slice(0, 6).split('');
+      const pastedCode = text
+        .replace(/[^0-9]/g, '')
+        .slice(0, 6)
+        .split('');
       const newCode = [...code];
       pastedCode.forEach((char, i) => {
         if (i < 6) newCode[i] = char;
@@ -44,13 +61,36 @@ export default function RegisterStep3() {
     }
   };
 
-  const submit = () => {
-    router.replace('/accueil');
+  const { user, profile } = useAuthStore();
+  const submit = async () => {
+    const fullCode = code.join('');
+    if (fullCode.length < 6) return;
+
+    if (!user?.email) {
+      alert('Erreur : Email manquant. Recommencez l’inscription.');
+      router.replace('/register/step-1');
+      return;
+    }
+
+    setLoading(true);
+    const { success, error } = await authService.verifyOTP(user.email, fullCode);
+    setLoading(false);
+
+    if (success) {
+      // Envoi de l'email de bienvenue (transactionnel)
+      await emailService.sendWelcomeEmail(user.email, profile?.firstName || 'Voyageur');
+      router.replace('/accueil');
+    } else {
+      alert(error || 'Code invalide ou expiré.');
+    }
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 px-8 pt-10">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1 px-8 pt-10"
+      >
         <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
           <Text className="text-primary font-bold text-[17px]">← Retour</Text>
         </TouchableOpacity>
@@ -91,14 +131,18 @@ export default function RegisterStep3() {
             </TouchableOpacity>
           )}
         </View>
-        
+
         <View className="flex-1 justify-end pb-10">
-          <TouchableOpacity 
-            className={`w-full h-[60px] rounded-full items-center justify-center shadow-md ${code.every(d => d !== '') ? 'bg-primary active:opacity-80' : 'bg-primary/50'}`}
-            disabled={!code.every(d => d !== '')}
+          <TouchableOpacity
+            className={`w-full h-[60px] rounded-full items-center justify-center shadow-md ${code.every((d) => d !== '') && !loading ? 'bg-primary active:opacity-80' : 'bg-primary/50'}`}
+            disabled={!code.every((d) => d !== '') || loading}
             onPress={submit}
           >
-            <Text className="text-white font-bold text-lg font-body">Créer mon compte</Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white font-bold text-lg font-body">Créer mon compte</Text>
+            )}
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

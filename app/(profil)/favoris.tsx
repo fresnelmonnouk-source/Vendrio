@@ -4,14 +4,8 @@
 // ─────────────────────────────────────────────────────────────
 
 import React from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  Image,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -54,7 +48,7 @@ const FavCard = ({
   onPlanPress,
   onRemovePress,
 }: {
-  fav: typeof MOCK_FAVORIS[0];
+  fav: (typeof MOCK_FAVORIS)[0];
   onPlanPress: () => void;
   onRemovePress: () => void;
 }) => (
