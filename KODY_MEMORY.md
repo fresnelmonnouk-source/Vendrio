@@ -4,9 +4,9 @@ markdown# KODY_MEMORY.md
 # Créé par : KODY
 # Validé par : Fresnel
 # Date de création : 2026-04-04
-# Dernière mise à jour : 2026-04-11 00:34
-# Session numéro : 9
-# Version : 1.7
+# Dernière mise à jour : 2026-04-13 11:58
+# Session numéro : 11
+# Version : 1.8
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## RÈGLES DE CE FICHIER
@@ -44,8 +44,8 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS      : 3 — CoPilot KIKO
 SEMAINE EN COURS    : 10 / 13
-TÂCHE EN COURS      : S11 Traduction visuelle CoPilot KIKO (Intégration Caméra)
-PROGRESSION GLOBALE : 75%
+TÂCHE EN COURS      : S11 Traduction visuelle CoPilot KIKO (Stabilisation Caméra ✅)
+PROGRESSION GLOBALE : 78%
 STATUT GLOBAL       : 🟢 Dans les temps
 
 PROCHAINE TÂCHE     : Validation Checkpoint 3 (fin S11)
@@ -182,6 +182,26 @@ Toute régression = bug bloquant priorité absolue.
     Cause       : Soumissions multiples rapides généraient plusieurs messages avec le même ID ('generating').
     Solution    : key={`${msg.id}-${index}`} lors du rendu.
     Résolu le   : 2026-04-12
+    Débugué avec : KODY seul
+
+  [BUG-013] [Crash Navigation Camera (CoPilot)]
+    Détecté le  : 2026-04-12
+    Phase       : 3 · Semaine : 11
+    Fichier     : app/(app)/copilot.tsx
+    Description : Erreur "Couldn't find a navigation context" lors du clic sur l'onglet Caméra.
+    Cause       : API expo-camera obsolète en conflit avec Expo Router context.
+    Solution    : Migration vers expo-camera/next (CameraView).
+    Résolu le   : 2026-04-13
+    Débugué avec : KODY seul
+
+  [BUG-014] [Text strings rendering error]
+    Détecté le  : 2026-04-12
+    Phase       : 3 · Semaine : 11
+    Fichier     : app/(app)/copilot.tsx
+    Description : 'Text strings must be rendered within a <Text> component' dans l'onglet Caméra.
+    Cause       : Conditions JSX sur des strings vides ("") et commentaires parasites interprétés comme texte.
+    Solution    : Sanification JSX avec conversion booléenne systématique (!!) et nettoyage commentaires.
+    Résolu le   : 2026-04-13
     Débugué avec : KODY seul
 
 FORMAT D'ENTRÉE BUG :
@@ -984,6 +1004,16 @@ sans validation Fresnel du checkpoint précédent.
   Progression : 100% (Bugs résolus)
   Livré       : Correction des routes absolues invalides, ajout explicite des écrans dans _layout.tsx, création .env (Supabase), suppression Text node illégal dans JSX.
   Décisions   : Les groupes de route (auth) ne sont jamais utilisés dans les URLs Expo Router V3. Le .env est indispensable au démarrage d'Expo Router.
+  Validé par  : Fresnel ✅
+
+### Session 11 — 2026-04-13
+  Tâche       : Correction progressive crash caméra CoPilot
+  Progression : 75% → 78%
+  Livré       : app/(app)/copilot.tsx (Migration API + Sanification JSX)
+  Décisions   : Abandon de la migration vers fichier séparé pour l'instant. Utilisation de expo-camera/next impérative pour SDK 50.
+  Bloquants   : Aucun (après rollback et approche progressive).
+  SKILLS      : N/A
+  Prochaine   : Validation Checkpoint 3 par Fresnel sur appareil réel.
   Validé par  : Fresnel ✅
 
 ### Sessions suivantes
