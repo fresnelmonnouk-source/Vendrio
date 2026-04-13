@@ -4,16 +4,32 @@ const MOCK_DELAY = 1500;
 
 export const translateText = async (text: string, targetLanguage: string): Promise<string> => {
   // TODO: Use true Google Cloud Translation API via Edge Function or direct REST
-  // For now, return a mock based on the target language to keep the UI fluid 
   return new Promise((resolve) => {
     setTimeout(() => {
-      if (text.toLowerCase().includes('bonjour')) return resolve(targetLanguage === 'ja' ? 'こんにちは (Konnichiwa)' : 'Hello');
-      if (text.toLowerCase().includes('merci')) return resolve(targetLanguage === 'ja' ? 'ありがとう (Arigato)' : 'Thank you');
-      if (text.toLowerCase().includes('combien')) return resolve(targetLanguage === 'ja' ? 'いくらですか (Ikura desu ka)' : 'How much is it?');
-      if (text.toLowerCase().includes('toilettes')) return resolve(targetLanguage === 'ja' ? 'トイレはどこですか (Toire wa doko desu ka)' : 'Where are the toilets?');
-      if (text.toLowerCase().includes('gare')) return resolve(targetLanguage === 'ja' ? '駅はどこですか (Eki wa doko desu ka)' : 'Where is the station?');
+      const lowerText = text.toLowerCase();
       
-      resolve(`[Mock Translation in ${targetLanguage}]: ${text}`);
+      const responses: Record<string, Record<string, string>> = {
+        'fr': { hello: 'Bonjour', thanks: 'Merci', toilet: 'Où sont les toilettes ?', price: 'Combien ça coûte ?' },
+        'ja': { hello: 'こんにちは (Konnichiwa)', thanks: 'ありがとう (Arigato)', toilet: 'トイレはどこですか', price: 'いくらですか (Ikura desu ka)' },
+        'en': { hello: 'Hello', thanks: 'Thank you', toilet: 'Where is the bathroom?', price: 'How much is it?' },
+        'es': { hello: 'Hola', thanks: 'Gracias', toilet: '¿Dónde está el baño?', price: '¿Cuánto cuesta?' },
+        'it': { hello: 'Ciao', thanks: 'Grazie', toilet: 'Dove si trova il bagno?', price: 'Quanto costa?' },
+        'de': { hello: 'Hallo', thanks: 'Danke', toilet: 'Wo ist die Toilette?', price: 'Was kostet das?' },
+        'pt': { hello: 'Olá', thanks: 'Obrigado', toilet: 'Onde fica o banheiro?', price: 'Quanto custa?' },
+        'zh': { hello: '你好 (Nǐ hǎo)', thanks: '谢谢 (Xièxiè)', toilet: '厕所在哪里 (Cèsuǒ zài nǎlǐ)', price: '多少钱 (Duōshǎo qián)' },
+        'ko': { hello: '안녕하세요 (Annyeong)', thanks: '감사합니다 (Gamsaham)', toilet: '화장실이 어디예요?', price: '얼마예요? (Eolmayeyo)' },
+        'ru': { hello: 'Привет', thanks: 'Спасибо', toilet: 'Где находится туалет?', price: 'Сколько это стоит?' },
+        'ar': { hello: 'مرحبا', thanks: 'شكرا', toilet: 'أين الحمام؟', price: 'بكم هذا؟' }
+      };
+
+      const lang = responses[targetLanguage] || responses['en'];
+      
+      if (lowerText.includes('bonjour') || lowerText.includes('hello')) return resolve(lang.hello);
+      if (lowerText.includes('merci') || lowerText.includes('thank')) return resolve(lang.thanks);
+      if (lowerText.includes('toilet')) return resolve(lang.toilet);
+      if (lowerText.includes('combien') || lowerText.includes('much') || lowerText.includes('prix') || lowerText.includes('cost')) return resolve(lang.price);
+      
+      resolve(`[${targetLanguage.toUpperCase()}] ${text}`);
     }, MOCK_DELAY);
   });
 };
