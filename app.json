@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "TravelFlow AI",
-    "slug": "travelflow-ai",
+    "name": "Vendrio",
+    "slug": "vendrio",
     "version": "1.0.0-rc1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,16 +9,16 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FF6B35"
+      "backgroundColor": "#F7F7F5"
     },
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "ai.travelflow.app",
+      "bundleIdentifier": "com.vendrio.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "TravelFlow AI utilise le microphone pour permettre la traduction vocale en temps réel via KIKO.",
-        "NSCameraUsageDescription": "TravelFlow AI utilise la caméra pour traduire instantanément les panneaux, menus et documents via Lens.",
-        "NSPhotoLibraryUsageDescription": "TravelFlow AI accède à vos photos pour vous permettre d'importer et traduire des documents de voyage."
+        "NSMicrophoneUsageDescription": "Vendrio utilise le microphone pour permettre la traduction vocale en temps réel via KIKO.",
+        "NSCameraUsageDescription": "Vendrio utilise la caméra pour traduire instantanément les panneaux, menus et documents via Lens.",
+        "NSPhotoLibraryUsageDescription": "Vendrio accède à vos photos pour vous permettre d'importer et traduire des documents de voyage."
       }
     },
     "android": {
@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FF6B35"
       },
-      "package": "ai.travelflow.app",
+      "package": "com.vendrio.app",
       "permissions": [
         "android.permission.DETECT_SCREEN_CAPTURE",
         "android.permission.RECORD_AUDIO",
@@ -42,19 +42,19 @@
       [
         "expo-av",
         {
-          "microphonePermission": "TravelFlow AI a besoin du microphone pour traduire votre voix."
+          "microphonePermission": "Vendrio a besoin du microphone pour traduire votre voix."
         }
       ],
       [
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",
-          "project": "travelflow-ai",
+          "project": "vendrio",
           "organization": "votre-organisation"
         }
       ]
     ],
-    "scheme": "travelflow",
+    "scheme": "vendrio",
     "experiments": {
       "typedRoutes": true
     },

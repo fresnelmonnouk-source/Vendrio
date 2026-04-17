@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="windGrad" x1="0%" y1="20%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#FF8C5A"/>
+    </linearGradient>
+  </defs>
+  <!-- Arc 1: large outer sweep -->
+  <path d="M 32 38 C 68 20, 128 26, 142 62 C 154 92, 128 112, 94 108"
+        fill="none" stroke="url(#windGrad)" stroke-width="11"
+        stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <!-- Arc 2: mid curve -->
+  <path d="M 26 76 C 52 60, 106 64, 114 90 C 120 110, 98 124, 70 120"
+        fill="none" stroke="url(#windGrad)" stroke-width="8.5"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+  <!-- Arc 3: inner tight curl -->
+  <path d="M 22 112 C 40 102, 78 106, 82 122 C 86 136, 68 144, 54 140"
+        fill="none" stroke="url(#windGrad)" stroke-width="6"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.42"/>
+</svg>
