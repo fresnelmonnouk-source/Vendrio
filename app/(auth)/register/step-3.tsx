@@ -14,10 +14,12 @@ import { emailService } from '../../../services/emailService';
 import { useAuthStore } from '../../../stores/authStore';
 import { authService } from '../../../services/authService';
 import { ActivityIndicator } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCopilotStore } from '../../../stores/copilotStore';
 
 export default function RegisterStep3() {
   const router = useRouter();
-  const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [code, setCode] = useState(['', '', '', '', '', '', '', '']);
   const inputs = useRef<Array<TextInput | null>>([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [loading, setLoading] = useState(false);
@@ -39,15 +41,15 @@ export default function RegisterStep3() {
     if (text.length > 1) {
       const pastedCode = text
         .replace(/[^0-9]/g, '')
-        .slice(0, 6)
+        .slice(0, 8)
         .split('');
       const newCode = [...code];
       pastedCode.forEach((char, i) => {
-        if (i < 6) newCode[i] = char;
+        if (i < 8) newCode[i] = char;
       });
       setCode(newCode);
-      if (pastedCode.length === 6) {
-        inputs.current[5]?.focus();
+      if (pastedCode.length === 8) {
+        inputs.current[7]?.focus();
       }
       return;
     }
@@ -56,7 +58,7 @@ export default function RegisterStep3() {
     newCode[index] = text;
     setCode(newCode);
 
-    if (text !== '' && index < 5) {
+    if (text !== '' && index < 7) {
       inputs.current[index + 1]?.focus();
     }
   };
@@ -64,7 +66,7 @@ export default function RegisterStep3() {
   const { user, profile } = useAuthStore();
   const submit = async () => {
     const fullCode = code.join('');
-    if (fullCode.length < 6) return;
+    if (fullCode.length < 8) return;
 
     if (!user?.email) {
       alert('Erreur : Email manquant. Recommencez l’inscription.');
@@ -73,11 +75,21 @@ export default function RegisterStep3() {
     }
 
     setLoading(true);
-    const { success, error } = await authService.verifyOTP(user.email, fullCode);
+    const { success, error } = await authService.verifyOtp(user.email, fullCode);
     setLoading(false);
 
     if (success) {
-      // Envoi de l'email de bienvenue (transactionnel)
+      // 1. Appliquer le nom du compagnon choisi lors de l'onboarding
+      try {
+        const savedName = await AsyncStorage.getItem('@vendrio_companion_name');
+        if (savedName) {
+          useCopilotStore.getState().setBotName(savedName);
+        }
+      } catch (e) {
+        console.log('Erreur récupération nom compagnon:', e);
+      }
+
+      // 2. Envoi de l'email de bienvenue (transactionnel)
       await emailService.sendWelcomeEmail(user.email, profile?.firstName || 'Voyageur');
       router.replace('/accueil');
     } else {
@@ -100,18 +112,18 @@ export default function RegisterStep3() {
             Vérification
           </Text>
           <Text className="font-body text-gray-600 text-lg leading-relaxed">
-            Saisissez le code à 6 chiffres envoyé.
+            Saisissez le code à 8 chiffres envoyé.
           </Text>
         </View>
 
-        <View className="flex-row justify-between mb-10 w-full px-2">
+        <View className="flex-row justify-center space-x-1.5 mb-10 w-full">
           {code.map((digit, index) => (
             <TextInput
               key={index}
               ref={(ref) => (inputs.current[index] = ref)}
-              className={`w-[45px] h-[60px] bg-white border-2 ${digit ? 'border-primary' : 'border-gray-200'} rounded-xl text-center text-2xl font-bold text-gray-900 shadow-sm`}
+              className={`w-[36px] h-[54px] bg-white border-2 ${digit ? 'border-primary' : 'border-gray-200'} rounded-lg text-center text-xl font-bold text-gray-900 shadow-sm`}
               keyboardType="number-pad"
-              maxLength={6}
+              maxLength={8}
               value={digit}
               onChangeText={(text) => handleChange(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}

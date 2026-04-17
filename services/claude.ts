@@ -4,10 +4,14 @@ export const claudeService = {
   generateProgramme: async (
     answers: Record<string, any>,
   ): Promise<{ data?: Programme; days?: ProgrammeDay[]; error?: string }> => {
+    console.log('[ClaudeService] Démarrage génération avec:', answers);
     return new Promise((resolve) => {
       setTimeout(() => {
+        const progId = 'prog-' + Date.now();
+        console.log('[ClaudeService] Résolution avec ID:', progId);
+        
         const mockProgramme: Programme = {
-          id: 'prog-' + Date.now(),
+          id: progId,
           voyageId: 'v-' + Date.now(),
           isGenerated: true,
           totalBudgetApprox: 1800,

@@ -1,4 +1,4 @@
-KODY_MEMORY.md — Version 1.7
+KODY_MEMORY.md — Version 1.8
 markdown# KODY_MEMORY.md
 
 # TravelFlow AI V1.0 — Mémoire du projet
@@ -9,9 +9,9 @@ markdown# KODY_MEMORY.md
 
 # Date de création : 2026-04-04
 
-# Dernière mise à jour : 2026-04-13 13:50
-# Session numéro : 14
-# Version : 2.0 (Stabilized)
+# Dernière mise à jour : 2026-04-17
+# Session numéro : 21
+# Version : 2.1 (Stability Patch)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -52,14 +52,12 @@ PROTOCOLE DE MODIFICATION :
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-PHASE EN COURS : 4 — QUALITÉ ET LANCEMENT
-SEMAINE EN COURS : 12 / 13
-TÂCHE EN COURS : Stabilisation UI & Logic Explorer
-PROGRESSION GLOBALE : 99%
-STATUT GLOBAL : 🟢 Dans les temps
-
-PROCHAINE TÂCHE : Tests + Performance (S12)
-PROCHAINE SEMAINE : S10 — CoPilot Traduction vocale
+PHASE EN COURS    : [4] — Qualité et Lancement
+SEMAINE EN COURS  : [13 / 13]
+TÂCHE EN COURS    : Validation Finale & Redesign Premium Assistant Voyage
+PROGRESSION       : 100%
+PROCHAINE TÂCHE   : Soumission Stores (S13)
+STATUT GLOBAL     : [🟢 Dans les temps]
 
 CHECKPOINT PROCHAIN : Checkpoint 1 — Fin Phase 1
 DATE EST. CP1 : [à définir après S1]
@@ -272,6 +270,56 @@ Solution : Enrichissement du Mock pour supporter dynamiquement les 11 langues du
 Résolu le : 2026-04-13
 Débugué avec : KODY seul
 
+[BUG-020] [Crash natif transition programme/[id]]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(app)/creer.tsx, programme/[id].tsx
+Description : Crash lors de la fin du questionnaire ou au montage du résultat.
+Cause : Instabilité NativeWind sur composants Ionicons/ActivityIndicator sans wrapper direct sur Android.
+Solution : Enveloppement systématique des icônes/loaders dans des Views.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-021] [Text strings must be rendered within Text]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(app)/programme/[id].tsx
+Description : Erreur critique de rendu sur l'écran programme.
+Cause : Commentaire JSX inline avec espace "nu" + entité HTML &lt;.
+Solution : Nettoyage des commentaires et replacement par des strings pures {'< 60s'}.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-022] [Property 'activityindicator' doesn't exist]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(app)/modifier-programme/[id].tsx
+Description : Crash au clic sur "Modifier".
+Cause : Imports ActivityIndicator et Switch manquants.
+Solution : Ajout des imports et stabilisation du rendu de chargement.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-023] [Ajout de journée inactif]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(app)/modifier-programme/[id].tsx
+Description : Le bouton "Ajouter une journée" ne faisait rien.
+Cause : Absence de propriété onPress et de logique handleAddDay.
+Solution : Implémentation de handleAddDay avec génération de ProgrammeDay factice compatible.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-024] [Crash Sauvegarder - useState missing]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(app)/voyage/[id].tsx
+Description : Crash lors du clic sur le bouton Sauvegarder.
+Cause : Import useState manquant dans l'écran cible (voyage/[id].tsx).
+Solution : Ajout de l'import React { useState } et correction de la route vers programme/[id] pour le flux IA.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
 FORMAT D'ENTRÉE BUG :
 [BUG-NNN] [titre court]
 Détecté le : [date]
@@ -453,15 +501,20 @@ Fichiers tests : [nom].test.ts ou [nom].spec.ts
 
 Couleur primaire : #FF6B35 (orange)
 Couleur secondaire : #7C3AED (violet CoPilot)
-Fond splash : dégradé diagonal #FF6B35 → #1B4F72
-Fond CoPilot KIKO : #1A0533 (noir-violet)
-Overlay traduction : #7C3AED avec opacité
+Nom app : Vendrio (ex TravelFlow AI) — rebranding S20
+Bundle ID : com.vendrio.app · Scheme : vendrio
+Couleur primaire : #FF6B35 · Gradient fin : #FF8C5A
+Couleur accent (KIKO/IA) : #7C3AED
+Fond app : #F7F7F5 (Off White)
+Fond splash animé : #FF6B35 (gradient → #FF8C5A)
+Fond CoPilot : #1A0533 (noir-violet)
+Tagline : "Le vent du voyage" — toujours en français
 Photo profil : ronde 40px — haut droite — tous écrans
 Navigation fixe : 5 tabs — identique sur TOUS les écrans
 Exceptions nav : écrans immersifs CoPilot
 (bouton X uniquement — pas de nav)
-Police titres : Playfair Display (voyages · heroes)
-Police corps : [à définir S1]
+Police : Inter uniquement (300/400/500/600)
+— Playfair Display supprimée (rebranding S20)
 
 ### Stores Zustand (figés après S2)
 
@@ -588,7 +641,7 @@ app/(app)/modifier-programme/[id].tsx → ✅ Complet
 app/(app)/programme/[id].tsx → ✅ Complet
 app/(app)/pretrip/[id].tsx → ✅ Complet
 app/(app)/passeport/[id].tsx → ✅ Complet
-app/(app)/bot-voyage/[id].tsx → ✅ Complet
+app/(app)/bot-voyage/[id].tsx → ✅ Complet (Redesign S21)
 
 ### Écrans Profil
 
@@ -1341,4 +1394,48 @@ Valides-tu ce contenu, Fresnel ?"
   Décisions  : Initialiser Sentry au plus tôt (top level) et Mixpanel en asynchrone (useEffect).
   Bloquants  : Aucun.
   Prochaine  : Poursuite de la stabilisation Phase 4.
+  Validé par : Fresnel [oui]
+
+### Session 20 — 2026-04-17
+  Tâche      : Rebranding complet TravelFlow AI → Vendrio (docs Fresnel : Rebranding Report + Brand Guidelines + Onboarding Guide)
+  Progression: 99% → 100%
+  Livré      :
+    — app.json (nom, slug, bundle IDs, scheme, permissions, Sentry project)
+    — package.json + react-native-svg installé
+    — tailwind.config.js (tokens Vendrio, Inter uniquement)
+    — services/emailService.ts (sender Vendrio, textes, deep links)
+    — app/(auth)/splash.tsx RÉÉCRIT : animation ~3.8s (3 arcs SVG stroke-dashoffset + wordmark fade+up + tagline fade+up via Reanimated 2)
+    — app/(auth)/onboarding.tsx RÉÉCRIT : Écran 1 Planification IA (split layout 55/45%, cartes flottantes animées, bottom sheet)
+    — app/(auth)/onboarding2.tsx NOUVEAU : Écran 2 CoPilot naming (fond violet, orbe animé, placeholder cycling, validation, AsyncStorage)
+    — app/(auth)/onboarding3.tsx NOUVEAU : Écran 3 Gratuit & liberté (fond vert, globe SVG, ✓ CTA, onboarding_done)
+    — assets/logo.svg + assets/wind-symbol.svg
+    — components/WindSymbol.tsx (composant SVG réutilisable)
+    — constants/colors.ts (tokens couleurs Vendrio V1.0)
+  Décisions  :
+    — Police Inter uniquement (Playfair Display retirée) — conforme Brand Guidelines V1.0
+    — Splash backgroundColor → #F7F7F5 (blanc cassé Vendrio)
+    — Companion name stocké @vendrio_companion_name (AsyncStorage)
+    — Onboarding flag @vendrio_onboarding_done
+    — 3 écrans onboarding séparés (Expo Router file-based) au lieu du carousel unique
+  Bloquants  : Assets PNG (icon, adaptive-icon, splash) à remplacer manuellement par les fichiers Fresnel livrés.
+  Prochaine  : S13 — Soumission stores (après remplacement des assets PNG).
+  Validé par : Fresnel [oui]
+
+### Session 21 — 2026-04-17
+  Tâche      : Correction Crash Génération, Rendu Text & Refonte Assistant Voyage
+  Progression: 100% (Phase 4 complétée)
+  Livré      :
+    — app/(app)/creer.tsx (Layout stable loaders, logs navigation)
+    — app/(app)/programme/[id].tsx (Nettoyage JSX comments, fix text string nodes, stable icons)
+    — app/(app)/modifier-programme/[id].tsx (Fix imports ActivityIndicator/Switch, implémentation `handleAddDay`, fix navigation Sauvegarder)
+    — app/(app)/voyage/[id].tsx (Fix Crash `useState` manquant, nettoyage props `Ionicons`)
+    — app/(app)/bot-voyage/[id].tsx (Redesign Premium immersif, animations, botName integration)
+    — services/claude.ts (Amélioration logs et type safety)
+  Décisions  :
+    — Enveloppement systématique des loaders/icônes mobiles dans des Views (Pattern de stabilité Android).
+    — Suppression des commentaires JSX inline en fin de ligne (Prévention d'espaces "nus").
+    — Redirection du bouton Sauvegarder vers `programme/[id]` pour fluidité du flux IA.
+    — Utilisation du thème CoPilot (Violet #7C3AED) pour l'identité visuelle de l'assistant voyage.
+  Bloquants  : Aucun.
+  Prochaine  : Phase 4 — Soumission stores et tests finaux.
   Validé par : Fresnel [oui]

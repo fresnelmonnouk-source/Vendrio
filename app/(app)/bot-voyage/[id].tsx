@@ -14,11 +14,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useCopilotStore } from '../../stores/copilotStore';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -41,12 +43,12 @@ interface BotContext {
 // ─── Quick Questions ──────────────────────────────────────────
 
 const QUICK_QUESTIONS = [
-  '🚌 Comment aller à Fushimi Inari ?',
-  '🍜 Où manger du ramen ce soir ?',
-  '💱 Où changer des euros en Yens ?',
-  "🏥 Numéros d'urgence au Japon ?",
-  "🌧️ Que faire s'il pleut demain ?",
-  '🛒 Les supermarchés ferment à quelle heure ?',
+  { id: 'transp', icon: 'bus-outline', text: 'Comment aller à Fushimi Inari ?', query: 'Comment aller à Fushimi Inari ?' },
+  { id: 'food', icon: 'restaurant-outline', text: 'Où manger du ramen ce soir ?', query: 'Où manger du ramen ce soir ?' },
+  { id: 'money', icon: 'cash-outline', text: 'Où changer des devises ?', query: 'Où changer des euros en Yens ?' },
+  { id: 'alert', icon: 'shield-checkmark-outline', text: 'Numéros d\'urgence', query: 'Numéros d\'urgence au Japon ?' },
+  { id: 'weather', icon: 'cloud-sunny-outline', text: 'Météo & Activités', query: 'Que faire s\'il pleut demain ?' },
+  { id: 'shopping', icon: 'cart-outline', text: 'Horaires magasins', query: 'Les supermarchés ferment à quelle heure ?' },
 ];
 
 // ─── Mock bot responses ───────────────────────────────────────
@@ -94,36 +96,72 @@ const getBotResponse = (message: string): string => {
 
 // ─── Message Bubble ───────────────────────────────────────────
 
-const MessageBubble = ({ message }: { message: ChatMessage }) => {
+const MessageBubble = ({ message, botName }: { message: ChatMessage; botName: string }) => {
   const isUser = message.role === 'user';
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(10)).current;
+
   const time = new Date(message.timestamp).toLocaleTimeString('fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
   });
 
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
   return (
-    <View className={`flex-row mb-4 ${isUser ? 'justify-end' : 'justify-start'}`}>
-      {/* Avatar bot */}
+    <Animated.View
+      style={{
+        opacity: fadeAnim,
+        transform: [{ translateY: slideAnim }],
+      }}
+      className={`flex-row mb-5 ${isUser ? 'justify-end' : 'justify-start'}`}
+    >
+      {/* Avatar AI */}
       {!isUser && (
-        <View className="w-8 h-8 rounded-full bg-orange-500 items-center justify-center mr-2 mt-1 self-end">
-          <Text className="text-white font-bold text-xs">AI</Text>
+        <View className="mr-3 mt-1 shadow-sm">
+          <LinearGradient
+            colors={['#7C3AED', '#5B21B6']}
+            className="w-10 h-10 rounded-2xl items-center justify-center"
+          >
+            <Ionicons name="sparkles" size={18} color="white" />
+          </LinearGradient>
         </View>
       )}
 
-      <View className={`max-w-[78%]`}>
+      <View className={`max-w-[82%]`}>
+        {/* Nom de l'expéditeur */}
+        {!isUser && (
+          <Text className="text-[10px] font-bold text-violet-600 uppercase tracking-widest mb-1 ml-1">
+            {botName}
+          </Text>
+        )}
+
         {/* Bubble */}
         <View
-          className={`rounded-2xl px-4 py-3 ${
+          className={`rounded-3xl px-5 py-4 ${
             isUser
-              ? 'bg-primary rounded-tr-sm'
+              ? 'bg-white border border-gray-100 shadow-sm rounded-tr-none'
               : message.isError
                 ? 'bg-red-50 border border-red-200'
-                : 'bg-white border border-gray-100 shadow-sm rounded-tl-sm'
+                : 'bg-violet-50 border border-violet-100/50 shadow-sm rounded-tl-none'
           }`}
         >
           <Text
-            className={`text-sm leading-relaxed ${
-              isUser ? 'text-white' : message.isError ? 'text-red-700' : 'text-gray-800'
+            className={`text-[15px] leading-relaxed ${
+              isUser ? 'text-gray-800' : message.isError ? 'text-red-700' : 'text-violet-900'
             }`}
           >
             {message.content}
@@ -131,18 +169,25 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
         </View>
 
         {/* Timestamp */}
-        <Text className={`text-xs text-gray-400 mt-1 ${isUser ? 'text-right' : 'text-left'} px-1`}>
-          {time}
-        </Text>
+        <View className={`flex-row items-center mt-1.5 px-2 ${isUser ? 'justify-end' : 'justify-start'}`}>
+          <Text className="text-[10px] text-gray-400 font-medium">
+            {time}
+          </Text>
+          {isUser && (
+             <Ionicons name="checkmark-done" size={12} color="#10B981" style={{ marginLeft: 4 }} />
+          )}
+        </View>
       </View>
 
-      {/* Avatar user */}
+      {/* Avatar User */}
       {isUser && (
-        <View className="w-8 h-8 rounded-full bg-gray-200 items-center justify-center ml-2 mt-1 self-end">
-          <Ionicons name="person" size={16} color="#6B7280" />
+        <View className="ml-3 mt-1 shadow-sm">
+          <View className="w-10 h-10 rounded-2xl bg-orange-50 items-center justify-center border border-orange-100">
+            <Ionicons name="person" size={20} color="#FF6B35" />
+          </View>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 };
 
@@ -152,12 +197,13 @@ export default function BotVoyageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const scrollRef = useRef<ScrollView>(null);
+  const { botName } = useCopilotStore();
 
   const botContext: BotContext = {
     destination: 'Japon',
     villeActuelle: 'Kyoto',
     jourNumero: 3,
-    programmeResume: 'Jour 3 · Kyoto — Fushimi Inari, Gion, Nishiki Market',
+    programmeResume: 'Kyoto — Fushimi Inari, Gion, Marché Nishiki',
     contactsUrgence: [
       { label: 'Ambulance', numero: '119' },
       { label: 'Police', numero: '110' },
@@ -168,7 +214,7 @@ export default function BotVoyageScreen() {
     {
       id: 'init',
       role: 'assistant',
-      content: BOT_RESPONSES[''],
+      content: `Bonjour Marie ! Je suis ${botName}, votre assistant personnel. Je connais parfaitement votre programme Jour 3 à Kyoto. Comment puis-je vous aider ? ✨`,
       timestamp: new Date().toISOString(),
     },
   ]);
@@ -211,54 +257,56 @@ export default function BotVoyageScreen() {
     );
   };
 
-  const handleQuickQuestion = (question: string) => {
-    // Strip emoji prefix
-    const cleanQuestion = question.replace(/^[^\s]+\s/, '');
-    sendMessage(cleanQuestion);
+  const handleQuickQuestion = (item: typeof QUICK_QUESTIONS[0]) => {
+    sendMessage(item.query);
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={['#FF6B35', '#FF8C5A']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        className="px-4 pt-3 pb-4"
-      >
-        <View className="flex-row items-center">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="w-9 h-9 bg-white/20 rounded-full items-center justify-center mr-3"
-          >
-            <Ionicons name="arrow-back" size={20} color="white" />
-          </TouchableOpacity>
+    <SafeAreaView className="flex-1 bg-white">
+      {/* ── Header Premium ── */}
+      <View className="shadow-sm z-10">
+        <LinearGradient
+          colors={['#1A0533', '#4C1D95']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          className="px-6 pt-2 pb-6 rounded-b-[40px]"
+        >
+          <View className="flex-row items-center justify-between mb-4">
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="w-10 h-10 bg-white/10 rounded-2xl items-center justify-center"
+            >
+              <Ionicons name="chevron-back" size={24} color="white" />
+            </TouchableOpacity>
 
-          {/* Bot Info */}
-          <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center mr-3">
-            <Text className="text-white font-bold">AI</Text>
+            <View className="items-center">
+              <Text className="text-white font-bold text-lg tracking-tight">{botName}</Text>
+              <View className="flex-row items-center mt-1">
+                <View className="w-2 h-2 bg-green-400 rounded-full mr-2 shadow-sm shadow-green-400" />
+                <Text className="text-white/60 text-[10px] font-bold uppercase tracking-widest">En ligne</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity className="w-10 h-10 bg-white/10 rounded-2xl items-center justify-center">
+              <Ionicons name="medical-outline" size={22} color="#F87171" />
+            </TouchableOpacity>
           </View>
-          <View className="flex-1">
-            <Text className="text-white font-bold text-base">Assistant Voyage</Text>
-            <View className="flex-row items-center">
-              <View className="w-2 h-2 bg-green-400 rounded-full mr-1.5" />
-              <Text className="text-white/80 text-xs font-medium">
-                {botContext.villeActuelle} · Jour {botContext.jourNumero}
+
+          {/* Context Card Glassmorphism */}
+          <View className="bg-white/10 border border-white/20 rounded-3xl p-4 flex-row items-center">
+            <View className="w-10 h-10 bg-primary/20 rounded-xl items-center justify-center mr-4">
+              <Ionicons name="location" size={20} color="#FF6B35" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-white/40 text-[10px] font-bold uppercase tracking-widest">Itinéraire Actuel</Text>
+              <Text className="text-white font-medium text-sm mt-0.5" numberOfLines={1}>
+                Jour {botContext.jourNumero} · {botContext.programmeResume}
               </Text>
             </View>
+            <Ionicons name="chevron-forward" size={16} color="white" opacity={0.3} />
           </View>
-
-          {/* Contacts urgence */}
-          <TouchableOpacity className="w-9 h-9 bg-white/20 rounded-full items-center justify-center">
-            <Ionicons name="medical" size={18} color="white" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Contexte du jour */}
-        <View className="mt-3 bg-white/20 rounded-xl px-3 py-2">
-          <Text className="text-white/90 text-xs font-medium">📍 {botContext.programmeResume}</Text>
-        </View>
-      </LinearGradient>
+        </LinearGradient>
+      </View>
 
       {/* ── Chat Area ── */}
       <KeyboardAvoidingView
@@ -274,20 +322,25 @@ export default function BotVoyageScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {messages.map((msg) => (
-            <MessageBubble key={msg.id} message={msg} />
+            <MessageBubble key={msg.id} message={msg} botName={botName} />
           ))}
 
           {/* Typing indicator */}
           {isTyping && (
-            <View className="flex-row mb-4 justify-start">
-              <View className="w-8 h-8 rounded-full bg-orange-500 items-center justify-center mr-2 self-end">
-                <Text className="text-white font-bold text-xs">AI</Text>
+            <View className="flex-row mb-6 justify-start">
+              <View className="mr-3 mt-1 shadow-sm">
+                <LinearGradient
+                  colors={['#7C3AED', '#5B21B6']}
+                  className="w-10 h-10 rounded-2xl items-center justify-center"
+                >
+                  <Ionicons name="sparkles" size={18} color="white" />
+                </LinearGradient>
               </View>
-              <View className="bg-white border border-gray-100 shadow-sm rounded-2xl rounded-tl-sm px-5 py-4">
-                <View className="flex-row items-center gap-1">
-                  <View className="w-2 h-2 bg-gray-400 rounded-full" />
-                  <View className="w-2 h-2 bg-gray-300 rounded-full" />
-                  <View className="w-2 h-2 bg-gray-200 rounded-full" />
+              <View className="bg-violet-50 border border-violet-100/50 shadow-sm rounded-3xl rounded-tl-none px-6 py-4">
+                <View className="flex-row items-center gap-1.5">
+                  <Animated.View className="w-2 h-2 bg-violet-400 rounded-full" />
+                  <Animated.View className="w-2 h-2 bg-violet-300 rounded-full" />
+                  <Animated.View className="w-2 h-2 bg-violet-200 rounded-full" />
                 </View>
               </View>
             </View>
@@ -296,51 +349,57 @@ export default function BotVoyageScreen() {
           <View className="h-4" />
         </ScrollView>
 
-        {/* ── Quick Questions ── */}
+        {/* ── Quick Help Cards ── */}
         {messages.length <= 2 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="px-4 py-2 border-t border-gray-100 bg-white"
-            contentContainerStyle={{ paddingRight: 16 }}
-          >
-            {QUICK_QUESTIONS.map((q, idx) => (
-              <TouchableOpacity
-                key={idx}
-                onPress={() => handleQuickQuestion(q)}
-                className="bg-orange-50 border border-orange-200 rounded-full px-4 py-2 mr-2"
-                activeOpacity={0.7}
-              >
-                <Text className="text-primary font-medium text-sm whitespace-nowrap">{q}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          <View className="py-2 bg-white">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="px-6"
+              contentContainerStyle={{ paddingRight: 32 }}
+            >
+              {QUICK_QUESTIONS.map((q) => (
+                <TouchableOpacity
+                  key={q.id}
+                  onPress={() => handleQuickQuestion(q)}
+                  className="bg-white border border-gray-100 shadow-sm rounded-3xl px-5 py-4 mr-3 flex-row items-center"
+                  activeOpacity={0.8}
+                >
+                  <View className="bg-orange-50 w-8 h-8 rounded-xl items-center justify-center mr-3">
+                    <Ionicons name={q.icon as any} size={16} color="#FF6B35" />
+                  </View>
+                  <Text className="text-gray-700 font-bold text-xs tracking-tight">{q.text}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
         )}
 
-        {/* ── Input Bar ── */}
-        <View className="px-4 py-3 bg-white border-t border-gray-100">
-          <View className="flex-row items-end bg-gray-100 rounded-2xl px-4 py-2">
+        {/* ── Floating Input Bar ── */}
+        <View className="px-6 py-4 bg-white">
+          <View className="flex-row items-end bg-gray-50 border border-gray-100 rounded-[30px] px-5 py-3 shadow-sm">
             <TextInput
-              className="flex-1 text-gray-800 text-sm max-h-28 pt-1"
-              placeholder="Posez une question sur votre voyage…"
+              className="flex-1 text-gray-800 text-[15px] max-h-28 pt-1"
+              placeholder="Écrivez votre message..."
               placeholderTextColor="#9CA3AF"
               value={inputText}
               onChangeText={setInputText}
               multiline
               returnKeyType="send"
               onSubmitEditing={() => sendMessage(inputText)}
-              style={{ minHeight: 36 }}
+              style={{ minHeight: 24 }}
             />
             <TouchableOpacity
               onPress={() => sendMessage(inputText)}
               disabled={!inputText.trim() || isTyping}
-              className={`w-9 h-9 rounded-full items-center justify-center ml-2 ${
-                inputText.trim() && !isTyping ? 'bg-primary' : 'bg-gray-300'
+              className={`w-10 h-10 rounded-2xl items-center justify-center ml-2 shadow-sm ${
+                inputText.trim() && !isTyping ? 'bg-[#7C3AED]' : 'bg-gray-200'
               }`}
             >
-              <Ionicons name="send" size={16} color="white" style={{ marginLeft: 2 }} />
+              <Ionicons name="arrow-up" size={20} color="white" />
             </TouchableOpacity>
           </View>
+        </View>
 
           {/* Disclaimer */}
           <Text className="text-gray-400 text-xs text-center mt-2">

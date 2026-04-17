@@ -1,8 +1,10 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useCopilotStore } from '../../stores/copilotStore';
 
 export default function AppLayout() {
+  const botName = useCopilotStore((state) => state.botName);
   return (
     <Tabs
       screenOptions={{
@@ -64,7 +66,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="copilot"
         options={{
-          title: 'CoPilot',
+          title: botName || 'Assistant',
           tabBarIcon: ({ color }) => <Ionicons name="sparkles" size={24} color={color} />,
         }}
       />
@@ -78,6 +80,7 @@ export default function AppLayout() {
       <Tabs.Screen name="bot-voyage/[id]" options={{ href: null }} />
       <Tabs.Screen name="posttrip/[id]" options={{ href: null }} />
       <Tabs.Screen name="copilot-camera" options={{ href: null }} />
+      <Tabs.Screen name="notifications" options={{ href: null }} />
     </Tabs>
   );
 }

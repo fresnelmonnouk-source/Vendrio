@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// app/(profil)/historique.tsx — TravelFlow AI V1.0
+// app/(profil)/historique.tsx — Vendrio V1.0
 // Historique complet des voyages passés avec avis
 // ─────────────────────────────────────────────────────────────
 

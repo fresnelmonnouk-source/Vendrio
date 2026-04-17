@@ -27,27 +27,41 @@ export default function ProgrammeScreen() {
   useEffect(() => {
     // Simulation of fetching programme data
     const fetchProgramme = async () => {
+      console.log('[ProgrammeScreen] Montage avec ID:', id);
+      setIsLoading(true);
       try {
-        // Normally we would fetch by ID, here we just use the mock from claudeService
         const result = await claudeService.generateProgramme({ destination: 'Japon' });
+        console.log('[ProgrammeScreen] Données reçues:', result.data?.id);
+        
         if (result.data && result.days) {
           setProgramme(result.data);
           setDays(result.days);
+        } else {
+          console.warn('[ProgrammeScreen] Données incomplètes');
         }
       } catch (error) {
-        console.error(error);
+        console.error('[ProgrammeScreen] Erreur fetch:', error);
       } finally {
-        setIsLoading(false);
+        // Ajouter un léger délai pour stabiliser le rendu initial
+        setTimeout(() => {
+          setIsLoading(false);
+          console.log('[ProgrammeScreen] Loading terminé');
+        }, 300);
       }
     };
-    fetchProgramme();
+    
+    if (id) {
+      fetchProgramme();
+    }
   }, [id]);
 
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-white justify-center items-center">
-        <ActivityIndicator size="large" color="#FF6B35" />
-        <Text className="mt-4 text-gray-600 font-medium">Chargement du programme...</Text>
+        <View className="mb-4">
+          <ActivityIndicator size="large" color="#FF6B35" />
+        </View>
+        <Text className="text-gray-600 font-medium">Chargement du programme...</Text>
       </SafeAreaView>
     );
   }
@@ -96,8 +110,10 @@ export default function ProgrammeScreen() {
 
             <View className="bg-orange-50 rounded-2xl p-4 mb-4 border border-orange-100">
               <View className="flex-row items-start mb-2">
-                <Ionicons name="bulb" size={20} color="#FF6B35" className="mr-2 mt-0.5" />
-                <Text className="text-primary font-medium flex-1">Conseil de KIKO</Text>
+                <View className="mr-2 mt-0.5">
+                  <Ionicons name="bulb" size={20} color="#FF6B35" />
+                </View>
+                <Text className="text-primary font-medium flex-1">Conseil de l'Assistant</Text>
               </View>
               <Text className="text-orange-800 leading-5">{day.iaNotes}</Text>
             </View>
@@ -247,7 +263,7 @@ export default function ProgrammeScreen() {
             <View className="bg-orange-100 px-2 py-0.5 rounded mr-2">
               <Text className="text-primary font-bold text-xs">Programme IA</Text>
             </View>
-            <Text className="text-gray-500 text-xs font-medium">&lt; 60s</Text>
+            <Text className="text-gray-500 text-xs font-medium">{'< 60s'}</Text>
           </View>
           <Text className="font-bold text-gray-800 text-lg">Votre voyage</Text>
         </View>
@@ -276,7 +292,8 @@ export default function ProgrammeScreen() {
         {activeTab === 'budget' && renderTabBudget()}
         {activeTab === 'hotels' && renderTabHotels()}
         {activeTab === 'activites' && renderTabActivites()}
-        <View className="h-24" /> {/* Spacer for bottom buttons */}
+        {/* Spacer for bottom buttons */}
+        <View className="h-24" />
       </ScrollView>
 
       {/* Bottom Actions */}

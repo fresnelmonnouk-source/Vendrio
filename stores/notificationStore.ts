@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// stores/notificationStore.ts — TravelFlow AI V1.0
+// stores/notificationStore.ts — Vendrio V1.0
 // Gestion des notifications push et push token Expo
 // ─────────────────────────────────────────────────────────────
 

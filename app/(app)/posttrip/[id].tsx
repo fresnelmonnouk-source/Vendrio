@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// app/(app)/posttrip/[id].tsx — TravelFlow AI V1.0
+// app/(app)/posttrip/[id].tsx — Vendrio V1.0
 // Écran PostTrip : NPS multi-étapes + témoignage + reformulation IA
 // ─────────────────────────────────────────────────────────────
 
@@ -88,7 +88,7 @@ const mockReformulate = async (text: string): Promise<string> => {
     setTimeout(() => {
       resolve(
         `Un voyage absolument inoubliable au cœur du Japon authentique. ` +
-          `Le programme TravelFlow m'a guidée avec précision entre les temples de Kyoto, ` +
+          `Le programme Vendrio m'a guidée avec précision entre les temples de Kyoto, ` +
           `les néons d'Osaka et la frénésie tokyoïte, tout en laissant de l'espace ` +
           `pour les découvertes spontanées. Une expérience que je recommande les yeux fermés. ✨`,
       );
@@ -224,7 +224,7 @@ export default function PosttripScreen() {
   const renderStepRatings = () => (
     <View className="flex-1 px-6 py-8">
       <Text className="font-bold text-gray-800 text-2xl mb-2">Vos évaluations</Text>
-      <Text className="text-gray-500 mb-8">Aidez-nous à améliorer TravelFlow</Text>
+      <Text className="text-gray-500 mb-8">Aidez-nous à améliorer Vendrio</Text>
 
       <StarRating
         label="Qualité du programme IA"

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// app/(profil)/_layout.tsx — TravelFlow AI V1.0
+// app/(profil)/_layout.tsx — Vendrio V1.0
 // Layout du groupe de routes Profil (Stack sans header)
 // ─────────────────────────────────────────────────────────────
 

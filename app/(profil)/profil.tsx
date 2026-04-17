@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// app/(profil)/profil.tsx — TravelFlow AI V1.0
+// app/(profil)/profil.tsx — Vendrio V1.0
 // Écran Profil utilisateur (accès depuis tab photo profil)
 // ─────────────────────────────────────────────────────────────
 
@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 const MOCK_PROFILE = {
   firstName: 'Marie',
   lastName: 'Chen',
-  email: 'test@travelflow.ai',
+  email: 'test@vendrio.app',
   avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80',
   copilotName: 'KIKO',
   memberSince: '2026-01-15',
@@ -110,7 +110,7 @@ export default function ProfilScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-[#F7F7F5]">
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* ── Header gradient ── */}
         <LinearGradient
@@ -285,7 +285,7 @@ export default function ProfilScreen() {
           </TouchableOpacity>
 
           <Text className="text-gray-400 text-xs text-center mt-4">
-            TravelFlow AI v1.0 · Membre depuis janv. 2026
+            Vendrio v1.0 · Membre depuis janv. 2026
           </Text>
         </View>
       </ScrollView>

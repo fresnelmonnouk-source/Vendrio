@@ -45,6 +45,20 @@ export default function MesVoyagesScreen() {
         <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
           Mes voyages
         </Text>
+        <View className="flex-row items-center space-x-8">
+          <TouchableOpacity onPress={() => router.push('/notifications')}>
+            <Ionicons name="notifications-outline" size={24} color="black" />
+          </TouchableOpacity>
+          <TouchableOpacity 
+            onPress={() => router.push('/profil')}
+            className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
+          >
+            <Image 
+              source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
+              className="w-full h-full"
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Tabs */}

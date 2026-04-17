@@ -16,7 +16,7 @@ export default function VerifyEmailScreen() {
         Compte vérifié !
       </Text>
       <Text className="font-body text-center text-gray-600 text-lg mb-12 px-4 leading-relaxed">
-        Votre profil TravelFlow AI est prêt. Laissez-nous préparer votre première aventure et
+        Votre profil Vendrio est prêt. Laissez-nous préparer votre première aventure et
         configurer votre CoPilot.
       </Text>
 

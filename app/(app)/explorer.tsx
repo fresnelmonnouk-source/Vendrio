@@ -61,6 +61,13 @@ const populaires = [
   },
 ];
 
+const themes = [
+  { id: '1', title: 'Montagne', icon: 'mountain-outline' },
+  { id: '2', title: 'Urbain', icon: 'business-outline' },
+  { id: '3', title: 'Roadtrip', icon: 'car-outline' },
+  { id: '4', title: 'Detente', icon: 'water-outline' },
+];
+
 export default function ExplorerScreen() {
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState('Tout');
@@ -81,12 +88,28 @@ export default function ExplorerScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <View className="px-6 pt-4 pb-2">
-        <Text className="text-2xl font-bold mb-4" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+      <View className="px-6 pt-4 pb-2 flex-row justify-between items-center">
+        <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
           Explorer
         </Text>
-
-        {/* Barre de recherche */}
+        <View className="flex-row items-center space-x-8">
+          <TouchableOpacity onPress={() => router.push('/notifications')}>
+            <Ionicons name="notifications-outline" size={24} color="black" />
+          </TouchableOpacity>
+          <TouchableOpacity 
+            onPress={() => router.push('/profil')}
+            className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
+          >
+            <Image 
+              source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
+              className="w-full h-full"
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+      
+      {/* Barre de recherche */}
+      <View className="px-6 pb-2">
         <View className="flex-row items-center bg-gray-100 rounded-2xl px-4 py-3">
           <Ionicons name="search" size={20} color="#9CA3AF" />
           <TextInput

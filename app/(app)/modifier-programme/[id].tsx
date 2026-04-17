@@ -7,6 +7,8 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -49,11 +51,40 @@ export default function ModifierProgrammeScreen() {
     }));
   };
 
+  const handleAddDay = () => {
+    const nextDayNumber = days.length + 1;
+    const newDay: ProgrammeDay = {
+      id: `day-${nextDayNumber}-${Date.now()}`,
+      programmeId: id || 'mock-id',
+      dayNumber: nextDayNumber,
+      city: days.length > 0 ? days[days.length - 1].city : 'Nouvelle destination',
+      title: 'Journée personnalisée',
+      date: new Date().toISOString(),
+      activities: [
+        {
+          title: 'Activité libre',
+          timeEstimate: 'Journée entière',
+          description: 'Profitez de cette journée pour explorer à votre guise.',
+          location: 'Centre ville',
+          bookingRequired: false,
+        },
+      ],
+      restaurants: [],
+      dailyBudgetApprox: 0,
+      iaNotes: 'Journée ajoutée manuellement par l\'utilisateur.',
+      accommodation: days.length > 0 ? days[days.length - 1].accommodation : undefined,
+    };
+    setDays([...days, newDay]);
+    setExpandedDay(nextDayNumber);
+  };
+
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-white justify-center items-center">
-        <ActivityIndicator size="large" color="#FF6B35" />
-        <Text className="mt-4 text-gray-600 font-medium">Chargement du mode édition...</Text>
+        <View className="mb-4">
+          <ActivityIndicator size="large" color="#FF6B35" />
+        </View>
+        <Text className="text-gray-600 font-medium">Chargement du mode édition...</Text>
       </SafeAreaView>
     );
   }
@@ -215,7 +246,10 @@ export default function ModifierProgrammeScreen() {
         })}
 
         {/* Ajout journée */}
-        <TouchableOpacity className="border-2 border-dashed border-gray-300 rounded-2xl p-4 items-center justify-center flex-row mb-8 bg-gray-50">
+        <TouchableOpacity
+          className="border-2 border-dashed border-gray-300 rounded-2xl p-4 items-center justify-center flex-row mb-8 bg-gray-50"
+          onPress={handleAddDay}
+        >
           <Ionicons name="add-circle-outline" size={24} color="#9CA3AF" />
           <Text className="text-gray-500 font-bold ml-2">Ajouter une journée</Text>
         </TouchableOpacity>
@@ -227,7 +261,7 @@ export default function ModifierProgrammeScreen() {
       <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 px-6 flex-row shadow-lg pb-safe">
         <TouchableOpacity
           className="flex-1 bg-primary py-4 rounded-full items-center flex-row justify-center"
-          onPress={() => router.push(`/voyage/${id}`)}
+          onPress={() => router.push(`/programme/${id}`)}
         >
           <Text className="text-white font-bold text-base mr-2">Sauvegarder les modifications</Text>
           <Ionicons name="checkmark-circle" size={20} color="white" />

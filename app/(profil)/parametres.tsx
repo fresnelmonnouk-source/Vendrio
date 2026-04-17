@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// app/(profil)/parametres.tsx — TravelFlow AI V1.0
+// app/(profil)/parametres.tsx — Vendrio V1.0
 // Paramètres : notifications, langue, devise, CoPilot
 // ─────────────────────────────────────────────────────────────
 
@@ -104,7 +104,7 @@ export default function ParametresScreen() {
   const [copilotName] = useState('KIKO');
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-[#F7F7F5]">
       {/* Header */}
       <View className="bg-white px-6 pt-4 pb-4 border-b border-gray-100 flex-row items-center">
         <TouchableOpacity
@@ -230,7 +230,7 @@ export default function ParametresScreen() {
 
           {/* Version */}
           <Text className="text-gray-400 text-xs text-center">
-            TravelFlow AI v1.0 · Build 2026.04
+            Vendrio v1.0 · Build 2026.04
           </Text>
         </View>
       </ScrollView>

@@ -26,7 +26,7 @@ export default function AccueilScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white justify-center items-center">
+      <SafeAreaView className="flex-1 bg-[#F7F7F5] justify-center items-center">
         <ActivityIndicator size="large" color="#FF6B35" />
       </SafeAreaView>
     );
@@ -35,16 +35,27 @@ export default function AccueilScreen() {
   // État avec voyage actif
   if (voyageActif) {
     return (
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView className="flex-1 bg-[#F7F7F5]">
         <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
-          {/* Header */}
-          <View className="px-6 pt-4 pb-2 flex-row justify-between items-center">
-            <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+          {/* Header Bar — White */}
+          <View className="px-6 pt-4 pb-2 flex-row justify-between items-center bg-white border-b border-gray-100">
+            <Text className="text-2xl font-bold">
               Mon voyage
             </Text>
-            <TouchableOpacity>
-              <Ionicons name="notifications-outline" size={24} color="black" />
-            </TouchableOpacity>
+            <View className="flex-row items-center space-x-8">
+              <TouchableOpacity onPress={() => router.push('/notifications')}>
+                <Ionicons name="notifications-outline" size={24} color="black" />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                onPress={() => router.push('/profil')}
+                className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
+              >
+                <Image 
+                  source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
+                  className="w-full h-full"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Hero Card */}
@@ -65,7 +76,6 @@ export default function AccueilScreen() {
                 </View>
                 <Text
                   className="text-white text-3xl font-bold mb-1"
-                  style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
                 >
                   {voyageActif.title}
                 </Text>
@@ -165,15 +175,26 @@ export default function AccueilScreen() {
 
   // État vide
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-[#F7F7F5]">
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-        <View className="px-6 pt-8 pb-4 flex-row justify-between items-center">
-          <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+        <View className="px-6 pt-8 pb-4 flex-row justify-between items-center bg-white border-b border-gray-100">
+          <Text className="text-2xl font-bold">
             Bonjour !
           </Text>
-          <TouchableOpacity>
-            <Ionicons name="notifications-outline" size={24} color="black" />
-          </TouchableOpacity>
+          <View className="flex-row items-center space-x-8">
+            <TouchableOpacity onPress={() => router.push('/notifications')}>
+              <Ionicons name="notifications-outline" size={24} color="black" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              onPress={() => router.push('/profil')}
+              className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
+            >
+              <Image 
+                source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
+                className="w-full h-full"
+              />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View className="flex-1 justify-center items-center px-8 py-10">
@@ -191,12 +212,11 @@ export default function AccueilScreen() {
 
           <Text
             className="text-2xl font-bold text-center mb-3"
-            style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
           >
             Prêt pour l'aventure ?
           </Text>
           <Text className="text-center text-gray-500 mb-8 leading-6">
-            TravelFlow AI crée votre programme sur mesure en moins de 60 secondes.
+            Vendrio crée votre programme sur mesure en moins de 60 secondes.
           </Text>
 
           <View className="flex-row flex-wrap justify-center mb-10">

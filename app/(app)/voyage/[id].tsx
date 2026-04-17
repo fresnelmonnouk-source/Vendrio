@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,27 +18,37 @@ export default function VoyageDetailScreen() {
       {/* Grille 2x3 Infos */}
       <View className="flex-row flex-wrap justify-between mb-8">
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <Ionicons name="calendar-outline" size={20} color="#FF6B35" mb={4} />
+          <View className="mb-4">
+            <Ionicons name="calendar-outline" size={20} color="#FF6B35" />
+          </View>
           <Text className="text-gray-500 text-xs font-medium">Dates</Text>
           <Text className="text-gray-800 font-bold mt-1 text-sm">12 - 26 Juin</Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <Ionicons name="time-outline" size={20} color="#FF6B35" mb={4} />
+          <View className="mb-4">
+            <Ionicons name="time-outline" size={20} color="#FF6B35" />
+          </View>
           <Text className="text-gray-500 text-xs font-medium">Durée</Text>
           <Text className="text-gray-800 font-bold mt-1 text-sm">14 jours</Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <Ionicons name="people-outline" size={20} color="#FF6B35" mb={4} />
+          <View className="mb-4">
+            <Ionicons name="people-outline" size={20} color="#FF6B35" />
+          </View>
           <Text className="text-gray-500 text-xs font-medium">Voyageurs</Text>
           <Text className="text-gray-800 font-bold mt-1 text-sm">2 (Couple)</Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <Ionicons name="wallet-outline" size={20} color="#FF6B35" mb={4} />
+          <View className="mb-4">
+            <Ionicons name="wallet-outline" size={20} color="#FF6B35" />
+          </View>
           <Text className="text-gray-500 text-xs font-medium">Budget Est.</Text>
           <Text className="text-gray-800 font-bold mt-1 text-sm">3 500 €</Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-          <Ionicons name="shield-checkmark-outline" size={20} color="#10B981" mb={4} />
+          <View className="mb-4">
+            <Ionicons name="shield-checkmark-outline" size={20} color="#10B981" />
+          </View>
           <Text className="text-gray-500 text-xs font-medium">Assurance</Text>
           <Text className="text-gray-800 font-bold mt-1 text-sm">Chapka ✓</Text>
         </View>
@@ -351,8 +362,10 @@ export default function VoyageDetailScreen() {
         {activeTab === 'vue_ensemble' && renderTabVueEnsemble()}
         {activeTab === 'budget' && (
           <View className="p-6 items-center justify-center">
-            <Ionicons name="pie-chart-outline" size={48} color="#D1D5DB" mb={16} />
-            <Text className="text-gray-500 text-center font-medium mt-4">
+            <View className="mb-4">
+              <Ionicons name="pie-chart-outline" size={48} color="#D1D5DB" />
+            </View>
+            <Text className="text-gray-500 text-center font-medium">
               {`Les détails du budget se trouvent dans l'onglet Itinéraire > Budget.`}
             </Text>
             <TouchableOpacity

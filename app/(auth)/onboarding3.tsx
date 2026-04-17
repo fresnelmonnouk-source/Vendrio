@@ -82,7 +82,7 @@ export default function OnboardingScreen3() {
 
   const handleFinish = async () => {
     await AsyncStorage.setItem('@vendrio_onboarding_done', 'true');
-    router.replace('/(app)');
+    router.replace('/login');
   };
 
   return (

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// app/(profil)/favoris.tsx — TravelFlow AI V1.0
+// app/(profil)/favoris.tsx — Vendrio V1.0
 // Destinations favorites sauvegardées par l'utilisateur
 // ─────────────────────────────────────────────────────────────
 

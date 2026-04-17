@@ -43,10 +43,10 @@ export const authService = {
 
     if (error) {
       // Détecter les erreurs de connexion pour aider au debug
-      if (error.message.includes('fetch')) {
+      if (error.message.includes('fetch') || error.message.includes('Network request failed')) {
         return { 
           success: false, 
-          error: "Erreur réseau. Vérifiez votre URL Supabase dans le .env et votre connexion internet." 
+          error: "Erreur réseau. Vérifiez votre connexion internet et que Supabase n'est pas bloqué." 
         };
       }
       return { success: false, error: error.message };
@@ -55,8 +55,8 @@ export const authService = {
     return { success: true, user: data.user };
   },
 
-  async verifyOTP(email: string, token: string) {
-    const { data, error } = await supabase.auth.verifyOTP({
+  async verifyOtp(email: string, token: string) {
+    const { data, error } = await supabase.auth.verifyOtp({
       email,
       token,
       type: 'signup',

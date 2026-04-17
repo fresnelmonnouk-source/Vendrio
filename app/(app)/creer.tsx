@@ -5,6 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
+  Image,
   Animated,
   ActivityIndicator,
   Easing,
@@ -149,11 +150,18 @@ export default function CreerScreen() {
     ]);
 
     try {
+      console.log('[CreerScreen] Appel claudeService.generateProgramme...');
       const result = await claudeService.generateProgramme(finalAnswers);
+      console.log('[CreerScreen] Résultat reçu:', result.data?.id);
+      
       if (result.data) {
         // Rediriger vers l'écran du programme
         const programmeId = result.data.id ?? 'v-1';
+        console.log('[CreerScreen] Redirection vers:', `/programme/${programmeId}`);
         router.replace(`/programme/${programmeId}` as any);
+      } else {
+        console.log('[CreerScreen] Aucun data retourné');
+        setIsGenerating(false);
       }
     } catch (error) {
       console.error(error);
@@ -245,8 +253,8 @@ export default function CreerScreen() {
             />
           </View>
         </View>
-        <TouchableOpacity className="ml-4 p-2" onPress={() => router.back()}>
-          <Ionicons name="close" size={24} color="#9CA3AF" />
+        <TouchableOpacity className="ml-auto p-2" onPress={() => router.back()}>
+          <Ionicons name="close" size={28} color="#9CA3AF" />
         </TouchableOpacity>
       </View>
 
@@ -264,7 +272,9 @@ export default function CreerScreen() {
           >
             {msg.isBot && index === messages.length - 1 && isGenerating ? (
               <View className="bg-white p-4 rounded-2xl rounded-tl-sm border border-gray-100 shadow-sm flex-row items-center">
-                <ActivityIndicator color="#FF6B35" className="mr-3" />
+                <View className="mr-3">
+                  <ActivityIndicator color="#FF6B35" />
+                </View>
                 <Text className="text-gray-800 leading-6">{msg.text}</Text>
               </View>
             ) : (
