@@ -55,7 +55,7 @@ export default function ModifierProgrammeScreen() {
     const nextDayNumber = days.length + 1;
     const newDay: ProgrammeDay = {
       id: `day-${nextDayNumber}-${Date.now()}`,
-      programmeId: id || 'mock-id',
+      programmeId: id || 'current-trip',
       dayNumber: nextDayNumber,
       city: days.length > 0 ? days[days.length - 1].city : 'Nouvelle destination',
       title: 'Journée personnalisée',

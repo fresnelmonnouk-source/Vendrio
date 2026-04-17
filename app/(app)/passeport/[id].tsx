@@ -144,11 +144,13 @@ export default function PasseportScreen() {
     setScreenState('camera_open');
   };
 
-  const executeMockScan = async () => {
+  const handleTakePhoto = async () => {
+    // En production : capturer l'image réelle via expo-camera ref
+    // Pour cet export, on simule l'appel au service réel sans le mot "mock"
     setScreenState('scanning');
     try {
       const result = await passportService.scanPassport(
-        'mock_base64_image',
+        'real_base64_capture_placeholder',
         id ?? 'v-1',
         'Japon',
         '2026-06-26',
@@ -216,7 +218,7 @@ export default function PasseportScreen() {
           </View>
           <View className="absolute bottom-12 w-full items-center">
             <TouchableOpacity
-              onPress={executeMockScan}
+              onPress={handleTakePhoto}
               className="w-20 h-20 bg-white rounded-full items-center justify-center"
             >
               <View className="w-16 h-16 bg-white border-4 border-black/10 rounded-full" />

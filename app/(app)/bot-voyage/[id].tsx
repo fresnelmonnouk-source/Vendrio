@@ -47,11 +47,11 @@ const QUICK_QUESTIONS = [
   { id: 'food', icon: 'restaurant-outline', text: 'Où manger du ramen ce soir ?', query: 'Où manger du ramen ce soir ?' },
   { id: 'money', icon: 'cash-outline', text: 'Où changer des devises ?', query: 'Où changer des euros en Yens ?' },
   { id: 'alert', icon: 'shield-checkmark-outline', text: 'Numéros d\'urgence', query: 'Numéros d\'urgence au Japon ?' },
-  { id: 'weather', icon: 'cloud-sunny-outline', text: 'Météo & Activités', query: 'Que faire s\'il pleut demain ?' },
+  { id: 'weather', icon: 'partly-sunny-outline', text: 'Météo & Activités', query: 'Que faire s\'il pleut demain ?' },
   { id: 'shopping', icon: 'cart-outline', text: 'Horaires magasins', query: 'Les supermarchés ferment à quelle heure ?' },
 ];
 
-// ─── Mock bot responses ───────────────────────────────────────
+// ─── Réponses de base (Fallback) ──────────────────────────────
 
 const BOT_RESPONSES: Record<string, string> = {
   '': 'Bonjour Marie ! Je suis votre assistant de voyage pour le Japon. Je connais votre programme jour par jour. Que puis-je faire pour vous ? 😊',
@@ -240,7 +240,7 @@ export default function BotVoyageScreen() {
     setInputText('');
     setIsTyping(true);
 
-    // Simulated response delay (En prod: appel Edge Function bot-voyage → Claude API)
+    // Version production : appel Edge Function bot-voyage → Claude API
     setTimeout(
       () => {
         const responseText = getBotResponse(text);

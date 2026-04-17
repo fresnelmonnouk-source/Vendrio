@@ -9,11 +9,14 @@ import {
   Animated,
   ActivityIndicator,
   Easing,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { claudeService } from '../../services/claude';
+import { googlePlacesService, PlaceSuggestion } from '../../services/googlePlacesService';
 
 // Types pour les questions
 type QuestionType = 'single' | 'multi' | 'text';
@@ -98,6 +101,10 @@ export default function CreerScreen() {
   const [inputText, setInputText] = useState('');
   const [multiSelection, setMultiSelection] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
+  
+  // États pour Google Places
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -105,6 +112,25 @@ export default function CreerScreen() {
       scrollViewRef.current?.scrollToEnd({ animated: true });
     }, 100);
   }, [messages, currentStep]);
+
+  // Autocomplétion de destination (Question 3)
+  useEffect(() => {
+    const isDestinationQuestion = QUESTIONS[currentStep - 1]?.key === 'destination';
+    
+    if (isDestinationQuestion && inputText.length >= 3) {
+      const fetchSuggestions = async () => {
+        setIsSearchingPlaces(true);
+        const results = await googlePlacesService.getSuggestions(inputText);
+        setSuggestions(results);
+        setIsSearchingPlaces(false);
+      };
+
+      const timer = setTimeout(fetchSuggestions, 500);
+      return () => clearTimeout(timer);
+    } else {
+      setSuggestions([]);
+    }
+  }, [inputText, currentStep]);
 
   const handleAnswer = (answer: string | string[]) => {
     const question = QUESTIONS[currentStep - 1];
@@ -116,6 +142,10 @@ export default function CreerScreen() {
     // Ajouter le message utilisateur
     const userText = Array.isArray(answer) ? answer.join(', ') : answer;
     setMessages((prev) => [...prev, { id: `a${currentStep}`, isBot: false, text: userText }]);
+    
+    // Nettoyer suggestions
+    setSuggestions([]);
+    setInputText('');
 
     // Passer à la question suivante ou générer
     if (currentStep < QUESTIONS.length) {
@@ -150,21 +180,15 @@ export default function CreerScreen() {
     ]);
 
     try {
-      console.log('[CreerScreen] Appel claudeService.generateProgramme...');
       const result = await claudeService.generateProgramme(finalAnswers);
-      console.log('[CreerScreen] Résultat reçu:', result.data?.id);
-      
+
       if (result.data) {
-        // Rediriger vers l'écran du programme
         const programmeId = result.data.id ?? 'v-1';
-        console.log('[CreerScreen] Redirection vers:', `/programme/${programmeId}`);
         router.replace(`/programme/${programmeId}` as any);
       } else {
-        console.log('[CreerScreen] Aucun data retourné');
         setIsGenerating(false);
       }
     } catch (error) {
-      console.error(error);
       setIsGenerating(false);
       setMessages((prev) => [
         ...prev,
@@ -242,96 +266,121 @@ export default function CreerScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      {/* Header avec progression */}
-      <View className="px-6 py-4 flex-row items-center border-b border-gray-100 bg-white z-10">
-        <View className="flex-1">
-          <Text className="font-bold text-gray-800 text-lg mb-2">Brief IA</Text>
-          <View className="h-1 bg-gray-100 rounded-full overflow-hidden">
-            <View
-              className="h-full bg-primary rounded-full"
-              style={{ width: `${(currentStep / QUESTIONS.length) * 100}%` }}
-            />
-          </View>
-        </View>
-        <TouchableOpacity className="ml-auto p-2" onPress={() => router.back()}>
-          <Ionicons name="close" size={28} color="#9CA3AF" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Zone de chat */}
-      <ScrollView
-        ref={scrollViewRef}
-        className="flex-1 bg-gray-50"
-        contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1"
       >
-        {messages.map((msg, index) => (
-          <View
-            key={`${msg.id}-${index}`}
-            className={`mb-6 max-w-[85%] ${msg.isBot ? 'self-start' : 'self-end'}`}
-          >
-            {msg.isBot && index === messages.length - 1 && isGenerating ? (
-              <View className="bg-white p-4 rounded-2xl rounded-tl-sm border border-gray-100 shadow-sm flex-row items-center">
-                <View className="mr-3">
-                  <ActivityIndicator color="#FF6B35" />
-                </View>
-                <Text className="text-gray-800 leading-6">{msg.text}</Text>
-              </View>
-            ) : (
+        {/* Header avec progression */}
+        <View className="px-6 py-4 flex-row items-center border-b border-gray-100 bg-white z-10">
+          <View className="flex-1">
+            <Text className="font-bold text-gray-800 text-lg mb-2">Brief IA</Text>
+            <View className="h-1 bg-gray-100 rounded-full overflow-hidden">
               <View
-                className={`p-4 rounded-2xl ${msg.isBot ? 'bg-white rounded-tl-sm border border-gray-100 shadow-sm' : 'bg-primary rounded-tr-sm'}`}
-              >
-                <Text
-                  className={`${msg.isBot ? 'text-gray-800' : 'text-white font-medium'} leading-6`}
-                >
-                  {msg.text}
-                </Text>
-              </View>
-            )}
+                className="h-full bg-primary rounded-full"
+                style={{ width: `${(currentStep / QUESTIONS.length) * 100}%` }}
+              />
+            </View>
           </View>
-        ))}
-      </ScrollView>
+          <TouchableOpacity className="ml-auto p-2" onPress={() => router.back()}>
+            <Ionicons name="close" size={28} color="#9CA3AF" />
+          </TouchableOpacity>
+        </View>
 
-      {/* Zone d'interaction (Chips et Input) */}
-      <View className="bg-white border-t border-gray-100 pt-4">
-        {renderOptions()}
+        {/* Zone de chat */}
+        <ScrollView
+          ref={scrollViewRef}
+          className="flex-1 bg-gray-50"
+          contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {messages.map((msg, index) => (
+            <View
+              key={`${msg.id}-${index}`}
+              className={`mb-6 max-w-[85%] ${msg.isBot ? 'self-start' : 'self-end'}`}
+            >
+              {msg.isBot && index === messages.length - 1 && isGenerating ? (
+                <View className="bg-white p-4 rounded-2xl rounded-tl-sm border border-gray-100 shadow-sm flex-row items-center">
+                  <View className="mr-3">
+                    <ActivityIndicator color="#FF6B35" />
+                  </View>
+                  <Text className="text-gray-800 leading-6">{msg.text}</Text>
+                </View>
+              ) : (
+                <View
+                  className={`p-4 rounded-2xl ${msg.isBot ? 'bg-white rounded-tl-sm border border-gray-100 shadow-sm' : 'bg-primary rounded-tr-sm'}`}
+                >
+                  <Text
+                    className={`${msg.isBot ? 'text-gray-800' : 'text-white font-medium'} leading-6`}
+                  >
+                    {msg.text}
+                  </Text>
+                </View>
+              )}
+            </View>
+          ))}
+        </ScrollView>
 
-        {/* Input manuel */}
-        {!isGenerating && (
-          <View className="px-6 pb-6 pt-2 flex-row items-center">
-            <View className="flex-1 bg-gray-100 rounded-full flex-row items-center px-4 py-2 border border-gray-200">
-              <TextInput
-                className="flex-1 text-base py-2 text-gray-800"
-                placeholder="Tapez votre réponse..."
-                placeholderTextColor="#9CA3AF"
-                value={inputText}
-                onChangeText={setInputText}
-                onSubmitEditing={() => {
+        {/* Zone d'interaction (Chips et Input) */}
+        <View className="bg-white border-t border-gray-100 pt-2">
+          {/* Suggestions de lieux */}
+          {suggestions.length > 0 && (
+            <View className="px-6 mb-2">
+              <View className="bg-white border border-gray-100 rounded-2xl shadow-lg overflow-hidden">
+                {suggestions.map((item, idx) => (
+                  <TouchableOpacity
+                    key={item.place_id}
+                    className={`p-4 flex-row items-center border-b border-gray-50 ${idx === suggestions.length - 1 ? 'border-b-0' : ''}`}
+                    onPress={() => handleAnswer(item.description)}
+                  >
+                    <Ionicons name="location-outline" size={20} color="#FF6B35" />
+                    <View className="ml-3">
+                      <Text className="font-bold text-gray-800">{item.main_text}</Text>
+                      <Text className="text-xs text-gray-500">{item.secondary_text}</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
+
+          {renderOptions()}
+
+          {/* Input manuel */}
+          {!isGenerating && (
+            <View className="px-6 pb-6 pt-2 flex-row items-center">
+              <View className="flex-1 bg-gray-100 rounded-full flex-row items-center px-4 py-2 border border-gray-200">
+                <TextInput
+                  className="flex-1 text-base py-2 text-gray-800"
+                  placeholder="Tapez votre réponse..."
+                  placeholderTextColor="#9CA3AF"
+                  value={inputText}
+                  onChangeText={setInputText}
+                  onSubmitEditing={() => {
+                    if (inputText.trim()) {
+                      handleAnswer(inputText.trim());
+                    }
+                  }}
+                />
+                {isSearchingPlaces && <ActivityIndicator size="small" color="#FF6B35" className="mr-2" />}
+                <TouchableOpacity className="ml-2">
+                  <Ionicons name="mic" size={20} color="#9CA3AF" />
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                className={`ml-3 w-12 h-12 rounded-full items-center justify-center ${inputText.trim() ? 'bg-primary' : 'bg-gray-200'}`}
+                disabled={!inputText.trim()}
+                onPress={() => {
                   if (inputText.trim()) {
                     handleAnswer(inputText.trim());
-                    setInputText('');
                   }
                 }}
-              />
-              <TouchableOpacity className="ml-2">
-                <Ionicons name="mic" size={20} color="#9CA3AF" />
+              >
+                <Ionicons name="send" size={18} color="white" />
               </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              className={`ml-3 w-12 h-12 rounded-full items-center justify-center ${inputText.trim() ? 'bg-primary' : 'bg-gray-200'}`}
-              disabled={!inputText.trim()}
-              onPress={() => {
-                if (inputText.trim()) {
-                  handleAnswer(inputText.trim());
-                  setInputText('');
-                }
-              }}
-            >
-              <Ionicons name="send" size={18} color="white" />
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
+          )}
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

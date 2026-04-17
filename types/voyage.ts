@@ -11,6 +11,9 @@ export interface Voyage {
   travelerCount: number;
   budget: 'budget' | 'standard' | 'premium' | 'luxury';
   voyageType: 'solo' | 'couple' | 'family' | 'friends';
+  imageUrl?: string;
+  nps?: number | null;
+  countries?: string[];
   createdAt: string;
   updatedAt: string;
 }

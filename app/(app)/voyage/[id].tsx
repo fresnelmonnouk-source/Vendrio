@@ -132,7 +132,7 @@ export default function VoyageDetailScreen() {
         activeOpacity={0.8}
       >
         <View className="bg-green-100 w-12 h-12 rounded-full items-center justify-center mr-4">
-          <Ionicons name="id-card" size={24} color="#10B981" />
+          <Ionicons name="id-card-outline" size={24} color="#10B981" />
         </View>
         <View className="flex-1">
           <View className="flex-row items-center">
@@ -186,7 +186,7 @@ export default function VoyageDetailScreen() {
         <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex-row items-center justify-between">
           <View className="flex-row items-center">
             <View className="bg-red-100 w-10 h-10 rounded-full items-center justify-center mr-3">
-              <Ionicons name="medical" size={20} color="#EF4444" />
+              <Ionicons name="medkit" size={20} color="#EF4444" />
             </View>
             <View>
               <Text className="font-bold text-gray-800">Urgences Japon</Text>

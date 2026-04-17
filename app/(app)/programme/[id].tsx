@@ -27,26 +27,17 @@ export default function ProgrammeScreen() {
   useEffect(() => {
     // Simulation of fetching programme data
     const fetchProgramme = async () => {
-      console.log('[ProgrammeScreen] Montage avec ID:', id);
       setIsLoading(true);
       try {
         const result = await claudeService.generateProgramme({ destination: 'Japon' });
-        console.log('[ProgrammeScreen] Données reçues:', result.data?.id);
-        
         if (result.data && result.days) {
           setProgramme(result.data);
           setDays(result.days);
-        } else {
-          console.warn('[ProgrammeScreen] Données incomplètes');
         }
       } catch (error) {
         console.error('[ProgrammeScreen] Erreur fetch:', error);
       } finally {
-        // Ajouter un léger délai pour stabiliser le rendu initial
-        setTimeout(() => {
-          setIsLoading(false);
-          console.log('[ProgrammeScreen] Loading terminé');
-        }, 300);
+        setTimeout(() => setIsLoading(false), 300);
       }
     };
     

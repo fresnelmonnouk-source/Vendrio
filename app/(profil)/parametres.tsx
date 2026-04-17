@@ -212,7 +212,7 @@ export default function ParametresScreen() {
               color="#FF6B35"
             />
             <ToggleRow
-              icon="id-card"
+              icon="id-card-outline"
               label="Alertes passeport & visa"
               sublabel="Expiration, renouvellement requis"
               value={passportAlerts}

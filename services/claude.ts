@@ -5,19 +5,14 @@ export const claudeService = {
   generateProgramme: async (
     answers: Record<string, any>,
   ): Promise<{ data?: Programme; days?: ProgrammeDay[]; error?: string }> => {
-    console.log('[ClaudeService] Démarrage génération avec Supabase Edge Function:', answers);
     try {
       const { data, error } = await supabase.functions.invoke('generate-programme', {
         body: answers,
       });
 
-      if (error) {
-        console.error('[ClaudeService] Erreur Supabase Functions:', error);
-        return { error: error.message };
-      }
+      if (error) return { error: error.message };
 
       if (!data || !data.jours) {
-        console.error('[ClaudeService] Réponse invalide:', data);
         return { error: "La réponse de l'IA est invalide" };
       }
 
@@ -50,7 +45,6 @@ export const claudeService = {
 
       return { data: programme, days };
     } catch (err: any) {
-      console.error('[ClaudeService] Exception appel Edge Function:', err);
       return { error: err.message || "Une erreur est survenue lors de la génération." };
     }
   },

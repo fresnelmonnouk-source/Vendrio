@@ -85,8 +85,8 @@ export default function RegisterStep3() {
         if (savedName) {
           useCopilotStore.getState().setBotName(savedName);
         }
-      } catch (e) {
-        console.log('Erreur récupération nom compagnon:', e);
+      } catch (_e) {
+        // Nom du compagnon non trouvé — valeur par défaut conservée
       }
 
       // 2. Envoi de l'email de bienvenue (transactionnel)

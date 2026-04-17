@@ -24,13 +24,27 @@ export default function RegisterStep1() {
 
   const setUser = useAuthStore((state) => state.setUser);
 
+  const validatePassword = (pwd: string): string | null => {
+    if (pwd.length < 12)           return 'Le mot de passe doit faire au moins 12 caractères.';
+    if (!/[A-Z]/.test(pwd))        return 'Le mot de passe doit contenir au moins une majuscule.';
+    if (!/[a-z]/.test(pwd))        return 'Le mot de passe doit contenir au moins une minuscule.';
+    if (!/[0-9]/.test(pwd))        return 'Le mot de passe doit contenir au moins un chiffre.';
+    if (!/[^A-Za-z0-9]/.test(pwd)) return 'Le mot de passe doit contenir au moins un caractère spécial.';
+    return null;
+  };
+
   const handleNext = async () => {
-    if (password !== repeatPassword) {
-      alert('Les mots de passe ne correspondent pas.');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert('Veuillez entrer une adresse email valide.');
       return;
     }
-    if (password.length < 6) {
-      alert('Le mot de passe doit faire au moins 6 caractères.');
+    const pwdError = validatePassword(password);
+    if (pwdError) {
+      alert(pwdError);
+      return;
+    }
+    if (password !== repeatPassword) {
+      alert('Les mots de passe ne correspondent pas.');
       return;
     }
 

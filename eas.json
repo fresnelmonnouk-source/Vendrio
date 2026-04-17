@@ -8,7 +8,9 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "development"
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://glhyirjnngxlslpwfpdx.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsaHlpcmpubmd4bHNscHdmcGR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwODc1MzgsImV4cCI6MjA5MTY2MzUzOH0.IhwHTwEvbn13Zxg2KrsZkYIczyOZedCw-GoTzUBloQo"
       }
     },
     "preview": {
@@ -17,12 +19,20 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "staging"
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://glhyirjnngxlslpwfpdx.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsaHlpcmpubmd4bHNscHdmcGR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwODc1MzgsImV4cCI6MjA5MTY2MzUzOH0.IhwHTwEvbn13Zxg2KrsZkYIczyOZedCw-GoTzUBloQo",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://019123e1f29ab3f4e618f0584f960bbe@o4511213496107008.ingest.de.sentry.io/4511213633732688",
+        "EXPO_PUBLIC_MIXPANEL_TOKEN": "6486e6a08bbd019f76a3d04c4a5612b2"
       }
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "production"
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://glhyirjnngxlslpwfpdx.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsaHlpcmpubmd4bHNscHdmcGR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwODc1MzgsImV4cCI6MjA5MTY2MzUzOH0.IhwHTwEvbn13Zxg2KrsZkYIczyOZedCw-GoTzUBloQo",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://019123e1f29ab3f4e618f0584f960bbe@o4511213496107008.ingest.de.sentry.io/4511213633732688",
+        "EXPO_PUBLIC_MIXPANEL_TOKEN": "6486e6a08bbd019f76a3d04c4a5612b2"
       }
     }
   },

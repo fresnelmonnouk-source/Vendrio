@@ -4,42 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
-const MOCK_NOTIFICATIONS = [
-  {
-    id: '1',
-    title: 'Bienvenue sur Vendrio !',
-    message: 'Votre compte est prêt. Commencez à explorer le monde avec CoPilot.',
-    time: 'Il y a 2h',
-    isRead: false,
-    icon: 'sparkles',
-    color: '#FF6B35',
-  },
-  {
-    id: '2',
-    title: 'Programme prêt 🇯🇵',
-    message: 'Votre itinéraire pour le Japon a été généré avec succès par notre IA.',
-    time: 'Il y a 5h',
-    isRead: true,
-    icon: 'airplane',
-    color: '#7C3AED',
-  },
-  {
-    id: '3',
-    title: 'Passeport validé',
-    message: 'Votre document a été vérifié. Tout est en ordre pour votre prochain départ.',
-    time: 'Hier',
-    isRead: true,
-    icon: 'checkmark-circle',
-    color: '#10B981',
-  },
-];
-
 export default function NotificationsScreen() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]); // En V1, les notifications sont gérées par push (Cloud Messaging) ou vides au démarrage
 
   const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+    setNotifications(notifications.map((n: any) => ({ ...n, isRead: true })));
   };
 
   return (
@@ -59,7 +29,7 @@ export default function NotificationsScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
         {notifications.length > 0 ? (
-          notifications.map((notif) => (
+          notifications.map((notif: any) => (
             <TouchableOpacity 
               key={notif.id}
               className={`px-6 py-5 border-b border-gray-50 flex-row items-start ${!notif.isRead ? 'bg-orange-50/30' : ''}`}

@@ -20,5 +20,4 @@ export const initSentry = () => {
         tracesSampleRate: 1.0,
     });
 
-    console.log('[Sentry] Initialisé avec succès.');
 };

@@ -72,6 +72,7 @@ const EditModal = ({
   onSave,
   onClose,
   loading = false,
+  errorMsg = null,
 }: {
   visible: boolean;
   title: string;
@@ -80,6 +81,7 @@ const EditModal = ({
   onSave: (val: string) => void;
   onClose: () => void;
   loading?: boolean;
+  errorMsg?: string | null;
 }) => {
   const [text, setText] = useState(value);
 
@@ -90,12 +92,15 @@ const EditModal = ({
           <Text className="font-bold text-gray-800 text-xl mb-2">{title}</Text>
           <Text className="text-gray-500 mb-4">{label}</Text>
           <TextInput
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-lg text-gray-800 mb-6"
+            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-lg text-gray-800 mb-2"
             value={text}
             onChangeText={setText}
             autoFocus
           />
-          <View className="flex-row justify-end">
+          {errorMsg && (
+            <Text className="text-red-500 text-xs font-medium mb-4 px-1">{errorMsg}</Text>
+          )}
+          <View className="flex-row justify-end mt-2">
             <TouchableOpacity onPress={onClose} className="px-4 py-2 mr-2">
               <Text className="text-gray-400 font-bold uppercase text-xs tracking-widest">Annuler</Text>
             </TouchableOpacity>
@@ -126,18 +131,41 @@ export default function ProfilScreen() {
   const { botName, setBotName } = useCopilotStore();
 
   const [modalType, setModalType] = useState<'profile' | 'bot' | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const openModal = (type: 'profile' | 'bot') => {
+    setErrorMsg(null);
+    setModalType(type);
+  };
+
   const handleUpdateProfile = async (newName: string) => {
+    const sanitized = newName.trim();
+    if (sanitized.length < 2 || sanitized.length > 50) {
+      setErrorMsg("Le prénom doit faire entre 2 et 50 caractères.");
+      return;
+    }
+    
+    setErrorMsg(null);
     setLoading(true);
-    const { success } = await authService.updateProfile({ firstName: newName });
-    setLoading(false);
-    if (success) setModalType(null);
+    try {
+      const { success, error } = await authService.updateProfile({ firstName: sanitized });
+      setLoading(false);
+      if (success) {
+        setModalType(null);
+      } else {
+        setErrorMsg("Impossible de mettre à jour le profil. Réessayez plus tard.");
+      }
+    } catch (e) {
+      setLoading(false);
+      setErrorMsg("Une erreur réseau est survenue.");
+    }
   };
 
   const handleUpdateBotName = (newName: string) => {
-    if (newName) {
-      setBotName(newName);
+    const sanitized = newName.trim();
+    if (sanitized && sanitized.length <= 30) {
+      setBotName(sanitized);
       setModalType(null);
     }
   };
@@ -164,7 +192,7 @@ export default function ProfilScreen() {
           <Text className="text-white font-bold text-2xl">{firstName} {lastName}</Text>
           <Text className="text-white/80 font-medium mt-1">{email}</Text>
           <TouchableOpacity 
-            onPress={() => setModalType('bot')}
+            onPress={() => openModal('bot')}
             className="flex-row items-center bg-white/20 rounded-full px-4 py-2 mt-3 active:opacity-70"
           >
             <Ionicons name="sparkles" size={14} color="white" />
@@ -187,7 +215,7 @@ export default function ProfilScreen() {
               icon="person-outline" 
               label="Modifier mon profil" 
               sublabel="Changer votre prénom"
-              onPress={() => setModalType('profile')} 
+              onPress={() => openModal('profile')} 
               color="#FF6B35" 
             />
             <MenuItem 
@@ -257,6 +285,7 @@ export default function ProfilScreen() {
         onSave={handleUpdateProfile}
         onClose={() => setModalType(null)}
         loading={loading}
+        errorMsg={modalType === 'profile' ? errorMsg : null}
       />
       <EditModal
         visible={modalType === 'bot'}
@@ -265,6 +294,8 @@ export default function ProfilScreen() {
         value={botName}
         onSave={handleUpdateBotName}
         onClose={() => setModalType(null)}
+        loading={loading}
+        errorMsg={modalType === 'bot' ? errorMsg : null}
       />
     </SafeAreaView>
   );

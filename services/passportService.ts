@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────
 
 import { PassportData, PassportScanResult, PassportAlert } from '../types/passport';
+import { supabase } from './supabase';
 
 // ─── Helpers ─────────────────────────────────────────────────
 
@@ -71,38 +72,55 @@ export const passportService = {
     destination: string,
     returnDate: string,
   ): Promise<PassportScanResult> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        // Mock data basé sur le compte de test standardisé (Marie Chen)
-        const expiryDate = '2030-09-15';
-        const visaRequired = destination.toLowerCase().includes('japon') ? false : false;
-        const visaType = null;
+    try {
+      const { data, error } = await supabase.functions.invoke('verify-passport', {
+        body: { 
+          image_base64: imageBase64,
+          destination,
+          date_retour: returnDate
+        },
+      });
 
-        const alerts = buildAlerts(expiryDate, returnDate, visaRequired, visaType);
+      if (error) throw error;
 
-        const mockPassport: PassportData = {
-          id: 'passport-' + Date.now(),
-          voyageId,
-          userId: 'user-test',
-          lastName: 'CHEN',
-          firstName: 'MARIE',
-          passportNumber: 'FR123456789',
-          nationality: 'FRA',
-          birthDate: '1990-06-15',
-          expiryDate,
-          gender: 'F',
-          isValid: true,
-          isExpirySufficient: alerts.every((a) => a.type !== 'validity_insufficient'),
-          visaRequired,
-          visaType,
-          alerts,
-          scannedAt: new Date().toISOString(),
-          imageUrl: null,
-        };
+      // Transformation des données reçues en PassportData
+      const expiryDate = data.date_expiration || '2030-01-01';
+      const alertsData = data.alertes || [];
+      const alerts = alertsData.map((msg: string) => ({
+        type: msg.includes('floue') ? 'info' : 'validity_insufficient',
+        severity: 'warning',
+        message: msg
+      }));
 
-        resolve({ success: true, data: mockPassport });
-      }, 2500); // Simule la latence OCR
-    });
+      // Ajout des alertes automatiques basées sur la date
+      const dateAlerts = buildAlerts(expiryDate, returnDate, data.visa_requis, data.type_visa);
+      const combinedAlerts = [...alerts, ...dateAlerts];
+
+      const passport: PassportData = {
+        id: 'passport-' + Date.now(),
+        voyageId,
+        userId: (await supabase.auth.getUser()).data.user?.id || 'unknown',
+        lastName: data.nom || 'INCONNU',
+        firstName: data.prenom || 'INCONNU',
+        passportNumber: data.numero || 'N/A',
+        nationality: data.nationalite || 'FRA',
+        birthDate: '1990-01-01', // Par défaut si non parsé
+        expiryDate,
+        gender: 'X',
+        isValid: data.valide,
+        isExpirySufficient: combinedAlerts.every((a) => a.type !== 'validity_insufficient'),
+        visaRequired: data.visa_requis,
+        visaType: data.type_visa,
+        alerts: combinedAlerts,
+        scannedAt: new Date().toISOString(),
+        imageUrl: null,
+      };
+
+      return { success: true, data: passport };
+    } catch (error: any) {
+      console.error('[PassportService] Erreur scan:', error.message);
+      return { success: false, error: error.message };
+    }
   },
 
   /**
@@ -111,46 +129,29 @@ export const passportService = {
   getPassportForVoyage: async (
     voyageId: string,
   ): Promise<{ data?: PassportData; error?: string }> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        // Mock : passeport déjà scanné pour le voyage test
-        const expiryDate = '2030-09-15';
-        const returnDate = '2026-06-26';
-        const visaRequired = false;
-        const alerts = buildAlerts(expiryDate, returnDate, visaRequired, null);
+    try {
+      const { data, error } = await supabase
+        .from('passports')
+        .select('*')
+        .eq('voyageId', voyageId)
+        .maybeSingle();
 
-        resolve({
-          data: {
-            id: 'passport-001',
-            voyageId,
-            userId: 'user-test',
-            lastName: 'CHEN',
-            firstName: 'MARIE',
-            passportNumber: 'FR123456789',
-            nationality: 'FRA',
-            birthDate: '1990-06-15',
-            expiryDate,
-            gender: 'F',
-            isValid: true,
-            isExpirySufficient: true,
-            visaRequired: false,
-            visaType: null,
-            alerts:
-              alerts.length > 0
-                ? alerts
-                : [
-                    {
-                      type: 'info',
-                      severity: 'info',
-                      message:
-                        'Passeport valide pour le Japon. Aucun visa requis pour les ressortissants français.',
-                    },
-                  ],
-            scannedAt: '2026-04-10T10:00:00.000Z',
-            imageUrl: null,
-          },
-        });
-      }, 500);
-    });
+      if (error) throw error;
+      if (!data) return { error: "Aucun passeport trouvé pour ce voyage." };
+
+      // Reconstruire les alertes basées sur les dates actuelles
+      const returnDate = data.date_retour || '2030-01-01'; // À récupérer du voyage idéalement
+      const dateAlerts = buildAlerts(data.expiryDate, returnDate, data.visaRequired, data.visaType);
+
+      return { 
+        data: { 
+          ...data, 
+          alerts: [...(data.alerts || []), ...dateAlerts] 
+        } 
+      };
+    } catch (error: any) {
+      console.error('[PassportService] Erreur get:', error.message);
+      return { error: error.message };
+    }
   },
 };

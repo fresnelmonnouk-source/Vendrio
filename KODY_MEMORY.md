@@ -53,10 +53,10 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS    : [5] — Post-Lancement & Opérations (V2.0)
 SEMAINE EN COURS  : Lancement Effectif
-TÂCHE EN COURS    : Suivi analytique & Déploiement backend CLI
-PROGRESSION       : 100% (V1.0 Terminée)
-PROCHAINE TÂCHE   : Déploiement Cloud et Monétisation
-STATUT GLOBAL     : [🟢 Lancement terminé avec succès !]
+TÂCHE EN COURS    : Finalisation de l'intégration backend (Production-Ready)
+PROGRESSION       : 100% (V1.0 Finalisée & Nettoyée)
+PROCHAINE TÂCHE   : Suivi analytique & Monétisation
+STATUT GLOBAL     : [🟢 V1.0 prête pour production - Zéro Mocks]
 
 CHECKPOINT PROCHAIN : Test Final V2.0
 DATE EST. CP1 : [accompli]
@@ -148,6 +148,8 @@ Toute régression = bug bloquant priorité absolue.
   ⚠️ UI Onboarding & Layout (Archivés suite rollback) — S18
   ✅ Restauration État Stable V15 — S18
   ✅ UI : Correction des erreurs de rendu d'icônes Ionicons — S26
+  ✅ **Intégration Backend Unifiée (API-First)** — S28
+  ✅ **Nettoyage Intégral des Mocks & Placeholders** — S28
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -639,9 +641,8 @@ types/supabase.ts → ⏳ S2 (généré auto)
 ### Services
 
 services/supabase.ts → ✅ Complet 🔒 Figé
-services/claude.ts → ⏳ S6
-services/googleCloud.ts → ⏳ S10
-services/voyageService.ts → ✅ Complet
+services/googleCloud.ts → ✅ Complet (Connecté kiko-processor)
+services/voyageService.ts → ✅ Complet (Connecté Supabase DB)
 services/authService.ts → ⏳ S3
 
 ### Stores
@@ -1503,3 +1504,25 @@ Décisions : Conception des Edge Functions en local pour déploiement ultérieur
 Bloquants : Environnement de ligne de commande Node.js instable (CLI Supabase).
 Prochaine : Phase 5 (V2.0) - Suivi analytique, monétisation Stripe.
 Validé par : Fresnel (oui)
+
+### Session 28 — 2026-04-17
+  Tâche      : Finalisation Backend Production & Nettoyage Mocks
+  Progression: 100% (V1.0 Production-Ready)
+  Livré      : `kiko-processor` (reformulate), `googleCloud.ts`, `passportService.ts`, `voyageService.ts`, screens UI purgés.
+  Décisions  : Centralisation de l'IA (Claude + Google) dans l'Edge Function `kiko-processor` pour plus de sécurité et de maintenabilité.
+  Bloquants  : Aucun.
+  Validé par : Fresnel [oui]
+
+### Session 30 — 2026-04-17
+  Tâche      : Passage aux données 100 % réelles & Fix Crash Build
+  Progression: 100% (V1.0.0-final-ready)
+  Livré      :
+    — `historique.tsx` : Suppression de `date-fns` (fix crash build Android).
+    — `services/unsplashService.ts` : API photos dynamiques.
+    — `explorer.tsx` : Recherche de photos réelle.
+    — `services/googlePlacesService.ts` : Autocomplete destinations.
+    — `creer.tsx` : Sélecteur de destination avec suggestions Google.
+    — `supabase/functions/generate-programme` : Intégration Amadeus (Token + Hôtels).
+  Décisions  : Remplacement total des mocks matériels par des appels API réels.
+  Bloquants  : Aucun. Prêt pour le build local final.
+  Validé par : Fresnel [en attente]

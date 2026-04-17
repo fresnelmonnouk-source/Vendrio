@@ -17,6 +17,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NpsScore, ReviewDraft, ReviewRatings } from '../../../types/review';
+import { supabase } from '../../../services/supabase';
+import { TextInput, ActivityIndicator } from 'react-native';
 
 // ─── Constants ────────────────────────────────────────────────
 
@@ -81,20 +83,7 @@ const StarRating = ({
   </View>
 );
 
-// ─── Mock AI reformulation ────────────────────────────────────
 
-const mockReformulate = async (text: string): Promise<string> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve(
-        `Un voyage absolument inoubliable au cœur du Japon authentique. ` +
-          `Le programme Vendrio m'a guidée avec précision entre les temples de Kyoto, ` +
-          `les néons d'Osaka et la frénésie tokyoïte, tout en laissant de l'espace ` +
-          `pour les découvertes spontanées. Une expérience que je recommande les yeux fermés. ✨`,
-      );
-    }, 2000);
-  });
-};
 
 // ─── Screen ───────────────────────────────────────────────────
 
@@ -140,11 +129,26 @@ export default function PosttripScreen() {
   };
 
   const handleReformulate = async () => {
+    if (!draft.testimonial) return;
     setIsReformulating(true);
-    const result = await mockReformulate(draft.testimonial);
-    setAiReformulated(result);
-    setIsReformulating(false);
-    goNext();
+    try {
+      const { data, error } = await supabase.functions.invoke('kiko-processor', {
+        body: { 
+          action: 'reformulate',
+          text: draft.testimonial
+        },
+      });
+      if (error) throw error;
+      setAiReformulated(data.rephrasedText || draft.testimonial);
+      goNext();
+    } catch (err) {
+      console.error('[PostTrip] Erreur reformulation:', err);
+      // Fallback simple si l'IA échoue
+      setAiReformulated(draft.testimonial);
+      goNext();
+    } finally {
+      setIsReformulating(false);
+    }
   };
 
   const handleSubmit = () => {

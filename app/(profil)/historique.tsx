@@ -3,52 +3,17 @@
 // Historique complet des voyages passés avec avis
 // ─────────────────────────────────────────────────────────────
 
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { voyageService } from '../../services/voyageService';
+import { Voyage } from '../../types/voyage';
 
-// ─── Mock Data ────────────────────────────────────────────────
+// Suppression de date-fns pour éviter les problèmes de dépendances manquantes
 
-const MOCK_HISTORY = [
-  {
-    id: 'v-hist-1',
-    title: 'Japon Authentique',
-    destination: 'Tokyo · Kyoto · Osaka',
-    startDate: '12 Juin 2026',
-    endDate: '26 Juin 2026',
-    duration: 14,
-    status: 'upcoming',
-    nps: null,
-    imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=400&q=80',
-    countries: ['🇯🇵'],
-  },
-  {
-    id: 'v-hist-2',
-    title: 'Bali Spirituel',
-    destination: 'Ubud · Seminyak · Canggu',
-    startDate: '10 Oct 2025',
-    endDate: '24 Oct 2025',
-    duration: 14,
-    status: 'completed',
-    nps: 9,
-    imageUrl: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=400&q=80',
-    countries: ['🇮🇩'],
-  },
-  {
-    id: 'v-hist-3',
-    title: 'Maroc Impérial',
-    destination: 'Marrakech · Fès · Chefchaouen',
-    startDate: '1 Juil 2025',
-    endDate: '12 Juil 2025',
-    duration: 11,
-    status: 'completed',
-    nps: 8,
-    imageUrl: 'https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=400&q=80',
-    countries: ['🇲🇦'],
-  },
-];
+
 
 type FilterStatus = 'all' | 'completed' | 'upcoming';
 
@@ -59,14 +24,21 @@ const TripCard = ({
   onPress,
   onPosttrip,
 }: {
-  voyage: any;
+  voyage: Voyage;
   onPress: () => void;
   onPosttrip: () => void;
 }) => {
-  const isUpcoming = voyage?.status === 'upcoming';
+  const isUpcoming = voyage?.status === 'draft' || voyage?.status === 'preparing';
   const isCompleted = voyage?.status === 'completed';
+  const isCancelled = voyage?.status === 'cancelled';
 
   if (!voyage) return null;
+
+  // Calculer la durée nativement sans date-fns
+  const start = new Date(voyage.startDate);
+  const end = new Date(voyage.endDate);
+  const diffTime = Math.abs(end.getTime() - start.getTime());
+  const duration = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 0;
 
   return (
     <TouchableOpacity
@@ -91,9 +63,13 @@ const TripCard = ({
             <View className="bg-orange-500 rounded-full px-3 py-1">
               <Text className="text-white font-bold text-xs">À venir 🛫</Text>
             </View>
-          ) : (
+          ) : isCompleted ? (
             <View className="bg-green-500 rounded-full px-3 py-1">
               <Text className="text-white font-bold text-xs">Terminé ✓</Text>
+            </View>
+          ) : (
+            <View className="bg-red-500 rounded-full px-3 py-1">
+              <Text className="text-white font-bold text-xs">Annulé ✕</Text>
             </View>
           )}
         </View>
@@ -110,7 +86,7 @@ const TripCard = ({
         {/* Duration */}
         <View className="absolute bottom-3 right-3 bg-black/50 rounded-full px-2 py-1 flex-row items-center">
           <Ionicons name="moon" size={11} color="white" />
-          <Text className="text-white font-bold text-xs ml-1">{voyage.duration || 0} jours</Text>
+          <Text className="text-white font-bold text-xs ml-1">{duration} jours</Text>
         </View>
       </View>
 
@@ -122,7 +98,9 @@ const TripCard = ({
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
             <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
-            <Text className="text-gray-400 text-xs font-medium ml-1">{voyage.startDate || 'Date inconnue'}</Text>
+            <Text className="text-gray-400 text-xs font-medium ml-1">
+              {new Date(voyage.startDate).toLocaleDateString()}
+            </Text>
           </View>
 
           {isCompleted && voyage.nps !== null && voyage.nps !== undefined && (
@@ -153,14 +131,46 @@ const TripCard = ({
 export default function HistoriqueScreen() {
   const router = useRouter();
   const [filter, setFilter] = useState<FilterStatus>('all');
+  const [voyages, setVoyages] = useState<Voyage[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = MOCK_HISTORY.filter((v) => {
+  useEffect(() => {
+    loadVoyages();
+  }, []);
+
+  const loadVoyages = async () => {
+    try {
+      const { data, error } = await voyageService.getVoyages();
+      if (error) throw error;
+      setVoyages(data || []);
+    } catch (err) {
+      console.error('[Historique] Erreur chargement:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filtered = voyages.filter((v) => {
     if (filter === 'all') return true;
+    if (filter === 'upcoming') return v.status === 'preparing' || v.status === 'draft';
     return v.status === filter;
   });
 
-  const completedCount = MOCK_HISTORY.filter((v) => v.status === 'completed').length;
-  const totalDays = MOCK_HISTORY.reduce((sum, v) => sum + v.duration, 0);
+  const completedCount = voyages.filter((v) => v.status === 'completed').length;
+  const totalDays = voyages.reduce((sum, v) => {
+    const start = new Date(v.startDate).getTime();
+    const end = new Date(v.endDate).getTime();
+    const days = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24)) || 0;
+    return sum + days;
+  }, 0);
+
+  if (loading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-gray-50">
+        <ActivityIndicator size="large" color="#FF6B35" />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
@@ -179,7 +189,7 @@ export default function HistoriqueScreen() {
         {/* Stats rapides */}
         <View className="flex-row gap-4">
           <View className="flex-1 bg-orange-50 rounded-xl p-3">
-            <Text className="text-primary font-bold text-xl">{MOCK_HISTORY.length}</Text>
+            <Text className="text-primary font-bold text-xl">{voyages.length}</Text>
             <Text className="text-gray-500 text-xs font-medium">Voyages</Text>
           </View>
           <View className="flex-1 bg-purple-50 rounded-xl p-3">

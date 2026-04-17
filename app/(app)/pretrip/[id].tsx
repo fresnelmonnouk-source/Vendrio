@@ -11,69 +11,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PretripMessage, PretripCategory } from '../../../types/notification';
 
-// ─── Mock PreTrip Messages ────────────────────────────────────
+// En V1, les messages PreTrip sont générés par n8n ou vides au démarrage
+const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [];
 
-const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [
-  {
-    id: 'pt-1',
-    voyageId: 'v-1',
-    userId: 'user-test',
-    daysBeforeDeparture: 14,
-    title: '🌸 J-14 · Vos préparatifs commencent !',
-    content:
-      "C'est le bon moment pour vérifier votre passeport et commencer à rassembler vos documents. Le Japon vous attend dans 2 semaines !",
-    category: 'checklist',
-    isRead: true,
-    sentAt: '2026-05-29T08:00:00.000Z',
-  },
-  {
-    id: 'pt-2',
-    voyageId: 'v-1',
-    userId: 'user-test',
-    daysBeforeDeparture: 10,
-    title: '💴 J-10 · Pensez au Yen',
-    content:
-      'Le Japon est encore largement une société cash. Prévoyez 30 000 à 50 000 Yens en espèces (200-330€). Commandez votre change en ligne pour avoir le meilleur taux.',
-    category: 'argent',
-    isRead: true,
-    sentAt: '2026-06-02T08:00:00.000Z',
-  },
-  {
-    id: 'pt-3',
-    voyageId: 'v-1',
-    userId: 'user-test',
-    daysBeforeDeparture: 7,
-    title: '🧳 J-7 · La grande valise',
-    content:
-      "L'heure de sortir la valise ! N'oubliez pas l'adaptateur de prise japonaise (Type A) et de légers vêtements pour la mi-juin. Les supermarchés japonais ont tout ce dont vous aurez besoin.",
-    category: 'packing',
-    isRead: false,
-    sentAt: '2026-06-05T08:00:00.000Z',
-  },
-  {
-    id: 'pt-4',
-    voyageId: 'v-1',
-    userId: 'user-test',
-    daysBeforeDeparture: 3,
-    title: '🚌 J-3 · Votre transfert aéroport',
-    content:
-      "Pensez à confirmer comment vous allez à Charles de Gaulle. Le RER B part toutes les 10-15 min. Prévoyez au moins 3h avant l'embarquement.",
-    category: 'transport',
-    isRead: false,
-    sentAt: '2026-06-09T08:00:00.000Z',
-  },
-  {
-    id: 'pt-5',
-    voyageId: 'v-1',
-    userId: 'user-test',
-    daysBeforeDeparture: 1,
-    title: '✈️ J-1 · Dernière nuit avant le décollage !',
-    content:
-      "Tout est prêt ? Faites les dernières vérifications : documents dans le sac cabine, téléphone chargé, KIKO activé. Demain, l'aventure commence. Bon voyage, Marie ! 🎌",
-    category: 'motivation',
-    isRead: false,
-    sentAt: '2026-06-11T08:00:00.000Z',
-  },
+// Checklist par défaut pour la démo V1 si aucune n'est trouvée
+const DEFAULT_CHECKLIST: ChecklistItem[] = [
+  { id: 'c1', label: 'Passeport dans le sac cabine', isDone: false, category: 'docs' },
+  { id: 'c2', label: "Billet d'avion prêt", isDone: false, category: 'docs' },
+  { id: 'c5', label: 'KIKO activé sur Vendrio', isDone: false, category: 'digital' },
 ];
 
 // ─── Category Config ──────────────────────────────────────────
@@ -168,7 +113,7 @@ export default function PretripScreen() {
   const router = useRouter();
 
   const [messages, setMessages] = useState<PretripMessage[]>(MOCK_PRETRIP_MESSAGES);
-  const [checklist, setChecklist] = useState<ChecklistItem[]>(DEPARTURE_CHECKLIST);
+  const [checklist, setChecklist] = useState<ChecklistItem[]>(DEFAULT_CHECKLIST);
   const [expandedMessage, setExpandedMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'messages' | 'checklist'>('messages');
 
@@ -186,7 +131,7 @@ export default function PretripScreen() {
   };
 
   // Grouped checklist
-  const checklistGroups = DEPARTURE_CHECKLIST.reduce<Record<string, ChecklistItem[]>>(
+  const checklistGroups = DEFAULT_CHECKLIST.reduce<Record<string, ChecklistItem[]>>(
     (acc, item) => {
       const cat = item.category;
       if (!acc[cat]) acc[cat] = [];

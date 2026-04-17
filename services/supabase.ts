@@ -1,22 +1,25 @@
 import 'react-native-get-random-values';
 import 'react-native-url-polyfill/auto';
-import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 
-// Diagnostic au lancement
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('[Supabase] ❌ Erreur : URL ou Clé Anon manquante dans le .env !');
-} else {
-  console.log('[Supabase] 🔄 Client initialisé sur :', supabaseUrl);
+  throw new Error('[Supabase] URL ou Clé Anon manquante dans le .env !');
 }
+
+// Stockage chiffré des tokens de session via expo-secure-store
+const ExpoSecureStoreAdapter = {
+  getItem:    (key: string) => SecureStore.getItemAsync(key),
+  setItem:    (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+};
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage as any,
+    storage: ExpoSecureStoreAdapter,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
