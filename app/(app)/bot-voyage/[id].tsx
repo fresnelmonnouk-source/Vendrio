@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useCopilotStore } from '../../stores/copilotStore';
+import { useCopilotStore } from '../../../stores/copilotStore';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -401,12 +401,11 @@ export default function BotVoyageScreen() {
           </View>
         </View>
 
-          {/* Disclaimer */}
-          <Text className="text-gray-400 text-xs text-center mt-2">
-            IA · Les informations peuvent être imprécises. Vérifiez toujours les sources
-            officielles.
-          </Text>
-        </View>
+        {/* Disclaimer */}
+        <Text className="text-gray-400 text-xs text-center mt-2 px-6 pb-2">
+          IA · Les informations peuvent être imprécises. Vérifiez toujours les sources
+          officielles.
+        </Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

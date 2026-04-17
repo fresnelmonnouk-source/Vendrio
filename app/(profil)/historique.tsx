@@ -3,6 +3,7 @@
 // Historique complet des voyages passés avec avis
 // ─────────────────────────────────────────────────────────────
 
+import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -58,12 +59,14 @@ const TripCard = ({
   onPress,
   onPosttrip,
 }: {
-  voyage: (typeof MOCK_HISTORY)[0];
+  voyage: any;
   onPress: () => void;
   onPosttrip: () => void;
 }) => {
-  const isUpcoming = voyage.status === 'upcoming';
-  const isCompleted = voyage.status === 'completed';
+  const isUpcoming = voyage?.status === 'upcoming';
+  const isCompleted = voyage?.status === 'completed';
+
+  if (!voyage) return null;
 
   return (
     <TouchableOpacity
@@ -73,7 +76,13 @@ const TripCard = ({
     >
       {/* Image */}
       <View className="relative h-36">
-        <Image source={{ uri: voyage.imageUrl }} className="w-full h-full" resizeMode="cover" />
+        {voyage.imageUrl ? (
+          <Image source={{ uri: voyage.imageUrl }} className="w-full h-full" resizeMode="cover" />
+        ) : (
+          <View className="w-full h-full bg-gray-200 items-center justify-center">
+            <Ionicons name="image-outline" size={32} color="#9CA3AF" />
+          </View>
+        )}
         <View className="absolute inset-0 bg-black/20" />
 
         {/* Status badge */}
@@ -91,7 +100,7 @@ const TripCard = ({
 
         {/* Countries flags */}
         <View className="absolute top-3 right-3 flex-row">
-          {voyage.countries.map((flag, i) => (
+          {voyage.countries?.map((flag: string, i: number) => (
             <Text key={i} style={{ fontSize: 20 }} className="ml-1">
               {flag}
             </Text>
@@ -101,29 +110,29 @@ const TripCard = ({
         {/* Duration */}
         <View className="absolute bottom-3 right-3 bg-black/50 rounded-full px-2 py-1 flex-row items-center">
           <Ionicons name="moon" size={11} color="white" />
-          <Text className="text-white font-bold text-xs ml-1">{voyage.duration} jours</Text>
+          <Text className="text-white font-bold text-xs ml-1">{voyage.duration || 0} jours</Text>
         </View>
       </View>
 
       {/* Content */}
       <View className="p-4">
-        <Text className="font-bold text-gray-800 text-base mb-0.5">{voyage.title}</Text>
-        <Text className="text-gray-500 text-sm mb-3">{voyage.destination}</Text>
+        <Text className="font-bold text-gray-800 text-base mb-0.5">{voyage.title || 'Voyage sans titre'}</Text>
+        <Text className="text-gray-500 text-sm mb-3">{voyage.destination || 'Destination inconnue'}</Text>
 
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
             <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
-            <Text className="text-gray-400 text-xs font-medium ml-1">{voyage.startDate}</Text>
+            <Text className="text-gray-400 text-xs font-medium ml-1">{voyage.startDate || 'Date inconnue'}</Text>
           </View>
 
-          {isCompleted && voyage.nps && (
+          {isCompleted && voyage.nps !== null && voyage.nps !== undefined && (
             <View className="flex-row items-center bg-amber-50 border border-amber-100 rounded-full px-3 py-1">
               <Ionicons name="star" size={12} color="#F59E0B" />
               <Text className="text-amber-700 font-bold text-xs ml-1">NPS {voyage.nps}/10</Text>
             </View>
           )}
 
-          {isCompleted && !voyage.nps && (
+          {isCompleted && (voyage.nps === null || voyage.nps === undefined) && (
             <TouchableOpacity
               onPress={onPosttrip}
               className="bg-primary rounded-full px-3 py-1 flex-row items-center"

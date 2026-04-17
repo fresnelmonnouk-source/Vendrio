@@ -20,8 +20,18 @@ export const authService = {
     return { success: true };
   },
 
-  async resetPassword(email: string) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+  async resetPassword(email: string, redirectTo?: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: redirectTo,
+    });
+    if (error) {
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  },
+
+  async updatePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       return { success: false, error: error.message };
     }
@@ -55,11 +65,11 @@ export const authService = {
     return { success: true, user: data.user };
   },
 
-  async verifyOtp(email: string, token: string) {
+  async verifyOtp(email: string, token: string, type: 'signup' | 'recovery' = 'signup') {
     const { data, error } = await supabase.auth.verifyOtp({
       email,
       token,
-      type: 'signup',
+      type,
     });
 
     if (error) {
@@ -71,5 +81,30 @@ export const authService = {
     }
     
     return { success: true, data };
+  },
+
+  async updateProfile(updates: { firstName?: string; lastName?: string; avatarUrl?: string }) {
+    const { data, error } = await supabase.auth.updateUser({
+      data: updates,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    if (data.user) {
+      // Mettre à jour le store local
+      const currentProfile = useAuthStore.getState().profile;
+      if (currentProfile) {
+        useAuthStore.getState().setProfile({
+          ...currentProfile,
+          firstName: updates.firstName ?? currentProfile.firstName,
+          lastName: updates.lastName ?? currentProfile.lastName,
+          avatarUrl: updates.avatarUrl ?? currentProfile.avatarUrl,
+        });
+      }
+    }
+
+    return { success: true, user: data.user };
   },
 };

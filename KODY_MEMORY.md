@@ -10,8 +10,8 @@ markdown# KODY_MEMORY.md
 # Date de création : 2026-04-04
 
 # Dernière mise à jour : 2026-04-17
-# Session numéro : 21
-# Version : 2.1 (Stability Patch)
+# Session numéro : 25
+# Version : 2.2 (Profile & Auth Stability)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -54,14 +54,14 @@ PROTOCOLE DE MODIFICATION :
 
 PHASE EN COURS    : [4] — Qualité et Lancement
 SEMAINE EN COURS  : [13 / 13]
-TÂCHE EN COURS    : Validation Finale & Redesign Premium Assistant Voyage
-PROGRESSION       : 100%
+TÂCHE EN COURS    : Soumission Stores & Maintenance Corrective
+PROGRESSION       : 99%
 PROCHAINE TÂCHE   : Soumission Stores (S13)
 STATUT GLOBAL     : [🟢 Dans les temps]
 
-CHECKPOINT PROCHAIN : Checkpoint 1 — Fin Phase 1
-DATE EST. CP1 : [à définir après S1]
-DATE LANCEMENT EST. : [13 semaines après S1]
+CHECKPOINT PROCHAIN : Test Final
+DATE EST. CP1 : [accompli]
+DATE LANCEMENT EST. : [S13]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -139,6 +139,9 @@ Toute régression = bug bloquant priorité absolue.
   ✅ Explorer Recherche & Filtres — S14
   ✅ Inscription : Flux Auth complet (Sign Up & OTP) — S16
   ✅ Gestion erreurs réseau explicites — S16
+  ✅ Auth : Récupération de mot de passe par code OTP à 6 chiffres — S24
+  ✅ Profil & Paramètres : Restauration et Modals Cross-platform (Android/iOS) — S25
+  ✅ CoPilot : Persistance du nom personnalisé partout dans l'app — S25
   ⚠️ UI Onboarding & Layout (Archivés suite rollback) — S18
   ✅ Restauration État Stable V15 — S18
 
@@ -317,6 +320,36 @@ Fichier : app/(app)/voyage/[id].tsx
 Description : Crash lors du clic sur le bouton Sauvegarder.
 Cause : Import useState manquant dans l'écran cible (voyage/[id].tsx).
 Solution : Ajout de l'import React { useState } et correction de la route vers programme/[id] pour le flux IA.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-025] [Redirection localhost:8000 password reset]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : services/authService.ts, app/(auth)/forgot-password.tsx
+Description : Le lien de réinitialisation Supabase redirigeait vers localhost:8000.
+Cause : Comportement par défaut des liens d'authentification e-mail sur mobile sans configuration de deep link.
+Solution : Migration vers un flux OTP (One-Time Password) à 6 chiffres via `verifyOtp` avec type `recovery`.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-026] [Editions Profil inactives sur Android]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(profil)/profil.tsx, app/(profil)/parametres.tsx
+Description : Les boutons de modification de nom ne faisaient rien sur Android.
+Cause : Utilisation de Alert.prompt qui est exclusive à iOS dans React Native.
+Solution : Implémentation de composants Modal personnalisés state-controlled pour la saisie de texte.
+Résolu le : 2026-04-17
+Débugué avec : KODY seul
+
+[BUG-027] [Crash Historique - useState missing]
+Détecté le : 2026-04-17
+Phase : 4 · Semaine : 13
+Fichier : app/(profil)/historique.tsx
+Description : Erreur "useState doesn't exist" à l'ouverture de l'historique.
+Cause : Importation manquante du hook useState depuis React.
+Solution : Ajout de l'import React, { useState }.
 Résolu le : 2026-04-17
 Débugué avec : KODY seul
 
@@ -645,8 +678,8 @@ app/(app)/bot-voyage/[id].tsx → ✅ Complet (Redesign S21)
 
 ### Écrans Profil
 
-app/(profil)/profil.tsx → ✅ Complet
-app/(profil)/parametres.tsx → ✅ Complet
+app/(profil)/profil.tsx → ✅ Complet (Restauré & Modals)
+app/(profil)/parametres.tsx → ✅ Complet (Modals)
 app/(profil)/historique.tsx → ✅ Complet
 app/(profil)/favoris.tsx → ✅ Complet
 app/(profil)/\_layout.tsx → ✅ Complet
@@ -1421,21 +1454,26 @@ Valides-tu ce contenu, Fresnel ?"
   Prochaine  : S13 — Soumission stores (après remplacement des assets PNG).
   Validé par : Fresnel [oui]
 
-### Session 21 — 2026-04-17
-  Tâche      : Correction Crash Génération, Rendu Text & Refonte Assistant Voyage
-  Progression: 100% (Phase 4 complétée)
+### Session 24 — 2026-04-17
+  Tâche      : Migration Password Recovery vers OTP 6 chiffres
+  Progression: 98%
   Livré      :
-    — app/(app)/creer.tsx (Layout stable loaders, logs navigation)
-    — app/(app)/programme/[id].tsx (Nettoyage JSX comments, fix text string nodes, stable icons)
-    — app/(app)/modifier-programme/[id].tsx (Fix imports ActivityIndicator/Switch, implémentation `handleAddDay`, fix navigation Sauvegarder)
-    — app/(app)/voyage/[id].tsx (Fix Crash `useState` manquant, nettoyage props `Ionicons`)
-    — app/(app)/bot-voyage/[id].tsx (Redesign Premium immersif, animations, botName integration)
-    — services/claude.ts (Amélioration logs et type safety)
-  Décisions  :
-    — Enveloppement systématique des loaders/icônes mobiles dans des Views (Pattern de stabilité Android).
-    — Suppression des commentaires JSX inline en fin de ligne (Prévention d'espaces "nus").
-    — Redirection du bouton Sauvegarder vers `programme/[id]` pour fluidité du flux IA.
-    — Utilisation du thème CoPilot (Violet #7C3AED) pour l'identité visuelle de l'assistant voyage.
+    — services/authService.ts (Update verifyOtp pour type recovery)
+    — app/(auth)/forgot-password.tsx (Redirection vers verify-recovery)
+    — app/(auth)/verify-recovery.tsx (Interface de saisie code OTP)
+    — app/(auth)/reset-password.tsx (Écran final de changement de mot de passe)
+  Décisions  : Abandon des liens de réinitialisation e-mail (localhost:8000 issue) au profit des codes OTP.
+  Bloquants  : Nécessite mise à jour template e-mail Supabase (variable {{ .Token }}).
+  Valide par : Fresnel [oui]
+
+### Session 25 — 2026-04-17
+  Tâche      : Restauration Profil & Modals Cross-platform
+  Progression: 99%
+  Livré      :
+    — app/(profil)/profil.tsx (Restauration menus Historique/Settings/Favoris, nouveaux Modals d'édition)
+    — app/(profil)/parametres.tsx (Fix triggers CoPilot name avec Modals)
+    — app/(profil)/historique.tsx (Fix Crash useState missing)
+  Décisions  : Remplacement définitif de Alert.prompt par des Modals React Native pour stabilité Android.
   Bloquants  : Aucun.
-  Prochaine  : Phase 4 — Soumission stores et tests finaux.
+  Prochaine  : Soumission stores (S13).
   Validé par : Fresnel [oui]

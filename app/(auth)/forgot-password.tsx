@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { authService } from '../../services/authService';
 
 export default function ForgotPasswordScreen() {
@@ -28,8 +29,10 @@ export default function ForgotPasswordScreen() {
     const { success, error } = await authService.resetPassword(email);
 
     if (success) {
-      setStatus('success');
-      setMessage('Un lien de réinitialisation a été envoyé si ce compte existe.');
+      router.push({
+        pathname: '/verify-recovery',
+        params: { email },
+      });
     } else {
       setStatus('error');
       // Amélioration du message d'erreur pour le debug réseau
