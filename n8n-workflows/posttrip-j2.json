@@ -1,0 +1,39 @@
+{
+  "name": "PostTrip J+2 Review Trigger",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [ { "field": "cronExpression", "expression": "0 10 * * *" } ]
+        }
+      },
+      "id": "4e78b1cf-7123-45c1-90a1-432faed73b18",
+      "name": "Schedule Trigger (10:00 AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://[YOUR-SUPABASE-URL]/functions/v1/posttrip-trigger",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer [SUPABASE_KEY]" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "abc1c01-f173-42e7-aab6-4c4ce42d997d",
+      "name": "Call PostTrip Trigger",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [ 460, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (10:00 AM)": {
+      "main": [ [ { "node": "Call PostTrip Trigger", "type": "main", "index": 0 } ] ]
+    }
+  },
+  "active": true
+}

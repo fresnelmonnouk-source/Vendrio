@@ -1,0 +1,58 @@
+{
+  "name": "Pretrip Scheduler J-14 à J-1",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "e2f1e6b3-1941-482d-8bde-65ca9ab083d0",
+      "name": "Schedule Trigger (08:00 AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://[YOUR-SUPABASE-URL]/functions/v1/pretrip-scheduler",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer [YOUR_SUPABASE_ANON_KEY_OR_SECRET]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "184b2c01-f173-42e7-aab6-4c4ce42d997d",
+      "name": "Call Supabase Edge Function",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [ 460, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (08:00 AM)": {
+      "main": [
+        [
+          {
+            "node": "Call Supabase Edge Function",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
