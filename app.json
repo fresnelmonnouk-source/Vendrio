@@ -2,7 +2,7 @@
   "expo": {
     "name": "Vendrio",
     "slug": "vendrio",
-    "version": "1.0.0-rc1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -15,6 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.vendrio.app",
+      "buildNumber": "1",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Vendrio utilise le microphone pour permettre la traduction vocale en temps réel via KIKO.",
         "NSCameraUsageDescription": "Vendrio utilise la caméra pour traduire instantanément les panneaux, menus et documents via Lens.",
@@ -22,6 +23,7 @@
       }
     },
     "android": {
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FF6B35"
