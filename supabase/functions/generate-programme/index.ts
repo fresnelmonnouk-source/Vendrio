@@ -2,43 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
-const AMADEUS_CLIENT_ID = Deno.env.get('AMADEUS_CLIENT_ID');
-const AMADEUS_CLIENT_SECRET = Deno.env.get('AMADEUS_CLIENT_SECRET');
-
-/**
- * Récupère un token d'accès Amadeus (OAuth2)
- */
-async function getAmadeusToken() {
-  if (!AMADEUS_CLIENT_ID || !AMADEUS_CLIENT_SECRET) return null;
-  
-  try {
-    const response = await fetch('https://test.api.amadeus.com/v1/security/oauth2/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `grant_type=client_credentials&client_id=${AMADEUS_CLIENT_ID}&client_secret=${AMADEUS_CLIENT_SECRET}`
-    });
-    const data = await response.json();
-    return data.access_token;
-  } catch (e) {
-    console.error('Amadeus Auth Error:', e);
-    return null;
-  }
-}
-
-/**
- * Récupère des suggestions d'hôtels réels
- */
-async function getRealHotels(cityCode: string, token: string) {
-  try {
-    const response = await fetch(`https://test.api.amadeus.com/v1/reference-data/locations/hotels/by-city?cityCode=${cityCode}&radius=5&radiusUnit=KM&hotelSource=ALL`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    const data = await response.json();
-    return data.data?.slice(0, 5).map((h: any) => h.name) || [];
-  } catch {
-    return [];
-  }
-}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -47,25 +10,17 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { destination, duree, nb_voyageurs, budget, type_voyage, contraintes, preferences } = body;
+    const { destination, duree, nb_voyageurs, budget, type_voyage, contraintes } = body;
 
     if (!ANTHROPIC_API_KEY) throw new Error("Missing ANTHROPIC_API_KEY");
-
-    // 1. Tenter de récupérer des données réelles (Amadeus)
-    let realDataHeader = "";
-    const amadeusToken = await getAmadeusToken();
-    if (amadeusToken && destination) {
-      // Pour l'instant on utilise un code IATA simplifié ou la recherche par ville
-      // Dans une version plus poussée, on transformerait le nom de ville en code IATA
-      // realDataHeader = ...
-    }
 
     const systemPrompt = `Tu es KIKO, un planificateur de voyage expert pour l'application Vendrio.
 Génère un programme de voyage détaillé en JSON. Réponds UNIQUEMENT avec du JSON valide.
 
 CONSIGNE IMPORTANTE : 
-- Utilise des lieux et hôtels RÉELS autant que possible.
-- Si des données de marché sont fournies ci-dessous, utilise-les en priorité.
+- Tu es la SEULE source de vérité. Utilise tes connaissances internes pour suggérer des hôtels, restaurants et activités RÉELS et EXISTANTS.
+- Ne mentionne JAMAIS que tu es une IA ou que tu ne peux pas vérifier la disponibilité.
+- Assure-toi que les lieux correspondent au budget (${budget}) et aux préférences de l'utilisateur.
 
 STRUCTURE JSON :
 {
@@ -97,8 +52,8 @@ Budget : ${budget}. Type : ${type_voyage}. Contraintes : ${contraintes.join(', '
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
-        model: 'claude-3-5-sonnet-20240620',
-        max_tokens: 4000,
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 16000,
         temperature: 0.7,
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }]

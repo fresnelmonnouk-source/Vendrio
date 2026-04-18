@@ -1,11 +1,42 @@
 import { supabase } from './supabase';
 import { useAuthStore } from '../stores/authStore';
 
+const translateError = (message: string): string => {
+  const msg = message.toLowerCase();
+  
+  if (msg.includes('invalid login credentials')) {
+    return "Email ou mot de passe incorrect. Veuillez vérifier vos identifiants.";
+  }
+  if (msg.includes('email not confirmed')) {
+    return "Votre adresse email n'est pas encore confirmée. Vérifiez vos messages.";
+  }
+  if (msg.includes('user already registered')) {
+    return "Cette adresse email est déjà associée à un compte.";
+  }
+  if (msg.includes('token has expired')) {
+    return "Le code de vérification a expiré. Veuillez demander un nouveau code.";
+  }
+  if (msg.includes('invalid token') || msg.includes('otp incorrect')) {
+    return "Le code saisi est incorrect. Veuillez réessayer.";
+  }
+  if (msg.includes('network request failed') || msg.includes('fetch')) {
+    return "Problème de connexion réseau. Vérifiez votre accès internet.";
+  }
+  if (msg.includes('password should be')) {
+    return "Le mot de passe doit contenir au moins 6 caractères.";
+  }
+  if (msg.includes('rate limit')) {
+    return "Trop de tentatives. Veuillez patienter quelques minutes.";
+  }
+
+  return message; // Retourne le message original si aucune correspondance n'est trouvée
+};
+
 export const authService = {
   async signInWithEmail(email: string, password: string) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: translateError(error.message) };
     }
     useAuthStore.getState().setSession(data.session);
     return { success: true, data };
@@ -25,7 +56,7 @@ export const authService = {
       redirectTo: redirectTo,
     });
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: translateError(error.message) };
     }
     return { success: true };
   },
@@ -33,7 +64,7 @@ export const authService = {
   async updatePassword(password: string) {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: translateError(error.message) };
     }
     return { success: true };
   },
@@ -52,14 +83,7 @@ export const authService = {
     });
 
     if (error) {
-      // Détecter les erreurs de connexion pour aider au debug
-      if (error.message.includes('fetch') || error.message.includes('Network request failed')) {
-        return { 
-          success: false, 
-          error: "Erreur réseau. Vérifiez votre connexion internet et que Supabase n'est pas bloqué." 
-        };
-      }
-      return { success: false, error: error.message };
+      return { success: false, error: translateError(error.message) };
     }
 
     return { success: true, user: data.user };
@@ -73,7 +97,7 @@ export const authService = {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: translateError(error.message) };
     }
 
     if (data.session) {
@@ -89,7 +113,7 @@ export const authService = {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: translateError(error.message) };
     }
 
     if (data.user) {

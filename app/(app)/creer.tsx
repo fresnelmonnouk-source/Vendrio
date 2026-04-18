@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { claudeService } from '../../services/claude';
 import { googlePlacesService, PlaceSuggestion } from '../../services/googlePlacesService';
 
@@ -91,6 +91,7 @@ interface ChatMessage {
 
 export default function CreerScreen() {
   const router = useRouter();
+  const { prefilledDestination } = useLocalSearchParams<{ prefilledDestination: string }>();
   const scrollViewRef = useRef<ScrollView>(null);
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -105,6 +106,16 @@ export default function CreerScreen() {
   // États pour Google Places
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
+
+  // Gérer la destination pré-remplie
+  useEffect(() => {
+    if (prefilledDestination && currentStep === 3) {
+      // Simuler une réponse automatique pour la destination
+      setTimeout(() => {
+        handleAnswer(prefilledDestination);
+      }, 1000);
+    }
+  }, [currentStep, prefilledDestination]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -187,15 +198,23 @@ export default function CreerScreen() {
         router.replace(`/programme/${programmeId}` as any);
       } else {
         setIsGenerating(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: 'error-serv',
+            isBot: true,
+            text: `Désolé, je rencontre une erreur technique (${result.error || 'Serveur indisponible'}). Vérifiez que la fonction 'generate-programme' est bien déployée.`,
+          },
+        ]);
       }
-    } catch (error) {
+    } catch (error: any) {
       setIsGenerating(false);
       setMessages((prev) => [
         ...prev,
         {
           id: 'error',
           isBot: true,
-          text: "Une erreur s'est produite lors de la génération. Veuillez réessayer.",
+          text: "Une erreur critique s'est produite. Veuillez vérifier votre connexion.",
         },
       ]);
     }

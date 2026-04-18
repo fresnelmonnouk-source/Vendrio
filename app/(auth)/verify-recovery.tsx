@@ -16,7 +16,7 @@ import { authService } from '../../services/authService';
 export default function VerifyRecoveryScreen() {
   const router = useRouter();
   const { email } = useLocalSearchParams<{ email: string }>();
-  const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [code, setCode] = useState(['', '', '', '', '', '', '', '']);
   const inputs = useRef<Array<TextInput | null>>([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [loading, setLoading] = useState(false);
@@ -37,14 +37,14 @@ export default function VerifyRecoveryScreen() {
 
   const handleChange = (text: string, index: number) => {
     if (text.length > 1) {
-      const pastedCode = text.replace(/[^0-9]/g, '').slice(0, 6).split('');
+      const pastedCode = text.replace(/[^0-9]/g, '').slice(0, 8).split('');
       const newCode = [...code];
       pastedCode.forEach((char, i) => {
-        if (i < 6) newCode[i] = char;
+        if (i < 8) newCode[i] = char;
       });
       setCode(newCode);
-      if (pastedCode.length === 6) {
-        inputs.current[5]?.focus();
+      if (pastedCode.length === 8) {
+        inputs.current[7]?.focus();
       }
       return;
     }
@@ -53,14 +53,14 @@ export default function VerifyRecoveryScreen() {
     newCode[index] = text;
     setCode(newCode);
 
-    if (text !== '' && index < 5) {
+    if (text !== '' && index < 7) {
       inputs.current[index + 1]?.focus();
     }
   };
 
   const handleVerify = async () => {
     const fullCode = code.join('');
-    if (fullCode.length < 6) return;
+    if (fullCode.length < 8) return;
 
     if (!email) {
       setErrorMsg('Email manquant. Veuillez recommencer.');
@@ -96,7 +96,7 @@ export default function VerifyRecoveryScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 px-8 pt-10"
+        className="flex-1 px-5 pt-10"
       >
         <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color="#FF6B35" />
@@ -107,7 +107,7 @@ export default function VerifyRecoveryScreen() {
             Vérification
           </Text>
           <Text className="font-body text-gray-600 text-lg leading-relaxed">
-            Saisissez le code à 6 chiffres envoyé par e-mail à :
+            Saisissez le code à 8 chiffres envoyé par e-mail à :
             <Text className="font-bold text-gray-800"> {email}</Text>
           </Text>
         </View>
@@ -124,9 +124,9 @@ export default function VerifyRecoveryScreen() {
             <TextInput
               key={index}
               ref={(ref) => (inputs.current[index] = ref)}
-              className={`w-[48px] h-[64px] bg-white border-2 ${digit ? 'border-primary' : 'border-gray-200'} rounded-2xl text-center text-2xl font-bold text-gray-900 shadow-sm`}
+              className={`w-[36px] h-[58px] bg-white border-2 ${digit ? 'border-primary' : 'border-gray-200'} rounded-xl text-center text-xl font-bold text-gray-900 shadow-sm`}
               keyboardType="number-pad"
-              maxLength={6}
+              maxLength={8}
               value={digit}
               onChangeText={(text) => handleChange(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}

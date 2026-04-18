@@ -68,6 +68,8 @@ export default function CopilotScreen() {
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
+  const recordingStartTime = React.useRef<number>(0);
+  const isStopping = React.useRef<boolean>(false);
 
   // Animation values
   const pulseAnim = useSharedValue(1);
@@ -88,7 +90,12 @@ export default function CopilotScreen() {
   useEffect(() => {
     return () => {
       if (recording) {
-        recording.stopAndUnloadAsync().catch((err) => console.log('Cleanup recording error:', err));
+        recording.stopAndUnloadAsync().catch((err) => {
+          // On ignore l'erreur "already unloaded" car elle est normale après un arrêt manuel réussi
+          if (!err.message?.includes('already been unloaded')) {
+            console.log('Cleanup recording error:', err);
+          }
+        });
       }
     };
   }, [recording]);
@@ -98,6 +105,7 @@ export default function CopilotScreen() {
   }));
 
   async function handleStartRecording() {
+    isStopping.current = false;
     if (recording) {
       try {
         await recording.stopAndUnloadAsync();
@@ -113,9 +121,29 @@ export default function CopilotScreen() {
           playsInSilentModeIOS: true,
         });
 
-        const { recording } = await Audio.Recording.createAsync(
-          Audio.RecordingOptionsPresets.HIGH_QUALITY,
-        );
+        const { recording } = await Audio.Recording.createAsync({
+          android: {
+            extension: '.wav',
+            outputFormat: Audio.AndroidOutputFormat.DEFAULT,
+            audioEncoder: Audio.AndroidAudioEncoder.DEFAULT,
+            sampleRate: 16000,
+            numberOfChannels: 1,
+            bitRate: 256000,
+          },
+          ios: {
+            extension: '.wav',
+            outputFormat: Audio.IOSOutputFormat.LINEARPCM,
+            audioQuality: Audio.IOSAudioQuality.HIGH,
+            sampleRate: 16000,
+            numberOfChannels: 1,
+            bitRate: 256000,
+            linearPCMBitDepth: 16,
+            linearPCMIsBigEndian: false,
+            linearPCMIsFloat: false,
+          },
+          web: { mimeType: 'audio/webm', bitsPerSecond: 128000 },
+        });
+        recordingStartTime.current = Date.now();
         setRecording(recording);
         startListening();
       } else {
@@ -127,10 +155,16 @@ export default function CopilotScreen() {
   }
 
   async function handleStopRecording() {
-    if (!recording) return;
+    if (!recording || isStopping.current) return;
+    isStopping.current = true;
 
     stopListening();
-    setProcessing(true);
+    // Protection contre les clics trop rapides (< 500ms)
+    const duration = Date.now() - recordingStartTime.current;
+    if (duration < 500) {
+      // On attend un petit peu pour laisser le buffer se remplir avant de stopper
+      await new Promise(resolve => setTimeout(resolve, 500 - duration));
+    }
 
     try {
       await recording.stopAndUnloadAsync();
@@ -152,9 +186,22 @@ export default function CopilotScreen() {
           type: 'voice',
         });
       }
-    } catch (err) {
-      console.error('Failed to stop recording', err);
+    } catch (err: any) {
+      const errMsg = err.message || String(err);
+      // Gestion gracieuse des erreurs de buffer ou d'état (insensible à la casse)
+      if (
+        errMsg.toLowerCase().includes('no valid audio data') || 
+        errMsg.toLowerCase().includes('recorder does not exist') ||
+        errMsg.toLowerCase().includes('already been unloaded')
+      ) {
+        console.log('[Copilot] Enregistrement ignoré (muet ou déjà stoppé).');
+      } else {
+        console.error('Failed to stop recording:', errMsg);
+      }
+      setRecording(null);
       setProcessing(false);
+      stopListening();
+      isStopping.current = false;
     }
   }
 

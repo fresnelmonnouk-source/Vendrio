@@ -51,6 +51,48 @@ export const googlePlacesService = {
   },
 
   /**
+   * Recherche des destinations avec photo pour l'écran Explorer
+   */
+  searchDestinations: async (query: string): Promise<{ id: string; name: string; photoUrl: string }[]> => {
+    if (!query || !GOOGLE_PLACES_API_KEY) return [];
+
+    try {
+      const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': GOOGLE_PLACES_API_KEY,
+          'X-Goog-FieldMask': 'places.id,places.displayName,places.photos',
+        },
+        body: JSON.stringify({
+          textQuery: query,
+          languageCode: 'fr',
+          maxResultCount: 10,
+        }),
+      });
+
+      if (!response.ok) throw new Error(`Places Text Search Error: ${response.status}`);
+
+      const data = await response.json();
+      return (data.places || [])
+        .map((p: any) => {
+          const photo = p.photos?.[0];
+          return {
+            id: p.id,
+            name: p.displayName?.text || query,
+            photoUrl: photo
+              ? `https://places.googleapis.com/v1/${photo.name}/media?maxWidthPx=800&key=${GOOGLE_PLACES_API_KEY}`
+              : '',
+          };
+        })
+        .filter((p: any) => p.photoUrl);
+    } catch (error) {
+      console.warn('[Google Places] Erreur recherche destinations :', error);
+      return [];
+    }
+  },
+
+  /**
    * Récupère les détails d'un lieu (Places API NEW v1)
    * Utilise FieldMask pour ne payer que ce qu'on consomme
    */

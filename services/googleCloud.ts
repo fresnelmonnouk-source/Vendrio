@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import * as FileSystem from 'expo-file-system';
 import { supabase } from './supabase';
 
 
@@ -12,24 +12,46 @@ export const translateText = async (text: string, targetLanguage: string): Promi
       },
     });
 
-    if (error) throw error;
+    if (error) {
+      const status = (error as any).status || 'Unknown Status';
+      const context = (error as any).context;
+      let detail = '';
+      if (context && typeof context.json === 'function') {
+        try { detail = JSON.stringify(await context.json()); } catch (_) {}
+      }
+      console.error(`[GoogleCloudService] Function Error Status: ${status}${detail ? ' | Detail: ' + detail : ''}`, error);
+      throw error;
+    }
     return data.translatedText || text;
   } catch (error: any) {
-    console.error('[GoogleCloudService] Erreur translation:', error.message);
+    const msg = error.message || String(error);
+    console.error('[GoogleCloudService] Erreur translation final:', msg);
     return `[${targetLanguage.toUpperCase()}] ${text}`;
   }
 };
 
-export const transcribeAudio = async (audioBase64: string): Promise<string> => {
+export const transcribeAudio = async (audioUri: string): Promise<string> => {
   try {
+    const audio_base64 = await FileSystem.readAsStringAsync(audioUri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+
     const { data, error } = await supabase.functions.invoke('kiko-processor', {
-      body: { 
+      body: {
         action: 'transcribe',
-        audio_base64: audioBase64
+        audio_base64,
       },
     });
 
-    if (error) throw error;
+    if (error) {
+      const context = (error as any).context;
+      let detail = '';
+      if (context && typeof context.json === 'function') {
+        try { detail = JSON.stringify(await context.json()); } catch (_) {}
+      }
+      console.error(`[GoogleCloudService] Erreur transcription detail: ${detail || error.message}`);
+      throw error;
+    }
     return data.transcription || "";
   } catch (error: any) {
     console.error('[GoogleCloudService] Erreur transcription:', error.message);

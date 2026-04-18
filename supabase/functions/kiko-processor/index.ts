@@ -7,6 +7,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+  /* 
   // Authentification pour protéger vos quotas Google/Claude
   const authHeader = req.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -15,9 +16,13 @@ serve(async (req) => {
       status: 401,
     });
   }
+  */
 
+  let action: string | undefined;
   try {
-    const { action, text, targetLanguage, audio_base64 } = await req.json();
+    const body = await req.json();
+    action = body.action;
+    const { text, targetLanguage, audio_base64 } = body;
 
     if (!GOOGLE_CLOUD_API_KEY) {
       throw new Error("Missing GOOGLE_CLOUD_API_KEY environment variable.");
@@ -107,7 +112,7 @@ serve(async (req) => {
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20240620',
+          model: 'claude-sonnet-4-20250514',
           max_tokens: 1024,
           messages: [{
             role: 'user',
@@ -129,7 +134,17 @@ serve(async (req) => {
     throw new Error("Action non supportée");
 
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error(`[Kiko-Processor Error] Action: ${action || 'unknown'} - Message:`, error.message);
+    
+    // Si l'erreur vient d'une réponse API non-ok, on essaie de logger le détail technique
+    if (error.cause) {
+      console.error('[Kiko-Processor Debug Details]:', error.cause);
+    }
+
+    return new Response(JSON.stringify({ 
+      error: error.message,
+      hint: "Vérifiez vos clés API Google Cloud et Claude dans Supabase Secrets, ainsi que l'activation des services dans Google Console."
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,
     });

@@ -266,9 +266,12 @@ export default function ProfilScreen() {
 
         {/* Déconnexion */}
         <View className="px-4 mb-12">
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-red-50 border border-red-200 rounded-2xl py-4 items-center flex-row justify-center active:opacity-80"
-            onPress={() => authService.signOut()}
+            onPress={async () => {
+              await authService.signOut();
+              router.replace('/login');
+            }}
           >
             <Ionicons name="log-out-outline" size={20} color="#EF4444" />
             <Text className="text-red-500 font-bold text-base ml-2">Se déconnecter</Text>
