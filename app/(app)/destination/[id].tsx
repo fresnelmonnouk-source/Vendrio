@@ -8,14 +8,17 @@ import {
   ActivityIndicator,
   Dimensions,
   StatusBar,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import { explorerService, ExplorerDestination } from '../../../services/explorerService';
 
-const { width, height } = Dimensions.get('window');
+import { explorerService, ExplorerDestination } from '../../../services/explorerService';
+import { unsplashService, UnsplashPhoto } from '../../../services/unsplashService';
+
+const { height } = Dimensions.get('window');
 
 export default function DestinationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,6 +26,15 @@ export default function DestinationDetailScreen() {
   const [dest, setDest] = useState<ExplorerDestination | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [expModal, setExpModal] = useState<{ visible: boolean; title: string; photos: UnsplashPhoto[]; loading: boolean }>({
+    visible: false, title: '', photos: [], loading: false,
+  });
+
+  const handleExpPress = async (exp: string) => {
+    setExpModal({ visible: true, title: exp, photos: [], loading: true });
+    const photos = await unsplashService.searchDestinationPhotos(`${dest?.name || ''} ${exp}`);
+    setExpModal(prev => ({ ...prev, photos, loading: false }));
+  };
 
   useEffect(() => {
     loadData();
@@ -31,7 +43,7 @@ export default function DestinationDetailScreen() {
   const loadData = async () => {
     if (!id) return;
     setLoading(true);
-    const { data, error } = await explorerService.getDestinationById(id);
+    const { data } = await explorerService.getDestinationById(id);
     if (data) {
       setDest(data);
       setIsFavorite(data.isFavorite || false);
@@ -121,6 +133,14 @@ export default function DestinationDetailScreen() {
               <Text className="text-[32px] font-bold text-gray-900 leading-tight" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
                 {dest.name}
               </Text>
+              {(dest.country || dest.continent) ? (
+                <View className="flex-row items-center mt-1.5">
+                  <Ionicons name="location-outline" size={13} color="#9CA3AF" />
+                  <Text className="text-gray-400 text-xs ml-1">
+                    {[dest.country, dest.continent].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <View className="bg-orange-50 px-3 py-1 rounded-full border border-orange-100">
               <Text className="text-primary font-bold">{dest.budgetLevel}</Text>
@@ -153,24 +173,90 @@ export default function DestinationDetailScreen() {
 
           {/* Top Experiences */}
           <View className="mb-8">
-            <Text className="text-xl font-bold text-gray-900 mb-6">Top Expériences</Text>
+            <View className="flex-row justify-between items-center mb-6">
+              <Text className="text-xl font-bold text-gray-900">Top Expériences</Text>
+              <View className="flex-row items-center bg-orange-50 px-3 py-1.5 rounded-full border border-orange-100">
+                <Ionicons name="camera-outline" size={14} color="#FF6B35" />
+                <Text className="text-primary text-xs font-bold ml-1">Appuyez pour les photos</Text>
+              </View>
+            </View>
             {dest.experiences.map((exp, index) => (
-              <View key={index} className="flex-row items-center mb-5 bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm shadow-gray-100">
+              <TouchableOpacity
+                key={index}
+                onPress={() => handleExpPress(exp)}
+                activeOpacity={0.75}
+                className="flex-row items-center mb-4 bg-gray-50 p-4 rounded-2xl border border-gray-100"
+              >
                 <View className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mr-4">
                   <Text className="text-primary font-bold text-lg">{index + 1}</Text>
                 </View>
                 <Text className="flex-1 text-gray-700 font-medium text-base">{exp}</Text>
-              </View>
+                <Ionicons name="images-outline" size={20} color="#FF6B35" />
+              </TouchableOpacity>
             ))}
           </View>
         </View>
       </ScrollView>
 
+      {/* Modal photos expérience */}
+      <Modal
+        visible={expModal.visible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setExpModal(prev => ({ ...prev, visible: false }))}
+      >
+        <View className="flex-1 bg-white">
+          {/* Header modal */}
+          <View className="flex-row items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100">
+            <Text className="text-lg font-bold text-gray-900 flex-1 mr-4" numberOfLines={2}>
+              {expModal.title}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setExpModal(prev => ({ ...prev, visible: false }))}
+              className="w-9 h-9 rounded-full bg-gray-100 items-center justify-center"
+            >
+              <Ionicons name="close" size={20} color="#374151" />
+            </TouchableOpacity>
+          </View>
+
+          {expModal.loading ? (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator size="large" color="#FF6B35" />
+              <Text className="text-gray-400 mt-3">Chargement des photos…</Text>
+            </View>
+          ) : expModal.photos.length === 0 ? (
+            <View className="flex-1 items-center justify-center px-10">
+              <Ionicons name="images-outline" size={56} color="#D1D5DB" />
+              <Text className="text-gray-400 mt-4 text-center">Aucune photo disponible pour cette expérience</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={expModal.photos}
+              keyExtractor={item => item.id}
+              numColumns={2}
+              contentContainerStyle={{ padding: 12 }}
+              columnWrapperStyle={{ gap: 8, marginBottom: 8 }}
+              renderItem={({ item }) => (
+                <View className="flex-1">
+                  <Image
+                    source={{ uri: item.urls.regular }}
+                    style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }}
+                    className="bg-gray-200"
+                  />
+                  <Text className="text-gray-400 text-[10px] mt-1 ml-1" numberOfLines={1}>
+                    © {item.user.name}
+                  </Text>
+                </View>
+              )}
+            />
+          )}
+        </View>
+      </Modal>
+
       {/* Footer CTA */}
-      <BlurView 
-        intensity={80} 
-        tint="light" 
+      <View
         className="absolute bottom-0 w-full px-8 pb-10 pt-5 border-t border-gray-100"
+        style={{ backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
       >
         <TouchableOpacity 
           className="bg-primary h-16 rounded-full flex-row items-center justify-center shadow-lg shadow-primary/30"
@@ -179,7 +265,7 @@ export default function DestinationDetailScreen() {
           <Text className="text-white font-bold text-lg mr-2">Planifier ce voyage avec KIKO</Text>
           <Ionicons name="arrow-forward" size={20} color="white" />
         </TouchableOpacity>
-      </BlurView>
+      </View>
     </View>
   );
 }

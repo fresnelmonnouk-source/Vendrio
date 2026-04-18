@@ -65,9 +65,11 @@ export const googlePlacesService = {
           'X-Goog-FieldMask': 'places.id,places.displayName,places.photos',
         },
         body: JSON.stringify({
-          textQuery: query,
+          textQuery: `${query} destination voyage`,
           languageCode: 'fr',
           maxResultCount: 10,
+          rankPreference: 'RELEVANCE',
+          strictTypeFiltering: false,
         }),
       });
 

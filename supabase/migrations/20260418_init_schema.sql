@@ -13,6 +13,7 @@ create table if not exists profiles (
   "lastName"    text not null default '',
   "avatarUrl"   text,
   "copilotName" text not null default 'KIKO',
+  role          text not null default 'traveler',
   preferences   jsonb not null default '{"language":"fr","currency":"EUR","pushPretrip":true,"pushPosttrip":true}',
   "createdAt"   timestamptz not null default now(),
   "updatedAt"   timestamptz not null default now()
@@ -159,12 +160,13 @@ create policy "own_tokens"     on push_tokens       for all using (auth.uid() = 
 create or replace function handle_new_user()
 returns trigger language plpgsql security definer as $$
 begin
-  insert into profiles (id, "firstName", "lastName", "copilotName")
+  insert into profiles (id, "firstName", "lastName", "copilotName", role)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'firstName', ''),
     coalesce(new.raw_user_meta_data->>'lastName', ''),
-    'KIKO'
+    'KIKO',
+    coalesce(new.raw_user_meta_data->>'role', 'traveler')
   );
   return new;
 end;

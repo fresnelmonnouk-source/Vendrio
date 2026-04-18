@@ -231,17 +231,24 @@ export default function ProfilScreen() {
         <View className="px-4 mb-6">
           <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">Mes Voyages</Text>
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4">
-            <MenuItem 
-              icon="time-outline" 
-              label="Historique de voyages" 
-              onPress={() => router.push('/(profil)/historique')} 
-              color="#3B82F6" 
+            <MenuItem
+              icon="time-outline"
+              label="Historique de voyages"
+              onPress={() => router.push('/(profil)/historique')}
+              color="#3B82F6"
             />
-            <MenuItem 
-              icon="heart-outline" 
-              label="Mes favoris" 
-              onPress={() => router.push('/(profil)/favoris')} 
-              color="#EF4444" 
+            <MenuItem
+              icon="heart-outline"
+              label="Mes favoris"
+              onPress={() => router.push('/(profil)/favoris')}
+              color="#EF4444"
+            />
+            <MenuItem
+              icon="receipt-outline"
+              label="Mes réservations"
+              sublabel="Vols & hôtels · billets"
+              onPress={() => router.push('/mes-reservations' as any)}
+              color="#10B981"
             />
           </View>
         </View>

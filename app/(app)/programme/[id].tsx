@@ -211,7 +211,19 @@ export default function ProgrammeScreen() {
               <Text className="text-gray-600 leading-5 mb-4">{day.accommodation.description}</Text>
               <View className="flex-row justify-between items-center pt-4 border-t border-gray-100">
                 <Text className="text-gray-500 font-medium">Nuit {day.dayNumber}</Text>
-                <Text className="text-primary font-bold">Recommandé par l'IA ✨</Text>
+                <TouchableOpacity
+                  className="bg-primary px-4 py-2 rounded-full flex-row items-center"
+                  onPress={() => router.push({
+                    pathname: '/hotels',
+                    params: {
+                      checkIn: day.date || '',
+                      checkOut: days[Math.min(days.indexOf(day) + 1, days.length - 1)]?.date || '',
+                    }
+                  } as any)}
+                >
+                  <Ionicons name="bed-outline" size={14} color="white" />
+                  <Text className="text-white font-bold text-xs ml-1">Réserver</Text>
+                </TouchableOpacity>
               </View>
             </View>
           </View>

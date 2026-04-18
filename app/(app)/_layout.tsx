@@ -81,6 +81,14 @@ export default function AppLayout() {
       <Tabs.Screen name="posttrip/[id]" options={{ href: null }} />
       <Tabs.Screen name="copilot-camera" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="destination/[id]" options={{ href: null }} />
+      <Tabs.Screen name="destination/_place" options={{ href: null }} />
+      <Tabs.Screen name="vols" options={{ href: null }} />
+      <Tabs.Screen name="hotels" options={{ href: null }} />
+      <Tabs.Screen name="mes-reservations" options={{ href: null }} />
+      <Tabs.Screen name="ticket" options={{ href: null }} />
+      <Tabs.Screen name="booking-flight" options={{ href: null }} />
+      <Tabs.Screen name="booking-hotel" options={{ href: null }} />
     </Tabs>
   );
 }

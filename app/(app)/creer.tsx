@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { claudeService } from '../../services/claude';
 import { googlePlacesService, PlaceSuggestion } from '../../services/googlePlacesService';
+import { explorerService } from '../../services/explorerService';
 
 // Types pour les questions
 type QuestionType = 'single' | 'multi' | 'text';
@@ -195,6 +196,10 @@ export default function CreerScreen() {
 
       if (result.data) {
         const programmeId = result.data.id ?? 'v-1';
+        // Signal trending : incrémenter le score de la destination
+        if (finalAnswers.destination) {
+          explorerService.recordProgramCreation(finalAnswers.destination);
+        }
         router.replace(`/programme/${programmeId}` as any);
       } else {
         setIsGenerating(false);

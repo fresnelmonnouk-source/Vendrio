@@ -1,0 +1,242 @@
+import React, { useState } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, TextInput,
+  ActivityIndicator, Alert,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { duffelService } from '../../services/duffelService';
+
+interface PassengerForm {
+  given_name: string;
+  family_name: string;
+  born_on: string;
+  email: string;
+  phone_number: string;
+  gender: 'male' | 'female';
+  title: 'mr' | 'ms' | 'mrs' | 'miss' | 'dr';
+}
+
+const emptyPassenger = (): PassengerForm => ({
+  given_name: '', family_name: '', born_on: '', email: '',
+  phone_number: '', gender: 'male', title: 'mr',
+});
+
+const Field = ({
+  label, value, onChange, placeholder, keyboard, maxLength,
+}: {
+  label: string; value: string; onChange: (v: string) => void;
+  placeholder?: string; keyboard?: any; maxLength?: number;
+}) => (
+  <View className="mb-4">
+    <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</Text>
+    <TextInput
+      value={value}
+      onChangeText={onChange}
+      placeholder={placeholder}
+      placeholderTextColor="#9CA3AF"
+      keyboardType={keyboard}
+      maxLength={maxLength}
+      className="bg-gray-50 rounded-2xl px-4 py-3.5 text-gray-800 border border-gray-100"
+    />
+  </View>
+);
+
+export default function BookingFlightScreen() {
+  const router = useRouter();
+  const { offerId, offerRequestId, amount, currency } = useLocalSearchParams<{
+    offerId: string; offerRequestId: string; amount: string; currency: string;
+  }>();
+
+  const [passengers, setPassengers] = useState<PassengerForm[]>([emptyPassenger()]);
+  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<'form' | 'review'>('form');
+
+  const updatePassenger = (index: number, field: keyof PassengerForm, value: string) => {
+    setPassengers(prev => prev.map((p, i) => i === index ? { ...p, [field]: value } : p));
+  };
+
+  const validate = (): string | null => {
+    for (const [i, p] of passengers.entries()) {
+      if (!p.given_name.trim()) return `Passager ${i + 1} : prénom requis`;
+      if (!p.family_name.trim()) return `Passager ${i + 1} : nom requis`;
+      if (!p.born_on.match(/^\d{4}-\d{2}-\d{2}$/)) return `Passager ${i + 1} : date de naissance invalide (YYYY-MM-DD)`;
+      if (!p.email.includes('@')) return `Passager ${i + 1} : email invalide`;
+      if (!p.phone_number.trim()) return `Passager ${i + 1} : téléphone requis`;
+    }
+    return null;
+  };
+
+  const handleBook = async () => {
+    const err = validate();
+    if (err) { Alert.alert('Champs manquants', err); return; }
+
+    setLoading(true);
+    try {
+      const booking = await duffelService.bookFlight({
+        offerId,
+        passengers: passengers.map((p, i) => ({ id: `passenger-${i}`, ...p })),
+        amount,
+        currency: currency || 'EUR',
+      });
+      router.replace({ pathname: '/ticket', params: { bookingId: booking.id } } as any);
+    } catch (err: any) {
+      Alert.alert('Erreur de réservation', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView className="flex-1 bg-white">
+      <View className="px-6 pt-4 pb-3 flex-row items-center border-b border-gray-100">
+        <TouchableOpacity onPress={() => router.back()} className="mr-4">
+          <Ionicons name="chevron-back" size={24} color="#111" />
+        </TouchableOpacity>
+        <View className="flex-1">
+          <Text className="text-xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
+            Réserver ce vol
+          </Text>
+          <Text className="text-gray-400 text-xs mt-0.5">
+            {amount} {currency} · {passengers.length} passager{passengers.length > 1 ? 's' : ''}
+          </Text>
+        </View>
+      </View>
+
+      {/* Steps indicator */}
+      <View className="flex-row px-6 py-3">
+        {['Passagers', 'Récapitulatif'].map((s, i) => (
+          <View key={i} className="flex-row items-center mr-4">
+            <View className={`w-6 h-6 rounded-full items-center justify-center mr-1.5 ${
+              (i === 0 && step === 'form') || (i === 1 && step === 'review') ? 'bg-primary' : 'bg-gray-200'
+            }`}>
+              <Text className={`text-xs font-bold ${
+                (i === 0 && step === 'form') || (i === 1 && step === 'review') ? 'text-white' : 'text-gray-500'
+              }`}>{i + 1}</Text>
+            </View>
+            <Text className={`text-sm font-medium ${
+              (i === 0 && step === 'form') || (i === 1 && step === 'review') ? 'text-gray-800' : 'text-gray-400'
+            }`}>{s}</Text>
+          </View>
+        ))}
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
+        {step === 'form' ? (
+          <>
+            {passengers.map((p, idx) => (
+              <View key={idx} className="mb-6">
+                <Text className="font-bold text-gray-800 text-lg mb-4">
+                  Passager {idx + 1}
+                </Text>
+
+                {/* Titre */}
+                <View className="mb-4">
+                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Titre</Text>
+                  <View className="flex-row flex-wrap">
+                    {(['mr', 'ms', 'mrs', 'miss', 'dr'] as const).map(t => (
+                      <TouchableOpacity
+                        key={t}
+                        onPress={() => updatePassenger(idx, 'title', t)}
+                        className={`px-4 py-2 rounded-full mr-2 mb-2 border ${p.title === t ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
+                      >
+                        <Text className={`text-sm font-medium ${p.title === t ? 'text-white' : 'text-gray-600'}`}>
+                          {t.toUpperCase()}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Genre */}
+                <View className="mb-4">
+                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Genre</Text>
+                  <View className="flex-row">
+                    {(['male', 'female'] as const).map(g => (
+                      <TouchableOpacity
+                        key={g}
+                        onPress={() => updatePassenger(idx, 'gender', g)}
+                        className={`px-5 py-2.5 rounded-full mr-3 border ${p.gender === g ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
+                      >
+                        <Text className={`font-medium ${p.gender === g ? 'text-white' : 'text-gray-600'}`}>
+                          {g === 'male' ? 'Homme' : 'Femme'}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                <Field label="Prénom" value={p.given_name} onChange={v => updatePassenger(idx, 'given_name', v)} placeholder="Marie" />
+                <Field label="Nom" value={p.family_name} onChange={v => updatePassenger(idx, 'family_name', v)} placeholder="Dupont" />
+                <Field label="Date de naissance" value={p.born_on} onChange={v => updatePassenger(idx, 'born_on', v)} placeholder="1990-01-15" />
+                <Field label="Email" value={p.email} onChange={v => updatePassenger(idx, 'email', v)} placeholder="marie@example.com" keyboard="email-address" />
+                <Field label="Téléphone (avec indicatif)" value={p.phone_number} onChange={v => updatePassenger(idx, 'phone_number', v)} placeholder="+33612345678" keyboard="phone-pad" />
+              </View>
+            ))}
+
+            <TouchableOpacity
+              className="bg-primary h-14 rounded-2xl items-center justify-center flex-row mb-8"
+              onPress={() => setStep('review')}
+            >
+              <Text className="text-white font-bold text-base mr-2">Continuer</Text>
+              <Ionicons name="arrow-forward" size={18} color="white" />
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            {/* Récap */}
+            <View className="bg-gray-50 rounded-3xl p-5 mb-6 border border-gray-100">
+              <Text className="font-bold text-gray-800 text-lg mb-4">Récapitulatif</Text>
+
+              {passengers.map((p, i) => (
+                <View key={i} className="py-3 border-b border-gray-100 last:border-0">
+                  <Text className="font-bold text-gray-700">{p.title.toUpperCase()} {p.given_name} {p.family_name}</Text>
+                  <Text className="text-gray-400 text-xs mt-0.5">{p.email} · né(e) le {p.born_on}</Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Paiement */}
+            <View className="bg-blue-50 rounded-3xl p-5 mb-6 border border-blue-100">
+              <View className="flex-row items-center mb-2">
+                <Ionicons name="shield-checkmark-outline" size={18} color="#3B82F6" />
+                <Text className="font-bold text-blue-700 ml-2">Paiement sécurisé via Duffel</Text>
+              </View>
+              <Text className="text-blue-600 text-sm leading-relaxed">
+                En mode test, le paiement est débité depuis votre solde de test Duffel. En production, un paiement par carte sera requis.
+              </Text>
+            </View>
+
+            <View className="bg-white rounded-3xl p-5 mb-6 border border-gray-100">
+              <View className="flex-row justify-between items-center">
+                <Text className="text-gray-500">Total</Text>
+                <Text className="font-bold text-2xl text-primary">{amount} {currency}</Text>
+              </View>
+              <Text className="text-gray-400 text-xs mt-2">TVA et taxes incluses</Text>
+            </View>
+
+            <TouchableOpacity
+              className="bg-primary h-16 rounded-2xl items-center justify-center flex-row mb-4"
+              onPress={handleBook}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <>
+                  <Ionicons name="card-outline" size={20} color="white" />
+                  <Text className="text-white font-bold text-lg ml-2">Confirmer et payer {amount} {currency}</Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity className="items-center py-3" onPress={() => setStep('form')}>
+              <Text className="text-gray-400 text-sm">Modifier les informations</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

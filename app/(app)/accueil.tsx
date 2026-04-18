@@ -133,6 +133,40 @@ export default function AccueilScreen() {
             </TouchableOpacity>
           </View>
 
+          {/* Services Duffel */}
+          <View className="px-6 py-4">
+            <Text className="text-lg font-bold mb-3">Réserver</Text>
+            <View className="flex-row space-x-3">
+              <TouchableOpacity
+                className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100 items-center mr-3"
+                onPress={() => router.push('/vols' as any)}
+              >
+                <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mb-2">
+                  <Ionicons name="airplane" size={20} color="#3B82F6" />
+                </View>
+                <Text className="font-bold text-gray-800 text-sm">Vols</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                className="flex-1 bg-orange-50 rounded-2xl p-4 border border-orange-100 items-center mr-3"
+                onPress={() => router.push('/hotels' as any)}
+              >
+                <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mb-2">
+                  <Ionicons name="bed" size={20} color="#FF6B35" />
+                </View>
+                <Text className="font-bold text-gray-800 text-sm">Hôtels</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                className="flex-1 bg-emerald-50 rounded-2xl p-4 border border-emerald-100 items-center"
+                onPress={() => router.push('/mes-reservations' as any)}
+              >
+                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mb-2">
+                  <Ionicons name="receipt" size={20} color="#10B981" />
+                </View>
+                <Text className="font-bold text-gray-800 text-sm">Billets</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           {/* Inspirations */}
           <View className="py-4 mb-6">
             <View className="px-6 mb-3 flex-row justify-between items-center">
@@ -239,11 +273,36 @@ export default function AccueilScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="w-full bg-white border border-gray-200 py-4 rounded-full justify-center items-center"
+            className="w-full bg-white border border-gray-200 py-4 rounded-full justify-center items-center mb-6"
             onPress={() => router.push('/explorer')}
           >
             <Text className="text-gray-700 font-bold text-lg">Explorer les destinations</Text>
           </TouchableOpacity>
+
+          {/* Services rapides */}
+          <View className="w-full flex-row space-x-3 mb-4">
+            <TouchableOpacity
+              className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100 items-center mr-3"
+              onPress={() => router.push('/vols' as any)}
+            >
+              <Ionicons name="airplane" size={22} color="#3B82F6" />
+              <Text className="font-bold text-gray-800 text-sm mt-2">Vols</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-1 bg-orange-50 rounded-2xl p-4 border border-orange-100 items-center mr-3"
+              onPress={() => router.push('/hotels' as any)}
+            >
+              <Ionicons name="bed" size={22} color="#FF6B35" />
+              <Text className="font-bold text-gray-800 text-sm mt-2">Hôtels</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-1 bg-emerald-50 rounded-2xl p-4 border border-emerald-100 items-center"
+              onPress={() => router.push('/mes-reservations' as any)}
+            >
+              <Ionicons name="receipt" size={22} color="#10B981" />
+              <Text className="font-bold text-gray-800 text-sm mt-2">Billets</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
