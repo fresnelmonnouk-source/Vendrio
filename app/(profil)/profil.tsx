@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -130,11 +130,11 @@ export default function ProfilScreen() {
   const { user, profile } = useAuthStore();
   const { botName, setBotName } = useCopilotStore();
 
-  const [modalType, setModalType] = useState<'profile' | 'bot' | null>(null);
+  const [modalType, setModalType] = useState<'profile' | 'bot' | 'help' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const openModal = (type: 'profile' | 'bot') => {
+  const openModal = (type: 'profile' | 'bot' | 'help') => {
     setErrorMsg(null);
     setModalType(type);
   };
@@ -184,7 +184,19 @@ export default function ProfilScreen() {
           className="pt-6 pb-10 px-6 items-center"
         >
           <View className="relative mb-4">
-            <Image source={{ uri: avatarUrl }} className="w-24 h-24 rounded-full border-4 border-white shadow-lg" />
+            <View
+              style={{
+                width: 96, height: 96, borderRadius: 9999,
+                borderWidth: 4, borderColor: '#ffffff',
+                shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+                shadowRadius: 10, shadowOpacity: 0.2, elevation: 8,
+              }}
+            >
+              <Image
+                source={{ uri: avatarUrl }}
+                style={{ width: '100%', height: '100%', borderRadius: 9999 }}
+              />
+            </View>
             <TouchableOpacity className="absolute bottom-0 right-0 bg-white w-8 h-8 rounded-full items-center justify-center shadow-md">
               <Ionicons name="camera" size={14} color="#FF6B35" />
             </TouchableOpacity>
@@ -265,7 +277,7 @@ export default function ProfilScreen() {
             <MenuItem 
               icon="help-circle-outline" 
               label="Aide & Feedback" 
-              onPress={() => {}} 
+              onPress={() => openModal('help')} 
               color="#62BB46" 
             />
           </View>
@@ -307,6 +319,43 @@ export default function ProfilScreen() {
         loading={loading}
         errorMsg={modalType === 'bot' ? errorMsg : null}
       />
+
+      {/* Aide & Feedback */}
+      <Modal visible={modalType === 'help'} transparent animationType="slide" onRequestClose={() => setModalType(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: 'white', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 28, paddingBottom: 48 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
+              <Text style={{ flex: 1, fontWeight: 'bold', fontSize: 22, color: '#111827' }}>Aide & Feedback</Text>
+              <TouchableOpacity onPress={() => setModalType(null)}>
+                <Ionicons name="close" size={26} color="#9CA3AF" />
+              </TouchableOpacity>
+            </View>
+
+            {[
+              { icon: 'mail-outline', label: 'Nous écrire par email', sublabel: 'support@travelflow.app', action: () => Linking.openURL('mailto:support@travelflow.app') },
+              { icon: 'logo-whatsapp', label: 'Chat WhatsApp', sublabel: 'Réponse rapide · 9h-18h', action: () => Linking.openURL('https://wa.me/33600000000') },
+              { icon: 'document-text-outline', label: 'FAQ et tutoriels', sublabel: 'Accéder à la documentation', action: () => Linking.openURL('https://travelflow.app/aide') },
+              { icon: 'star-outline', label: 'Laisser un avis', sublabel: 'Sur l\'App Store / Play Store', action: () => Linking.openURL('https://travelflow.app') },
+            ].map((item, idx) => (
+              <TouchableOpacity
+                key={idx}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#F9FAFB' }}
+                onPress={item.action}
+                activeOpacity={0.7}
+              >
+                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFF7ED', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
+                  <Ionicons name={item.icon as any} size={22} color="#FF6B35" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '600', color: '#111827', fontSize: 15 }}>{item.label}</Text>
+                  <Text style={{ color: '#9CA3AF', fontSize: 12, marginTop: 2 }}>{item.sublabel}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

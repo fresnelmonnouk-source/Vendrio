@@ -91,7 +91,18 @@ const call = async (action: string, params: Record<string, unknown>) => {
     body: JSON.stringify({ action, userId, ...params }),
   });
 
-  const data = await res.json();
+  const text = await res.text();
+  let data: any;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // La réponse n'est pas du JSON valide (ex: "This feature is not yet enabled")
+    throw new Error(
+      res.ok
+        ? `Réponse inattendue du serveur : ${text.slice(0, 120)}`
+        : `Erreur ${res.status} : Ce service n'est pas encore disponible en mode test.`
+    );
+  }
   if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
   return data;
 };

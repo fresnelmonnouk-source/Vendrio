@@ -148,8 +148,13 @@ export default function ParametresScreen() {
   const [marketingEmails, setMarketingEmails] = useState(false);
 
   // Préférences
-  const [language] = useState('Français');
-  const [currency] = useState('EUR (€)');
+  const [language, setLanguage] = useState('Français');
+  const [currency, setCurrency] = useState('EUR (€)');
+  const [showLangModal, setShowLangModal] = useState(false);
+  const [showCurrencyModal, setShowCurrencyModal] = useState(false);
+
+  const LANGUAGES = ['Français', 'English', 'Español', 'Deutsch', 'Italiano', 'Português', '日本語', '中文'];
+  const CURRENCIES = ['EUR (€)', 'USD ($)', 'GBP (£)', 'JPY (¥)', 'CHF (Fr)', 'CAD ($)', 'AUD ($)', 'MAD (د.م.)'];
 
   const handleUpdateBotName = (newName: string) => {
     if (newName) {
@@ -249,14 +254,14 @@ export default function ParametresScreen() {
               icon="globe-outline"
               label="Langue de l'app"
               value={language}
-              onPress={() => {}}
+              onPress={() => setShowLangModal(true)}
               color="#3B82F6"
             />
             <SelectRow
               icon="wallet-outline"
               label="Devise"
               value={currency}
-              onPress={() => {}}
+              onPress={() => setShowCurrencyModal(true)}
               color="#3B82F6"
             />
           </View>
@@ -267,7 +272,7 @@ export default function ParametresScreen() {
         </View>
       </ScrollView>
 
-      {/* Modal */}
+      {/* Modal Bot */}
       <EditModal
         visible={isBotModalVisible}
         title="Nom du CoPilot"
@@ -276,6 +281,50 @@ export default function ParametresScreen() {
         onSave={handleUpdateBotName}
         onClose={() => setIsBotModalVisible(false)}
       />
+
+      {/* Modal Langue */}
+      <Modal visible={showLangModal} transparent animationType="fade" onRequestClose={() => setShowLangModal(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', paddingHorizontal: 24 }}>
+          <View style={{ backgroundColor: 'white', borderRadius: 24, padding: 24 }}>
+            <Text style={{ fontWeight: 'bold', fontSize: 18, color: '#111827', marginBottom: 16 }}>Langue de l'application</Text>
+            {LANGUAGES.map(lang => (
+              <TouchableOpacity
+                key={lang}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}
+                onPress={() => { setLanguage(lang); setShowLangModal(false); }}
+              >
+                <Text style={{ flex: 1, fontSize: 16, color: '#374151' }}>{lang}</Text>
+                {language === lang && <Ionicons name="checkmark" size={20} color="#FF6B35" />}
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity onPress={() => setShowLangModal(false)} style={{ marginTop: 12, alignItems: 'center' }}>
+              <Text style={{ color: '#9CA3AF', fontWeight: 'bold' }}>Annuler</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Devise */}
+      <Modal visible={showCurrencyModal} transparent animationType="fade" onRequestClose={() => setShowCurrencyModal(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', paddingHorizontal: 24 }}>
+          <View style={{ backgroundColor: 'white', borderRadius: 24, padding: 24 }}>
+            <Text style={{ fontWeight: 'bold', fontSize: 18, color: '#111827', marginBottom: 16 }}>Devise</Text>
+            {CURRENCIES.map(curr => (
+              <TouchableOpacity
+                key={curr}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}
+                onPress={() => { setCurrency(curr); setShowCurrencyModal(false); }}
+              >
+                <Text style={{ flex: 1, fontSize: 16, color: '#374151' }}>{curr}</Text>
+                {currency === curr && <Ionicons name="checkmark" size={20} color="#FF6B35" />}
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity onPress={() => setShowCurrencyModal(false)} style={{ marginTop: 12, alignItems: 'center' }}>
+              <Text style={{ color: '#9CA3AF', fontWeight: 'bold' }}>Annuler</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
-  ActivityIndicator, Image, Platform,
+  ActivityIndicator, Image, Platform, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { duffelService, FlightOffer } from '../../services/duffelService';
+
+// Convertit une Date en YYYY-MM-DD
+const toDateStr = (d: Date) => d.toISOString().split('T')[0];
 
 const cabinLabels: Record<string, string> = {
   economy: 'Économique',
@@ -28,6 +31,10 @@ export default function VolsScreen() {
   const [offerRequestId, setOfferRequestId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Date picker state
+  const [showDatePicker, setShowDatePicker] = useState<'departure' | 'return' | null>(null);
+  const [pickerDate, setPickerDate] = useState(new Date());
 
   const handleSearch = async () => {
     if (!origin.trim() || !destination.trim() || !departureDate) {
@@ -123,7 +130,10 @@ export default function VolsScreen() {
               <Text className="text-xs text-blue-500 ml-1">Modifiable</Text>
             </View>
           )}
-          <TouchableOpacity className="ml-auto bg-primary px-5 py-2 rounded-full">
+          <TouchableOpacity
+            className="ml-auto bg-primary px-5 py-2 rounded-full"
+            onPress={() => router.push({ pathname: '/booking-flight', params: { offerId: offer.id, offerRequestId, amount: offer.total_amount, currency: offer.total_currency } } as any)}
+          >
             <Text className="text-white font-bold text-sm">Réserver</Text>
           </TouchableOpacity>
         </View>
@@ -148,15 +158,14 @@ export default function VolsScreen() {
           {/* Origine / Destination */}
           <View className="flex-row items-center mb-3">
             <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 mr-2">
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Départ</Text>
+              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Départ (ville ou IATA)</Text>
               <TextInput
                 value={origin}
                 onChangeText={setOrigin}
-                placeholder="CDG, PAR…"
+                placeholder="Paris, CDG…"
                 placeholderTextColor="#9CA3AF"
                 className="text-gray-800 font-bold text-base"
-                autoCapitalize="characters"
-                maxLength={3}
+                autoCapitalize="words"
               />
             </View>
             <TouchableOpacity
@@ -166,42 +175,91 @@ export default function VolsScreen() {
               <Ionicons name="swap-horizontal" size={18} color="#FF6B35" />
             </TouchableOpacity>
             <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 ml-2">
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Arrivée</Text>
+              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Arrivée (ville ou IATA)</Text>
               <TextInput
                 value={destination}
                 onChangeText={setDestination}
-                placeholder="NRT, TYO…"
+                placeholder="Tokyo, NRT…"
                 placeholderTextColor="#9CA3AF"
                 className="text-gray-800 font-bold text-base"
-                autoCapitalize="characters"
-                maxLength={3}
+                autoCapitalize="words"
               />
             </View>
           </View>
 
-          {/* Dates */}
+          {/* Dates avec calendrier */}
           <View className="flex-row mb-3">
-            <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 mr-2">
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Départ</Text>
-              <TextInput
-                value={departureDate}
-                onChangeText={setDepartureDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#9CA3AF"
-                className="text-gray-800 font-medium"
-              />
-            </View>
-            <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 ml-2">
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Retour (optionnel)</Text>
-              <TextInput
-                value={returnDate}
-                onChangeText={setReturnDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#9CA3AF"
-                className="text-gray-800 font-medium"
-              />
-            </View>
+            <TouchableOpacity
+              className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 mr-2 flex-row items-center justify-between"
+              onPress={() => { setPickerDate(departureDate ? new Date(departureDate) : new Date()); setShowDatePicker('departure'); }}
+            >
+              <View>
+                <Text className="text-[10px] text-gray-400 font-bold uppercase mb-0.5">Date départ</Text>
+                <Text className={`font-medium ${departureDate ? 'text-gray-800' : 'text-gray-400'}`}>
+                  {departureDate ? new Date(departureDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Choisir…'}
+                </Text>
+              </View>
+              <Ionicons name="calendar-outline" size={20} color="#FF6B35" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 ml-2 flex-row items-center justify-between"
+              onPress={() => { setPickerDate(returnDate ? new Date(returnDate) : new Date()); setShowDatePicker('return'); }}
+            >
+              <View>
+                <Text className="text-[10px] text-gray-400 font-bold uppercase mb-0.5">Retour (opt.)</Text>
+                <Text className={`font-medium ${returnDate ? 'text-gray-800' : 'text-gray-400'}`}>
+                  {returnDate ? new Date(returnDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Aller simple'}
+                </Text>
+              </View>
+              <Ionicons name="calendar-outline" size={20} color="#9CA3AF" />
+            </TouchableOpacity>
           </View>
+
+          {/* DateTimePicker natif */}
+          {showDatePicker && (
+            Platform.OS === 'android' ? (
+              <DateTimePicker
+                value={pickerDate}
+                mode="date"
+                display="default"
+                minimumDate={new Date()}
+                onChange={(_, date) => {
+                  setShowDatePicker(null);
+                  if (date) {
+                    if (showDatePicker === 'departure') setDepartureDate(toDateStr(date));
+                    else setReturnDate(toDateStr(date));
+                  }
+                }}
+              />
+            ) : (
+              <Modal transparent animationType="slide">
+                <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+                  <View style={{ backgroundColor: 'white', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+                      <TouchableOpacity onPress={() => setShowDatePicker(null)}>
+                        <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>Annuler</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => {
+                        if (showDatePicker === 'departure') setDepartureDate(toDateStr(pickerDate));
+                        else setReturnDate(toDateStr(pickerDate));
+                        setShowDatePicker(null);
+                      }}>
+                        <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>OK</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={pickerDate}
+                      mode="date"
+                      display="spinner"
+                      minimumDate={new Date()}
+                      onChange={(_, date) => { if (date) setPickerDate(date); }}
+                      style={{ height: 200 }}
+                    />
+                  </View>
+                </View>
+              </Modal>
+            )
+          )}
 
           {/* Passagers + Classe */}
           <View className="flex-row items-center mb-4">

@@ -191,8 +191,13 @@ export default function CreerScreen() {
       },
     ]);
 
+    // Timeout 65 secondes
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 65_000);
+
     try {
       const result = await claudeService.generateProgramme(finalAnswers);
+      clearTimeout(timeoutId);
 
       if (result.data) {
         const programmeId = result.data.id ?? 'v-1';
@@ -213,15 +218,30 @@ export default function CreerScreen() {
         ]);
       }
     } catch (error: any) {
+      clearTimeout(timeoutId);
       setIsGenerating(false);
+
+      const isTimeout = error?.name === 'AbortError' || error?.message?.includes('abort');
       setMessages((prev) => [
         ...prev,
         {
           id: 'error',
           isBot: true,
-          text: "Une erreur critique s'est produite. Veuillez vérifier votre connexion.",
+          text: isTimeout
+            ? '⏱️ La génération a pris trop de temps (> 60s). Le service est peut-être surchargé. Appuyez sur "Réessayer" pour relancer.'
+            : "Une erreur critique s'est produite. Veuillez vérifier votre connexion.",
         },
       ]);
+
+      if (isTimeout) {
+        // Ajouter un bouton réessayer via un message spécial
+        setTimeout(() => {
+          setMessages((prev) => [
+            ...prev,
+            { id: 'retry-hint', isBot: true, text: '👇 Vous pouvez recommencer depuis le début en fermant cette fenêtre.' },
+          ]);
+        }, 500);
+      }
     }
   };
 
