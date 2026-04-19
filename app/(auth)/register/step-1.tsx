@@ -182,29 +182,28 @@ export default function RegisterStep1() {
             Identité
           </Text>
 
-          <View className="flex-row space-x-3 mb-4">
-            <View className="flex-1">
-              <Text className="text-gray-700 font-bold mb-2 px-1">Prénom *</Text>
-              <TextInput
-                className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-                placeholder="Marie"
-                placeholderTextColor="#9CA3AF"
-                value={firstName}
-                onChangeText={setFirstName}
-                autoCapitalize="words"
-              />
-            </View>
-            <View className="flex-1">
-              <Text className="text-gray-700 font-bold mb-2 px-1">Nom *</Text>
-              <TextInput
-                className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-                placeholder="Chen"
-                placeholderTextColor="#9CA3AF"
-                value={lastName}
-                onChangeText={setLastName}
-                autoCapitalize="words"
-              />
-            </View>
+          <View className="mb-4">
+            <Text className="text-gray-700 font-bold mb-2 px-1">Prénom *</Text>
+            <TextInput
+              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
+              placeholder="Marie"
+              placeholderTextColor="#9CA3AF"
+              value={firstName}
+              onChangeText={setFirstName}
+              autoCapitalize="words"
+            />
+          </View>
+
+          <View className="mb-4">
+            <Text className="text-gray-700 font-bold mb-2 px-1">Nom *</Text>
+            <TextInput
+              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
+              placeholder="Chen"
+              placeholderTextColor="#9CA3AF"
+              value={lastName}
+              onChangeText={setLastName}
+              autoCapitalize="words"
+            />
           </View>
 
           {/* Date de naissance */}
