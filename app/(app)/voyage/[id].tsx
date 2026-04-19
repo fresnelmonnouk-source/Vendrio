@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Image, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { supabase } from '../../../services/supabase';
+import { Voyage } from '../../../types/voyage';
 
 type Tab = 'vue_ensemble' | 'itineraire' | 'budget' | 'docs';
 
@@ -12,6 +14,31 @@ export default function VoyageDetailScreen() {
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<Tab>('vue_ensemble');
+  const [voyage, setVoyage] = useState<Voyage | null>(null);
+  const [programmeId, setProgrammeId] = useState<string | null>(null);
+  const [budgetTotal, setBudgetTotal] = useState<number>(0);
+  const [loadingVoyage, setLoadingVoyage] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    const load = async () => {
+      setLoadingVoyage(true);
+      const { data: v } = await supabase.from('voyages').select('*').eq('id', id).maybeSingle();
+      if (v) setVoyage(v as Voyage);
+
+      const { data: prog } = await supabase
+        .from('programmes')
+        .select('id, totalBudgetApprox')
+        .eq('voyageId', id)
+        .maybeSingle();
+      if (prog) {
+        setProgrammeId(prog.id);
+        setBudgetTotal(prog.totalBudgetApprox ?? 0);
+      }
+      setLoadingVoyage(false);
+    };
+    load();
+  }, [id]);
 
   const renderTabVueEnsemble = () => (
     <View className="px-6 py-4">
@@ -168,10 +195,8 @@ export default function VoyageDetailScreen() {
       <View className="mb-8">
         <View className="flex-row items-center justify-between mb-4">
           <Text className="font-bold text-gray-800 text-lg">Vos Vols</Text>
-          <TouchableOpacity
-            onPress={() => Alert.alert("L'ajout de vols manuels sera disponible prochainement.")}
-          >
-            <Text className="text-primary font-bold">Ajouter +</Text>
+          <TouchableOpacity onPress={() => router.push('/vols' as any)}>
+            <Text className="text-primary font-bold">Réserver +</Text>
           </TouchableOpacity>
         </View>
         <View className="bg-white rounded-2xl border border-gray-100 p-4 border-dashed border-2 flex-row justify-center items-center py-8">
@@ -330,7 +355,7 @@ export default function VoyageDetailScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             className={`px-6 py-4 items-center border-b-2 ${activeTab === 'itineraire' ? 'border-primary' : 'border-transparent'}`}
-            onPress={() => router.push(`/programme/${id}`)}
+            onPress={() => router.push(`/programme/${programmeId ?? id}` as any)}
           >
             <Text className="font-bold text-gray-500">Itinéraire</Text>
           </TouchableOpacity>
@@ -361,19 +386,44 @@ export default function VoyageDetailScreen() {
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {activeTab === 'vue_ensemble' && renderTabVueEnsemble()}
         {activeTab === 'budget' && (
-          <View className="p-6 items-center justify-center">
-            <View className="mb-4">
-              <Ionicons name="pie-chart-outline" size={48} color="#D1D5DB" />
-            </View>
-            <Text className="text-gray-500 text-center font-medium">
-              {`Les détails du budget se trouvent dans l'onglet Itinéraire > Budget.`}
-            </Text>
-            <TouchableOpacity
-              className="mt-6 bg-primary px-6 py-3 rounded-full"
-              onPress={() => router.push(`/programme/${id}`)}
-            >
-              <Text className="text-white font-bold">Voir l'itinéraire</Text>
-            </TouchableOpacity>
+          <View className="p-6">
+            {loadingVoyage ? (
+              <ActivityIndicator color="#FF6B35" className="mt-10" />
+            ) : budgetTotal > 0 ? (
+              <>
+                <View className="bg-orange-50 rounded-3xl p-6 mb-5 items-center border border-orange-100">
+                  <Text className="text-gray-500 font-medium mb-1">Budget total estimé</Text>
+                  <Text className="text-4xl font-bold text-gray-900">{budgetTotal} €</Text>
+                  {voyage && (
+                    <Text className="text-gray-400 text-sm mt-1">{voyage.destination}</Text>
+                  )}
+                </View>
+                <TouchableOpacity
+                  className="bg-white border border-gray-100 rounded-2xl p-4 flex-row items-center shadow-sm"
+                  onPress={() => router.push(`/programme/${programmeId ?? id}` as any)}
+                >
+                  <Ionicons name="bar-chart-outline" size={22} color="#FF6B35" />
+                  <View className="ml-3 flex-1">
+                    <Text className="font-bold text-gray-800">Détail par jour</Text>
+                    <Text className="text-gray-500 text-sm">Budget jour par jour et activités</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+                </TouchableOpacity>
+              </>
+            ) : (
+              <View className="items-center py-16">
+                <Ionicons name="pie-chart-outline" size={48} color="#D1D5DB" />
+                <Text className="text-gray-400 mt-4 text-center font-medium">
+                  Aucun programme généré pour ce voyage.
+                </Text>
+                <TouchableOpacity
+                  className="mt-6 bg-primary px-6 py-3 rounded-full"
+                  onPress={() => router.push('/creer' as any)}
+                >
+                  <Text className="text-white font-bold">Créer un itinéraire</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         )}
         {activeTab === 'docs' && renderTabDocs()}

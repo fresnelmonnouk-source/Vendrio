@@ -378,6 +378,12 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+[functions.generate-programme]
+verify_jwt = false
+
+[functions.destination-generator]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

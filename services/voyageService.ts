@@ -26,10 +26,19 @@ export const voyageService = {
         .order('startDate', { ascending: true })
         .limit(1)
         .maybeSingle();
-      
+
       return { data, error };
     } catch (error: any) {
       return { data: null, error };
+    }
+  },
+
+  deleteVoyage: async (id: string): Promise<{ error: any }> => {
+    try {
+      const { error } = await supabase.from('voyages').delete().eq('id', id);
+      return { error };
+    } catch (error: any) {
+      return { error };
     }
   },
 };

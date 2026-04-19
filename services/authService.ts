@@ -69,7 +69,17 @@ export const authService = {
     return { success: true };
   },
 
-  async signUp(email: string, password: string, firstName: string, lastName: string) {
+  async signUp(
+    email: string,
+    password: string,
+    firstName: string,
+    lastName: string,
+    extras?: {
+      phone?: string;
+      dateOfBirth?: string; // ISO: 'YYYY-MM-DD'
+      nationality?: string; // ISO 3166-1 alpha-3: 'FRA', 'MAR', 'SEN'…
+    },
+  ) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -78,6 +88,9 @@ export const authService = {
           firstName,
           lastName,
           role: 'traveler',
+          phone: extras?.phone ?? null,
+          dateOfBirth: extras?.dateOfBirth ?? null,
+          nationality: extras?.nationality ?? null,
         },
       },
     });

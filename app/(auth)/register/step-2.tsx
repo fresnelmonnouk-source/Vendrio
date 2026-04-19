@@ -48,7 +48,7 @@ export default function RegisterStep2() {
             }`}
             onPress={() => {
               setBotNameStore(customName.trim());
-              router.push('/register/step-3');
+              router.push('/register/step-2b');
             }}
           >
             <Text className="text-white font-bold text-lg font-body">Dernière étape →</Text>

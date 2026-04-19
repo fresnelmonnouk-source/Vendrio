@@ -1,9 +1,8 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 
-serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
@@ -13,7 +12,7 @@ serve(async (req) => {
     if (!ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY manquant');
     if (!destination) throw new Error('destination requise');
 
-    const prompt = `Tu es KIKO, expert voyage pour l'app Vendrio. Génère un programme pour :
+    const prompt = `Tu es KIKO, expert voyage. Génère un programme JSON compact pour :
 - Destination : ${destination}
 - Durée : ${nb_jours} jours
 - Voyageurs : ${nb_voyageurs}
@@ -21,30 +20,15 @@ serve(async (req) => {
 - Type : ${type_voyage}
 - Besoins : ${Array.isArray(contraintes) ? contraintes.join(', ') : contraintes || 'Aucun'}
 
-Réponds UNIQUEMENT avec du JSON valide (sans markdown) avec cette structure exacte :
-{
-  "jours": [
-    {
-      "numero": 1,
-      "ville": "Ville",
-      "titre": "Titre inspirant du jour",
-      "iaNotes": "Conseil pratique du jour en 1-2 phrases",
-      "photoSuggestionUrl": "https://images.unsplash.com/photo-XXXX?q=80&w=400&auto=format&fit=crop",
-      "activites": [
-        { "title": "Nom lieu", "timeEstimate": "09:00", "description": "Description courte", "location": "Adresse", "bookingRequired": false, "priceApprox": 10 }
-      ],
-      "accommodation": { "name": "Nom hôtel réel", "address": "Adresse", "checkInTime": "14:00", "checkOutTime": "11:00", "description": "Description courte" },
-      "restaurants": [
-        { "name": "Nom restaurant", "mealType": "lunch", "budgetCategory": "$$", "cuisineType": "Locale", "address": "Adresse", "mustTry": "Plat signature" }
-      ],
-      "dailyBudgetApprox": 120
-    }
-  ],
-  "budget_total": { "montant": 2000, "devise": "EUR" },
-  "conseils_generaux": ["Conseil 1", "Conseil 2", "Conseil 3"]
-}
+JSON UNIQUEMENT (sans markdown), structure exacte :
+{"jours":[{"numero":1,"ville":"Ville","titre":"Titre court","iaNotes":"1 conseil bref","activites":[{"title":"Lieu","timeEstimate":"09:00","description":"5 mots max","location":"Adresse","bookingRequired":false,"priceApprox":10}],"accommodation":{"name":"Hôtel réel","address":"Adresse","checkInTime":"14:00","checkOutTime":"11:00","description":"3 mots"},"restaurants":[{"name":"Restaurant","mealType":"lunch","budgetCategory":"$$","cuisineType":"Locale","address":"Adresse","mustTry":"Plat"}],"dailyBudgetApprox":120}],"budget_total":{"montant":2000,"devise":"EUR"},"conseils_generaux":["Conseil 1","Conseil 2"]}
 
-RÈGLES : Max 3 activités/jour, max 2 restaurants/jour. Utilise des lieux RÉELS et EXISTANTS.`;
+RÈGLES STRICTES :
+- Max 2 activités/jour
+- Max 1 restaurant/jour
+- Descriptions : 5 mots maximum
+- Lieux RÉELS uniquement
+- Pas de photoSuggestionUrl (omets ce champ)`;
 
     const claudeController = new AbortController();
     const claudeTimeout = setTimeout(() => claudeController.abort(), 45_000);
@@ -59,8 +43,8 @@ RÈGLES : Max 3 activités/jour, max 2 restaurants/jour. Utilise des lieux RÉEL
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 3500,
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 6000,
           temperature: 0.4,
           messages: [{ role: 'user', content: prompt }],
         }),

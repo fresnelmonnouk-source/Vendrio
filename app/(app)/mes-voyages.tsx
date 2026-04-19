@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,7 +19,7 @@ type TabType = 'en_cours' | 'a_venir' | 'passes';
 export default function MesVoyagesScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('en_cours');
-  const { voyages, fetchVoyages, isLoading } = useVoyageStore();
+  const { voyages, fetchVoyages, isLoading, deleteVoyage } = useVoyageStore();
 
   useEffect(() => {
     fetchVoyages();
@@ -107,6 +108,16 @@ export default function MesVoyagesScreen() {
                 key={voyage.id}
                 voyage={voyage}
                 onPress={() => router.push(`/voyage/${voyage.id}` as any)}
+                onDelete={() => {
+                  Alert.alert(
+                    'Supprimer ce voyage',
+                    `Voulez-vous vraiment supprimer "${voyage.title}" ? Cette action est irréversible.`,
+                    [
+                      { text: 'Annuler', style: 'cancel' },
+                      { text: 'Supprimer', style: 'destructive', onPress: () => deleteVoyage(voyage.id) },
+                    ]
+                  );
+                }}
               />
             ))
           ) : (
@@ -138,7 +149,7 @@ export default function MesVoyagesScreen() {
   );
 }
 
-function VoyageCard({ voyage, onPress }: { voyage: Voyage; onPress: () => void }) {
+function VoyageCard({ voyage, onPress, onDelete }: { voyage: Voyage; onPress: () => void; onDelete: () => void }) {
   const isCompleted = voyage.status === 'completed';
   const imageUrl = voyage.destination.includes('Japon')
     ? 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=600&auto=format&fit=crop'
@@ -156,6 +167,12 @@ function VoyageCard({ voyage, onPress }: { voyage: Voyage; onPress: () => void }
             <Text className="font-bold text-xs text-primary">J-23</Text>
           </View>
         )}
+        <TouchableOpacity
+          className="absolute top-4 right-4 bg-white/90 w-8 h-8 rounded-full items-center justify-center"
+          onPress={(e) => { e.stopPropagation(); onDelete(); }}
+        >
+          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+        </TouchableOpacity>
       </View>
       <View className="p-5">
         <Text className="text-xl font-bold mb-1" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>

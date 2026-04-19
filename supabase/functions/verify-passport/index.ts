@@ -1,10 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const GOOGLE_CLOUD_API_KEY = Deno.env.get('GOOGLE_CLOUD_API_KEY');
+const SUPABASE_URL         = Deno.env.get('SUPABASE_URL')!;
+const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+const MAX_SCANS_PER_DAY = 5; // Rate limiting : 5 scans/24h par compte
 
 // ─────────────────────────────────────────────────────────────
 // Parseur MRZ (Machine Readable Zone) — Format TD3 (passeport)
+// Standard OACI — valable pour TOUS les passeports mondiaux
 // Ligne 1 : 44 chars  |  Ligne 2 : 44 chars
 // ─────────────────────────────────────────────────────────────
 
@@ -26,8 +32,8 @@ function mrzCheckDigit(str: string): number {
 function mrzToDate(s: string): string | null {
   if (!s || s.length !== 6 || s.includes('<')) return null;
   const yy = parseInt(s.slice(0, 2));
-  const mm = s.slice(2, 4);
-  const dd = s.slice(4, 6);
+  const mm  = s.slice(2, 4);
+  const dd  = s.slice(4, 6);
   // Convention OACI : <= 30 = 20xx, > 30 = 19xx
   const yyyy = yy <= 30 ? 2000 + yy : 1900 + yy;
   return `${yyyy}-${mm}-${dd}`;
@@ -53,32 +59,13 @@ interface MrzResult {
 function parseMRZ(line1: string, line2: string): MrzResult {
   const alertes: string[] = [];
 
-  // Nettoyage : supprimer espaces parasites, garder uniquement A-Z0-9<
   const l1 = line1.replace(/[^A-Z0-9<]/g, '').padEnd(44, '<').slice(0, 44);
   const l2 = line2.replace(/[^A-Z0-9<]/g, '').padEnd(44, '<').slice(0, 44);
 
-  // Ligne 1
-  // [0]    = Type de document (P)
-  // [1]    = Sous-type
-  // [2-4]  = Pays émetteur (3 chars)
-  // [5-43] = Noms (séparés par <<)
   const nameField = l1.slice(5, 44);
   const nameParts = nameField.split('<<');
   const nom    = nameParts[0] ? cleanMrzName(nameParts[0]) : null;
   const prenom = nameParts[1] ? cleanMrzName(nameParts[1]) : null;
-
-  // Ligne 2
-  // [0-8]  = Numéro de document (9 chars)
-  // [9]    = Chiffre de contrôle numéro
-  // [10-12]= Nationalité
-  // [13-18]= Date de naissance (YYMMDD)
-  // [19]   = Chiffre de contrôle naissance
-  // [20]   = Sexe (M/F/<)
-  // [21-26]= Date d'expiration (YYMMDD)
-  // [27]   = Chiffre de contrôle expiration
-  // [28-41]= Numéro personnel optionnel
-  // [42]   = Chiffre de contrôle personnel
-  // [43]   = Chiffre de contrôle composite
 
   const docNumber     = l2.slice(0, 9).replace(/<+$/, '');
   const docCheckDigit = parseInt(l2[9]);
@@ -89,7 +76,6 @@ function parseMRZ(line1: string, line2: string): MrzResult {
   const expiryRaw     = l2.slice(21, 27);
   const expiryCheck   = parseInt(l2[27]);
 
-  // Vérification des chiffres de contrôle
   const docCheckOk    = mrzCheckDigit(l2.slice(0, 9)) === docCheckDigit;
   const dobCheckOk    = mrzCheckDigit(dobRaw) === dobCheck;
   const expiryCheckOk = mrzCheckDigit(expiryRaw) === expiryCheck;
@@ -99,17 +85,14 @@ function parseMRZ(line1: string, line2: string): MrzResult {
   if (!dobCheckOk)    alertes.push("Chiffre de contrôle de la date de naissance invalide.");
   if (!expiryCheckOk) alertes.push("Chiffre de contrôle de la date d'expiration invalide.");
 
-  const dateExpiration = mrzToDate(expiryRaw);
-  const dateNaissance  = mrzToDate(dobRaw);
-
   return {
-    valide: checkDigitsOk && !!docNumber,
-    numero: docNumber || null,
+    valide:          checkDigitsOk && !!docNumber,
+    numero:          docNumber || null,
     nom,
     prenom,
-    date_naissance: dateNaissance,
-    date_expiration: dateExpiration,
-    nationalite: nationalite || null,
+    date_naissance:  mrzToDate(dobRaw),
+    date_expiration: mrzToDate(expiryRaw),
+    nationalite:     nationalite || null,
     sexe,
     alertes,
     check_digits_ok: checkDigitsOk,
@@ -117,10 +100,8 @@ function parseMRZ(line1: string, line2: string): MrzResult {
 }
 
 function extractMrzLines(ocrText: string): { line1: string; line2: string } | null {
-  // Cherche 2 lignes consécutives de 44 caractères MRZ valides
   const lines = ocrText.split('\n').map((l) => l.trim()).filter((l) => l.length >= 30);
   const mrzPattern = /^[A-Z0-9<]{30,44}$/;
-
   for (let i = 0; i < lines.length - 1; i++) {
     const l1 = lines[i].replace(/\s/g, '');
     const l2 = lines[i + 1].replace(/\s/g, '');
@@ -133,80 +114,205 @@ function extractMrzLines(ocrText: string): { line1: string; line2: string } | nu
 
 function buildAlerts(mrz: MrzResult, dateRetour: string | null): string[] {
   const alertes = [...mrz.alertes];
-
   if (!mrz.date_expiration) {
     alertes.push("Date d'expiration du passeport illisible.");
     return alertes;
   }
-
-  const expiry  = new Date(mrz.date_expiration);
-  const today   = new Date();
-  const retour  = dateRetour ? new Date(dateRetour) : null;
-
-  // Validité 6 mois après la date de retour (règle OACI)
+  const expiry    = new Date(mrz.date_expiration);
+  const today     = new Date();
+  const retour    = dateRetour ? new Date(dateRetour) : null;
   const dateLimit = retour ? new Date(retour) : new Date(today);
   dateLimit.setMonth(dateLimit.getMonth() + 6);
 
   if (expiry < today) {
     alertes.push("CRITIQUE : Votre passeport est expiré !");
   } else if (expiry < dateLimit) {
-    alertes.push(`AVERTISSEMENT : Votre passeport expire le ${mrz.date_expiration}. La règle des 6 mois de validité après retour ne sera pas respectée.`);
+    alertes.push(`AVERTISSEMENT : Passeport valide jusqu'au ${mrz.date_expiration}. La règle des 6 mois après le retour ne sera pas respectée.`);
   }
-
   return alertes;
 }
+
+// ─── Comparaison souple de noms (tolérance accents, tirets, casse) ──
+function normalizeNameForCompare(name: string): string {
+  return name
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Supprime les accents
+    .replace(/[-'_\s]+/g, '')         // Supprime tirets, apostrophes, espaces
+    .trim();
+}
+
+function namesMatch(mrzName: string | null, profileName: string | null): boolean {
+  if (!mrzName || !profileName) return true; // Pas de données = pas de blocage
+  return normalizeNameForCompare(mrzName) === normalizeNameForCompare(profileName);
+}
+
+// ─────────────────────────────────────────────────────────────
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  // ── 1. Authentification JWT ───────────────────────────────
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const jwt = authHeader.replace('Bearer ', '').trim();
+
+  if (!jwt) {
+    return new Response(JSON.stringify({ error: 'Token d\'authentification manquant.' }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 401,
+    });
+  }
+
+  // Initialiser client Supabase avec token utilisateur pour vérifier l'identité
+  const supabaseUser = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  const { data: { user }, error: authError } = await supabaseUser.auth.getUser(jwt);
+
+  if (authError || !user) {
+    return new Response(JSON.stringify({ error: 'Token invalide ou expiré. Reconnectez-vous.' }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 401,
+    });
+  }
+
+  const userId = user.id;
+
   try {
-    const { image_base64, destination, date_retour, nationalite } = await req.json();
+    const { image_base64, destination, date_retour, owner_type, companion_id, consent_declared } = await req.json();
 
     if (!GOOGLE_CLOUD_API_KEY) {
-      throw new Error("Missing GOOGLE_CLOUD_API_KEY environment variable. Cannot call Vision API.");
+      throw new Error("GOOGLE_CLOUD_API_KEY manquant dans les variables d'environnement.");
     }
-
     if (!image_base64) {
-      throw new Error("Aucune image (base64) n'a été fournie.");
+      throw new Error("Aucune image (base64) fournie.");
     }
 
-    const visionResponse = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${GOOGLE_CLOUD_API_KEY}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        requests: [
-          {
-            image: { content: image_base64.replace(/^data:image\/[a-z]+;base64,/, '') },
-            features: [{ type: "TEXT_DETECTION" }]
-          }
-        ]
-      })
+    // ── 2. Rate limiting : max 5 scans/24h par compte ───────
+    const { count: scanCount } = await supabaseUser
+      .from('passport_scan_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('userId', userId)
+      .gte('scannedAt', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+
+    if ((scanCount ?? 0) >= MAX_SCANS_PER_DAY) {
+      return new Response(JSON.stringify({
+        error: `Limite de ${MAX_SCANS_PER_DAY} scans par jour atteinte. Réessayez demain.`,
+        error_code: 'RATE_LIMIT_EXCEEDED',
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 429,
+      });
+    }
+
+    // Log de la tentative (avant l'appel Vision pour compter même les échecs)
+    await supabaseUser.from('passport_scan_logs').insert({
+      userId,
+      success: false, // Mis à jour après si succès
+      scannedAt: new Date().toISOString(),
     });
+
+    // ── 3. Appel Google Cloud Vision API (OCR) ───────────────
+    const visionResponse = await fetch(
+      `https://vision.googleapis.com/v1/images:annotate?key=${GOOGLE_CLOUD_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requests: [{
+            image: { content: image_base64.replace(/^data:image\/[a-z]+;base64,/, '') },
+            features: [{ type: "TEXT_DETECTION" }],
+          }],
+        }),
+      }
+    );
 
     if (!visionResponse.ok) {
       const err = await visionResponse.text();
       throw new Error(`Google Vision API Error: ${err}`);
     }
 
-    const visionData    = await visionResponse.json();
-    const textAnnotation: string = visionData.responses[0]?.fullTextAnnotation?.text || "";
+    const visionData = await visionResponse.json();
+    const ocrText: string = visionData.responses[0]?.fullTextAnnotation?.text ?? '';
 
-    // Extraction des lignes MRZ depuis le texte OCR
-    const mrzLines = extractMrzLines(textAnnotation);
-
+    // ── 4. Extraction et parsing MRZ ─────────────────────────
+    const mrzLines = extractMrzLines(ocrText);
     if (!mrzLines) {
       return new Response(JSON.stringify({
         valide: false,
-        alertes: ["Impossible de localiser la bande MRZ dans l'image. Assurez-vous que le bas du passeport est visible et la mise au point correcte."],
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+        alertes: ["Impossible de localiser la bande MRZ. Assurez-vous que le bas du passeport est visible et la mise au point correcte."],
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const mrz     = parseMRZ(mrzLines.line1, mrzLines.line2);
-    const alertes = buildAlerts(mrz, date_retour);
+    const alertes = buildAlerts(mrz, date_retour ?? null);
+
+    // ── 5. Détection doublon numéro de passeport ─────────────
+    if (mrz.numero) {
+      const { data: existingPassport } = await supabaseUser
+        .from('passports')
+        .select('id, userId')
+        .eq('passportNumber', mrz.numero)
+        .maybeSingle();
+
+      if (existingPassport) {
+        if (existingPassport.userId !== userId) {
+          // Passeport déjà enregistré par un AUTRE compte → blocage strict
+          return new Response(JSON.stringify({
+            valide: false,
+            error: "Ce numéro de passeport est déjà associé à un autre compte. Si c'est une erreur, contactez le support.",
+            error_code: 'PASSPORT_ALREADY_REGISTERED',
+          }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            status: 409,
+          });
+        }
+        // Même userId → mise à jour autorisée (re-scan du même passeport)
+      }
+    }
+
+    // ── 6. Comparaison nom/profil (uniquement pour ownerType='self') ──
+    const ownerType = owner_type ?? 'self';
+    if (ownerType === 'self') {
+      const { data: profile } = await supabaseUser
+        .from('profiles')
+        .select('"firstName", "lastName"')
+        .eq('id', userId)
+        .single();
+
+      if (profile) {
+        const lastNameMatch  = namesMatch(mrz.nom, profile.lastName);
+        const firstNameMatch = namesMatch(mrz.prenom, profile.firstName);
+
+        if (!lastNameMatch || !firstNameMatch) {
+          // Non bloquant : alerte mais on continue
+          alertes.push(
+            "⚠️ Le nom sur ce passeport ne correspond pas exactement au profil enregistré. " +
+            "Si ce passeport vous appartient, vous pouvez continuer. Sinon, vérifiez que vous scannez le bon document."
+          );
+        }
+      }
+    }
+
+    // ── 7. Consentement obligatoire pour les proches ─────────
+    if (ownerType !== 'self' && !consent_declared) {
+      return new Response(JSON.stringify({
+        valide: false,
+        error: "Vous devez déclarer avoir obtenu le consentement du titulaire du passeport avant de continuer.",
+        error_code: 'CONSENT_REQUIRED',
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 403,
+      });
+    }
+
+    // ── 8. Succès — mettre à jour le log ─────────────────────
+    await supabaseUser
+      .from('passport_scan_logs')
+      .update({ success: true })
+      .eq('userId', userId)
+      .order('scannedAt', { ascending: false })
+      .limit(1);
 
     return new Response(JSON.stringify({
       valide:           mrz.valide,
@@ -215,18 +321,19 @@ serve(async (req) => {
       prenom:           mrz.prenom,
       date_naissance:   mrz.date_naissance,
       date_expiration:  mrz.date_expiration,
-      nationalite:      mrz.nationalite || nationalite || null,
+      nationalite:      mrz.nationalite,
       sexe:             mrz.sexe,
-      visa_requis:      destination === 'Japon' ? false : true,
+      visa_requis:      false, // TODO: connecter table visa_rules
       type_visa:        null,
       alertes,
       check_digits_ok:  mrz.check_digits_ok,
+      owner_type:       ownerType,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
 
   } catch (error: any) {
-    console.error('Erreur verify-passport:', error);
+    console.error('Erreur verify-passport:', error.message);
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,

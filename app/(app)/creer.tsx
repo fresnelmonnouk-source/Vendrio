@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { claudeService } from '../../services/claude';
 import { googlePlacesService, PlaceSuggestion } from '../../services/googlePlacesService';
 import { explorerService } from '../../services/explorerService';
@@ -106,6 +106,19 @@ export default function CreerScreen() {
   // États pour Google Places
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
+
+  // Reset complet à chaque fois que l'écran prend le focus
+  useFocusEffect(
+    useCallback(() => {
+      setCurrentStep(1);
+      setMessages([{ id: 'q1', isBot: true, text: QUESTIONS[0].text, questionId: 1 }]);
+      setAnswers({});
+      setInputText('');
+      setMultiSelection([]);
+      setIsGenerating(false);
+      setSuggestions([]);
+    }, [])
+  );
 
   // Gérer la destination pré-remplie
   useEffect(() => {

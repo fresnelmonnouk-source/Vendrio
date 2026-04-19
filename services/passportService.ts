@@ -1,32 +1,43 @@
 // ─────────────────────────────────────────────────────────────
 // services/passportService.ts — TravelFlow AI V1.0
 // Service de scan et vérification passeport
-// En V1 : mock data → à connecter à Edge Function verify-passport en S8 prod
+// Sécurité renforcée : rate limiting, doublons, ownership
 // ─────────────────────────────────────────────────────────────
 
 import { PassportData, PassportScanResult, PassportAlert } from '../types/passport';
 import { supabase } from './supabase';
 
+export type OwnerType = 'self' | 'spouse' | 'child' | 'other';
+
+export interface TravelCompanion {
+  id: string;
+  userId: string;
+  relationship: 'spouse' | 'child' | 'other';
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: string;
+  consentDeclared: boolean;
+  createdAt: string;
+}
+
 // ─── Helpers ─────────────────────────────────────────────────
 
 const getMonthsUntil = (dateString: string): number => {
   const target = new Date(dateString);
-  const now = new Date();
+  const now    = new Date();
   return (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
 };
 
-const buildAlerts = (
+const buildLocalAlerts = (
   expiryDate: string,
   returnDate: string,
   visaRequired: boolean,
   visaType: string | null,
 ): PassportAlert[] => {
   const alerts: PassportAlert[] = [];
-  const monthsToExpiry = getMonthsUntil(expiryDate);
-  const returnDateObj = new Date(returnDate);
-  const expiryDateObj = new Date(expiryDate);
-
-  // Alerte expiration < 6 mois après retour
+  const monthsToExpiry    = getMonthsUntil(expiryDate);
+  const returnDateObj     = new Date(returnDate);
+  const expiryDateObj     = new Date(expiryDate);
   const sixMonthsAfterReturn = new Date(returnDateObj);
   sixMonthsAfterReturn.setMonth(sixMonthsAfterReturn.getMonth() + 6);
 
@@ -34,24 +45,22 @@ const buildAlerts = (
     alerts.push({
       type: 'validity_insufficient',
       severity: 'critical',
-      message:
-        'Votre passeport expire dans moins de 6 mois après votre retour. Renouvelez-le avant le voyage.',
+      message: 'Le passeport expire dans moins de 6 mois après le retour. Un renouvellement est nécessaire avant le voyage.',
       actionLabel: 'Informations renouvellement',
     });
   } else if (monthsToExpiry < 12) {
     alerts.push({
       type: 'expiry',
       severity: 'warning',
-      message: `Votre passeport expire dans ${monthsToExpiry} mois. Vérifiez les exigences de votre destination.`,
+      message: `Le passeport expire dans ${monthsToExpiry} mois. Vérifiez les exigences de la destination.`,
     });
   }
 
-  // Alerte visa requis
   if (visaRequired) {
     alerts.push({
       type: 'visa_required',
       severity: 'warning',
-      message: `Un visa ${visaType || ''} est requis pour cette destination. Faites la demande dès maintenant.`,
+      message: `Un visa ${visaType || ''} est requis pour cette destination.`,
       actionLabel: 'Comment obtenir le visa',
     });
   }
@@ -63,57 +72,79 @@ const buildAlerts = (
 
 export const passportService = {
   /**
-   * Simule le scan d'un passeport (OCR MRZ).
-   * En production : appel Edge Function verify-passport → Google Cloud Vision.
+   * Scanner un passeport via Google Cloud Vision (OCR MRZ).
+   * Supporte le passeport du titulaire du compte ET ceux de ses proches.
+   *
+   * @param imageBase64   - Image en base64
+   * @param voyageId      - ID du voyage lié
+   * @param destination   - Destination pour calcul visa
+   * @param returnDate    - Date de retour (ISO) pour alerte 6 mois
+   * @param ownerType     - 'self' | 'spouse' | 'child' | 'other'
+   * @param companionId   - ID du proche si ownerType != 'self'
+   * @param consentDeclared - true si l'utilisateur a coché la case
    */
   scanPassport: async (
     imageBase64: string,
     voyageId: string,
     destination: string,
     returnDate: string,
+    ownerType: OwnerType = 'self',
+    companionId?: string,
+    consentDeclared?: boolean,
   ): Promise<PassportScanResult> => {
     try {
       const { data, error } = await supabase.functions.invoke('verify-passport', {
-        body: { 
-          image_base64: imageBase64,
+        body: {
+          image_base64:      imageBase64,
           destination,
-          date_retour: returnDate
+          date_retour:       returnDate,
+          owner_type:        ownerType,
+          companion_id:      companionId ?? null,
+          consent_declared:  consentDeclared ?? (ownerType === 'self'),
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        // Erreurs métier spécifiques
+        const errCode = (data as any)?.error_code;
+        if (errCode === 'RATE_LIMIT_EXCEEDED')         return { success: false, error: 'rate_limit' };
+        if (errCode === 'PASSPORT_ALREADY_REGISTERED') return { success: false, error: 'duplicate_passport' };
+        if (errCode === 'CONSENT_REQUIRED')            return { success: false, error: 'consent_required' };
+        throw error;
+      }
 
-      // Transformation des données reçues en PassportData
       const expiryDate = data.date_expiration || '2030-01-01';
-      const alertsData = data.alertes || [];
-      const alerts = alertsData.map((msg: string) => ({
-        type: msg.includes('floue') ? 'info' : 'validity_insufficient',
-        severity: 'warning',
-        message: msg
+      const serverAlertes: string[] = data.alertes || [];
+      const alerts: PassportAlert[] = serverAlertes.map((msg: string) => ({
+        type:     msg.includes('CRITIQUE') ? 'validity_insufficient' : msg.includes('⚠️') ? 'info' : 'expiry',
+        severity: msg.includes('CRITIQUE') ? 'critical' : 'warning',
+        message:  msg,
       }));
 
-      // Ajout des alertes automatiques basées sur la date
-      const dateAlerts = buildAlerts(expiryDate, returnDate, data.visa_requis, data.type_visa);
-      const combinedAlerts = [...alerts, ...dateAlerts];
+      const dateAlerts = buildLocalAlerts(expiryDate, returnDate, data.visa_requis, data.type_visa);
+      const allAlerts  = [...alerts, ...dateAlerts];
+
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || 'unknown';
 
       const passport: PassportData = {
-        id: 'passport-' + Date.now(),
+        id:                 'passport-' + Date.now(),
         voyageId,
-        userId: (await supabase.auth.getUser()).data.user?.id || 'unknown',
-        lastName: data.nom || 'INCONNU',
-        firstName: data.prenom || 'INCONNU',
-        passportNumber: data.numero || 'N/A',
-        nationality: data.nationalite || 'FRA',
-        birthDate: '1990-01-01', // Par défaut si non parsé
+        userId,
+        lastName:           data.nom     || 'INCONNU',
+        firstName:          data.prenom  || 'INCONNU',
+        passportNumber:     data.numero  || 'N/A',
+        nationality:        data.nationalite || 'UNK',
+        birthDate:          data.date_naissance || '1990-01-01',
         expiryDate,
-        gender: 'X',
-        isValid: data.valide,
-        isExpirySufficient: combinedAlerts.every((a) => a.type !== 'validity_insufficient'),
-        visaRequired: data.visa_requis,
-        visaType: data.type_visa,
-        alerts: combinedAlerts,
-        scannedAt: new Date().toISOString(),
-        imageUrl: null,
+        gender:             (data.sexe as 'M' | 'F') || 'X',
+        isValid:            data.valide,
+        isExpirySufficient: allAlerts.every((a) => a.type !== 'validity_insufficient'),
+        visaRequired:       data.visa_requis,
+        visaType:           data.type_visa,
+        alerts:             allAlerts,
+        scannedAt:          new Date().toISOString(),
+        imageUrl:           null,
       };
 
       return { success: true, data: passport };
@@ -124,7 +155,7 @@ export const passportService = {
   },
 
   /**
-   * Récupère les données passeport stockées pour un voyage.
+   * Récupère les données passeport pour un voyage.
    */
   getPassportForVoyage: async (
     voyageId: string,
@@ -134,23 +165,110 @@ export const passportService = {
         .from('passports')
         .select('*')
         .eq('voyageId', voyageId)
+        .eq('ownerType', 'self')  // Passeport principal du titulaire
         .maybeSingle();
 
       if (error) throw error;
-      if (!data) return { error: "Aucun passeport trouvé pour ce voyage." };
+      if (!data) return { error: 'Aucun passeport trouvé pour ce voyage.' };
 
-      // Reconstruire les alertes basées sur les dates actuelles
-      const returnDate = data.date_retour || '2030-01-01'; // À récupérer du voyage idéalement
-      const dateAlerts = buildAlerts(data.expiryDate, returnDate, data.visaRequired, data.visaType);
+      const returnDate  = data.date_retour || '2030-01-01';
+      const dateAlerts  = buildLocalAlerts(data.expiryDate, returnDate, data.visaRequired, data.visaType);
 
-      return { 
-        data: { 
-          ...data, 
-          alerts: [...(data.alerts || []), ...dateAlerts] 
-        } 
-      };
+      return { data: { ...data, alerts: [...(data.alerts || []), ...dateAlerts] } };
     } catch (error: any) {
       console.error('[PassportService] Erreur get:', error.message);
+      return { error: error.message };
+    }
+  },
+
+  // ─── Gestion des proches ────────────────────────────────────
+
+  /**
+   * Récupère tous les proches de l'utilisateur connecté.
+   */
+  getCompanions: async (): Promise<{ data?: TravelCompanion[]; error?: string }> => {
+    try {
+      const { data, error } = await supabase
+        .from('travel_companions')
+        .select('*')
+        .order('createdAt', { ascending: true });
+
+      if (error) throw error;
+      return { data: data as TravelCompanion[] };
+    } catch (error: any) {
+      return { error: error.message };
+    }
+  },
+
+  /**
+   * Ajouter un proche.
+   */
+  addCompanion: async (companion: {
+    relationship: 'spouse' | 'child' | 'other';
+    firstName: string;
+    lastName: string;
+    dateOfBirth?: string;
+    consentText: string;
+  }): Promise<{ data?: TravelCompanion; error?: string }> => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Non authentifié');
+
+      const { data, error } = await supabase
+        .from('travel_companions')
+        .insert({
+          userId:          user.id,
+          relationship:    companion.relationship,
+          firstName:       companion.firstName,
+          lastName:        companion.lastName,
+          dateOfBirth:     companion.dateOfBirth ?? null,
+          consentDeclared: true,
+          consentText:     companion.consentText,
+          consentAt:       new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { data: data as TravelCompanion };
+    } catch (error: any) {
+      return { error: error.message };
+    }
+  },
+
+  /**
+   * Supprimer un proche et ses passeports associés (CASCADE en DB).
+   */
+  removeCompanion: async (companionId: string): Promise<{ error?: string }> => {
+    try {
+      const { error } = await supabase
+        .from('travel_companions')
+        .delete()
+        .eq('id', companionId);
+
+      if (error) throw error;
+      return {};
+    } catch (error: any) {
+      return { error: error.message };
+    }
+  },
+
+  /**
+   * Récupère les passeports d'un proche spécifique.
+   */
+  getPassportsForCompanion: async (
+    companionId: string,
+  ): Promise<{ data?: PassportData[]; error?: string }> => {
+    try {
+      const { data, error } = await supabase
+        .from('passports')
+        .select('*')
+        .eq('companionId', companionId)
+        .order('scannedAt', { ascending: false });
+
+      if (error) throw error;
+      return { data: data as PassportData[] };
+    } catch (error: any) {
       return { error: error.message };
     }
   },

@@ -11,6 +11,7 @@ interface VoyageState {
   // Actions
   fetchVoyages: () => Promise<void>;
   fetchVoyageActif: () => Promise<void>;
+  deleteVoyage: (id: string) => Promise<void>;
   setVoyages: (voyages: Voyage[]) => void;
   setVoyageActif: (voyage: Voyage | null) => void;
 }
@@ -46,6 +47,13 @@ export const useVoyageStore = create<VoyageState>((set) => ({
       set({ error: err.message });
     } finally {
       set({ isLoading: false });
+    }
+  },
+
+  deleteVoyage: async (id: string) => {
+    const { error } = await voyageService.deleteVoyage(id);
+    if (!error) {
+      set((state) => ({ voyages: state.voyages.filter((v) => v.id !== id) }));
     }
   },
 

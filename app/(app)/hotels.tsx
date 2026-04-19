@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
   ActivityIndicator, Image, Platform, Modal,
@@ -22,9 +22,9 @@ const BOARD_LABELS: Record<string, string> = {
 
 export default function HotelsScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ iataCode?: string; checkIn?: string; checkOut?: string }>();
+  const params = useLocalSearchParams<{ iataCode?: string; checkIn?: string; checkOut?: string; city?: string; hotelName?: string }>();
 
-  const [cityText, setCityText] = useState(params.iataCode || '');
+  const [cityText, setCityText] = useState(params.city || params.iataCode || '');
   const [iataCode, setIataCode] = useState(params.iataCode || '');
   const [showCitySuggestions, setShowCitySuggestions] = useState(false);
   const [checkIn, setCheckIn] = useState(params.checkIn || '');
@@ -38,6 +38,16 @@ export default function HotelsScreen() {
   // Date picker
   const [showDatePicker, setShowDatePicker] = useState<'checkin' | 'checkout' | null>(null);
   const [pickerDate, setPickerDate] = useState(new Date());
+
+  useEffect(() => {
+    if (params.city) {
+      const matches = searchCities(params.city);
+      if (matches.length > 0) {
+        setCityText(matches[0].city);
+        setIataCode(matches[0].iata);
+      }
+    }
+  }, []);
 
   const citySuggestions: CityOption[] = showCitySuggestions ? searchCities(cityText) : [];
 
@@ -139,6 +149,15 @@ export default function HotelsScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
+        {!!params.hotelName && (
+          <View className="mx-6 mt-4 bg-orange-50 rounded-2xl p-4 border border-orange-100 flex-row items-center">
+            <Ionicons name="sparkles" size={18} color="#FF6B35" />
+            <View className="ml-3 flex-1">
+              <Text className="text-xs text-orange-400 font-bold uppercase mb-0.5">Suggéré par KIKO</Text>
+              <Text className="text-gray-800 font-bold">{params.hotelName}</Text>
+            </View>
+          </View>
+        )}
         <View className="mx-6 mt-5 bg-gray-50 rounded-3xl p-5 border border-gray-100">
           <View className="bg-white rounded-2xl px-4 py-3 border border-gray-100 mb-1">
             <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Ville de destination</Text>

@@ -79,7 +79,7 @@ export const claudeService = {
         return { error: `Réponse invalide du serveur : ${text.slice(0, 100)}` };
       }
 
-      if (!res.ok) return { error: data.error || `Erreur ${res.status}` };
+      if (!res.ok) return { error: data.error || data.message || `Erreur ${res.status}` };
       if (!data.jours) return { error: "La réponse de l'IA ne contient pas de programme" };
 
       const mapped = mapAnswers(answers);
