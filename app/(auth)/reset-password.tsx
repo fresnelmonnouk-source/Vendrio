@@ -88,6 +88,7 @@ export default function ResetPasswordScreen() {
               placeholder="••••••••"
               placeholderTextColor="#9CA3AF"
               secureTextEntry
+              contextMenuHidden={true}
               value={password}
               onChangeText={setPassword}
               editable={status !== 'success' && status !== 'loading'}
@@ -101,6 +102,7 @@ export default function ResetPasswordScreen() {
               placeholder="••••••••"
               placeholderTextColor="#9CA3AF"
               secureTextEntry
+              contextMenuHidden={true}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               editable={status !== 'success' && status !== 'loading'}

@@ -79,6 +79,7 @@ export default function LoginScreen() {
               placeholder="••••••••"
               placeholderTextColor="#9CA3AF"
               secureTextEntry
+              contextMenuHidden={true}
               value={password}
               onChangeText={setPassword}
             />

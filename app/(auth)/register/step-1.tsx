@@ -303,6 +303,7 @@ export default function RegisterStep1() {
                 className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 pr-12 text-gray-900 font-body text-base"
                 placeholder="12 caractères minimum"
                 secureTextEntry={!showPassword}
+                contextMenuHidden={true}
                 placeholderTextColor="#9CA3AF"
                 value={password}
                 onChangeText={setPassword}
@@ -325,6 +326,7 @@ export default function RegisterStep1() {
               className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
               placeholder="••••••••"
               secureTextEntry
+              contextMenuHidden={true}
               placeholderTextColor="#9CA3AF"
               value={repeatPassword}
               onChangeText={setRepeatPassword}

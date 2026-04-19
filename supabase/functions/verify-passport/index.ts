@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -149,7 +148,7 @@ function namesMatch(mrzName: string | null, profileName: string | null): boolean
 
 // ─────────────────────────────────────────────────────────────
 
-serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -307,12 +306,19 @@ serve(async (req) => {
     }
 
     // ── 8. Succès — mettre à jour le log ─────────────────────
-    await supabaseUser
+    const { data: lastLog } = await supabaseUser
       .from('passport_scan_logs')
-      .update({ success: true })
+      .select('id')
       .eq('userId', userId)
       .order('scannedAt', { ascending: false })
-      .limit(1);
+      .limit(1)
+      .maybeSingle();
+    if (lastLog?.id) {
+      await supabaseUser
+        .from('passport_scan_logs')
+        .update({ success: true })
+        .eq('id', lastLog.id);
+    }
 
     return new Response(JSON.stringify({
       valide:           mrz.valide,

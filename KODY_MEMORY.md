@@ -9,8 +9,8 @@ KODY_MEMORY.md — Version 2.0
 
 # Date de création : 2026-04-04
 # Dernière mise à jour : 2026-04-18
-# Session numéro : 35
-# Version : v6.0 (Explorer Mondial + Duffel Booking)
+# Session numéro : 36
+# Version : v6.1 (Sécurité Passeport & Profil Famille)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -52,9 +52,9 @@ PROTOCOLE DE MODIFICATION :
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 PHASE EN COURS    : [5] — Post-Lancement & Optimisations (V2.0)
-SEMAINE EN COURS  : Sessions 33–35
-TÂCHE EN COURS    : Explorer Mondial + Intégration Duffel (vols & hôtels)
-PROGRESSION       : 100% (V2.0 Gold Master)
+SEMAINE EN COURS  : Sessions 33–36
+TÂCHE EN COURS    : Sécurité Passeport & Profil Famille
+PROGRESSION       : 100%
 PROCHAINE TÂCHE   : Tests Duffel en mode test + Monétisation
 STATUT GLOBAL     : [🟢 V2.0 prête — Explorer mondial + Booking Duffel complet]
 
@@ -161,6 +161,11 @@ Toute régression = bug bloquant priorité absolue.
   ✅ **Accueil : Section "Réserver" (Vols / Hôtels / Billets) dans les deux états** — S35
   ✅ **Programme : Bouton "Réserver" sur chaque hébergement → Hotels pré-rempli** — S35
   ✅ **Profil : Lien "Mes réservations" dans section Mes Voyages** — S35
+  ✅ **Sécurité BDD** : Tables travel_companions et passport_scan_logs avec alertes et contraintes strictes. — S36
+  ✅ **Auth UX** : Champs étendus à l'inscription (DOB, Téléphone, Nationalité). — S36
+  ✅ **Auth UX / Famille** : Écran d'ajout de proches `step-2b` avec consentement explicite RGPD — S36
+  ✅ **Profil** : Nouvel écran "Mes Proches" intégré pour la gestion continue de la famille — S36
+  ✅ **Backend / Passeport** : Edge Function `verify-passport` durcie (Rate limiting 5/j, blocage doublons inter-comptes, gestion des scans famille) — S36
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -715,6 +720,7 @@ app/(auth)/splash.tsx → ⏳ S3
 app/(auth)/onboarding.tsx → ⏳ S3
 app/(auth)/login.tsx → ⏳ S3
 app/(auth)/register/ → ✅ Complet
+app/(auth)/register/step-2b.tsx → ✅ Complet
 app/(auth)/verify-email.tsx → ✅ Complet
 app/(auth)/forgot-password → ⏳ S3
 
@@ -740,6 +746,7 @@ app/(app)/bot-voyage/[id].tsx → ✅ Complet (Redesign S21)
 ### Écrans Profil
 
 app/(profil)/profil.tsx → ✅ Complet (+ lien Mes réservations S35)
+app/(profil)/mes-proches.tsx → ✅ Complet
 app/(profil)/parametres.tsx → ✅ Complet (Modals)
 app/(profil)/historique.tsx → ✅ Complet
 app/(profil)/favoris.tsx → ✅ Complet
@@ -784,7 +791,7 @@ services/passportService.ts → ✅ Complet
 
 supabase/functions/
 generate-programme/ → ⏳ S6
-verify-passport/ → ⏳ S8
+verify-passport/ → ✅ Déployé (S36)
 send-push/ → ⏳ S4
 pretrip-scheduler/ → ⏳ S8
 posttrip-trigger/ → ⏳ S9
@@ -1696,4 +1703,11 @@ Validé par : Fresnel (oui)
     — `app/(app)/_layout.tsx` (6 nouveaux écrans masqués de la tab bar)
   Bloquants  : Aucun.
   Prochaine  : Tests Duffel en mode test + intégration paiement production.
+  Validé par : Fresnel [oui]
+
+### Session 36 — 2026-04-19
+  Tâche      : Sécurité Passeport & Ajout Profil Famille (RGPD)
+  Progression: 100%
+  Livré      : SQL Schema, authService, step-1, step-2b, mes-proches, verify-passport, passportService
+  Décisions  : Nom et Prénom séparés sur des pleines rangées (UI step-1)
   Validé par : Fresnel [oui]

@@ -11,7 +11,7 @@ const translateError = (message: string): string => {
     return "Votre adresse email n'est pas encore confirmée. Vérifiez vos messages.";
   }
   if (msg.includes('user already registered')) {
-    return "Cette adresse email est déjà associée à un compte.";
+    return "Cet email est déjà lié à un compte.";
   }
   if (msg.includes('token has expired')) {
     return "Le code de vérification a expiré. Veuillez demander un nouveau code.";
@@ -97,6 +97,10 @@ export const authService = {
 
     if (error) {
       return { success: false, error: translateError(error.message) };
+    }
+
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      return { success: false, error: "Cet email est déjà lié à un compte." };
     }
 
     return { success: true, user: data.user };

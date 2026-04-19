@@ -72,21 +72,25 @@ alter table travel_companions    enable row level security;
 alter table passport_scan_logs   enable row level security;
 
 -- Chaque utilisateur ne voit et ne modifie QUE ses propres proches
+drop policy if exists "own_companions" on travel_companions;
 create policy "own_companions"
   on travel_companions for all
   using (auth.uid() = "userId");
 
 -- Chaque utilisateur ne voit que ses propres logs de scan
+drop policy if exists "own_scan_logs" on passport_scan_logs;
 create policy "own_scan_logs"
   on passport_scan_logs for all
   using (auth.uid() = "userId");
 
 -- ─── 7. MISE À JOUR DU TRIGGER PROFIL ────────────────────────
 -- Stocker les nouveaux champs lors de l'inscription
-create or replace function handle_new_user()
-returns trigger language plpgsql security definer as $$
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer
+set search_path = ''
+as $$
 begin
-  insert into profiles (
+  insert into public.profiles (
     id, "firstName", "lastName", "copilotName", role,
     phone, "dateOfBirth", nationality
   )
@@ -97,11 +101,7 @@ begin
     coalesce(new.raw_user_meta_data->>'copilotName', 'KIKO'),
     coalesce(new.raw_user_meta_data->>'role', 'traveler'),
     new.raw_user_meta_data->>'phone',
-    case
-      when new.raw_user_meta_data->>'dateOfBirth' is not null
-      then (new.raw_user_meta_data->>'dateOfBirth')::date
-      else null
-    end,
+    nullif(trim(new.raw_user_meta_data->>'dateOfBirth'), '')::date,
     new.raw_user_meta_data->>'nationality'
   )
   on conflict (id) do update set

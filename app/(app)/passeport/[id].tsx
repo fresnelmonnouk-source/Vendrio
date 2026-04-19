@@ -20,6 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Camera, CameraType } from 'expo-camera';
 import { passportService } from '../../../services/passportService';
 import { PassportData, PassportAlert } from '../../../types/passport';
+import { supabase } from '../../../services/supabase';
 
 // ─── Alert Card Component ─────────────────────────────────────
 
@@ -106,8 +107,23 @@ export default function PasseportScreen() {
   const [passport, setPassport] = useState<PassportData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [permission, requestPermission] = Camera.useCameraPermissions();
+  const [voyageDestination, setVoyageDestination] = useState('');
+  const [voyageReturnDate, setVoyageReturnDate] = useState('2030-01-01');
 
   useEffect(() => {
+    const loadVoyage = async () => {
+      if (!id) return;
+      const { data } = await supabase
+        .from('voyages')
+        .select('destination, endDate')
+        .eq('id', id)
+        .maybeSingle();
+      if (data) {
+        setVoyageDestination(data.destination || '');
+        setVoyageReturnDate(data.endDate || '2030-01-01');
+      }
+    };
+    loadVoyage();
     loadPassport();
   }, []);
 
@@ -151,9 +167,9 @@ export default function PasseportScreen() {
     try {
       const result = await passportService.scanPassport(
         'real_base64_capture_placeholder',
-        id ?? 'v-1',
-        'Japon',
-        '2026-06-26',
+        id ?? '',
+        voyageDestination,
+        voyageReturnDate,
       );
       if (result.success && result.data) {
         setPassport(result.data);
@@ -245,7 +261,7 @@ export default function PasseportScreen() {
             <Ionicons name="arrow-back" size={22} color="#374151" />
           </TouchableOpacity>
           <Text className="font-bold text-gray-800 text-2xl">Mon Passeport</Text>
-          <Text className="text-gray-500 font-medium mt-1">Japon Authentique</Text>
+          <Text className="text-gray-500 font-medium mt-1">{voyageDestination || '—'}</Text>
         </View>
 
         <ScrollView className="flex-1 px-6 pt-8" showsVerticalScrollIndicator={false}>
@@ -400,7 +416,7 @@ export default function PasseportScreen() {
               <View className="w-10 h-10 bg-blue-50 rounded-full items-center justify-center mr-3">
                 <Ionicons name="globe" size={20} color="#3B82F6" />
               </View>
-              <Text className="font-bold text-gray-800 text-lg">Règles d'entrée — Japon</Text>
+              <Text className="font-bold text-gray-800 text-lg">Règles d'entrée — {voyageDestination || 'Destination'}</Text>
             </View>
 
             <View className="bg-green-50 border border-green-200 rounded-xl p-4 mb-3">

@@ -127,23 +127,54 @@ export const passportService = {
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id || 'unknown';
 
+      const isExpirySufficient = allAlerts.every((a) => a.type !== 'validity_insufficient');
+      const scannedAt = new Date().toISOString();
+
+      // Sauvegarder dans Supabase (upsert sur passportNumber)
+      const { data: saved, error: saveError } = await supabase
+        .from('passports')
+        .upsert({
+          voyageId,
+          userId,
+          lastName:           data.nom          || 'INCONNU',
+          firstName:          data.prenom        || 'INCONNU',
+          passportNumber:     data.numero        || 'N/A',
+          nationality:        data.nationalite   || 'UNK',
+          birthDate:          data.date_naissance || '1990-01-01',
+          expiryDate,
+          gender:             (data.sexe as 'M' | 'F' | 'X') || 'X',
+          isValid:            data.valide,
+          isExpirySufficient,
+          visaRequired:       data.visa_requis   || false,
+          visaType:           data.type_visa     || null,
+          alerts:             allAlerts,
+          scannedAt,
+          ownerType:          ownerType,
+          companionId:        companionId        || null,
+          consentDeclared:    consentDeclared    ?? (ownerType === 'self'),
+        }, { onConflict: 'passportNumber' })
+        .select()
+        .single();
+
+      if (saveError) console.error('[PassportService] Erreur save:', saveError.message);
+
       const passport: PassportData = {
-        id:                 'passport-' + Date.now(),
+        id:                 saved?.id || 'passport-' + Date.now(),
         voyageId,
         userId,
-        lastName:           data.nom     || 'INCONNU',
-        firstName:          data.prenom  || 'INCONNU',
-        passportNumber:     data.numero  || 'N/A',
-        nationality:        data.nationalite || 'UNK',
+        lastName:           data.nom          || 'INCONNU',
+        firstName:          data.prenom        || 'INCONNU',
+        passportNumber:     data.numero        || 'N/A',
+        nationality:        data.nationalite   || 'UNK',
         birthDate:          data.date_naissance || '1990-01-01',
         expiryDate,
         gender:             (data.sexe as 'M' | 'F') || 'X',
         isValid:            data.valide,
-        isExpirySufficient: allAlerts.every((a) => a.type !== 'validity_insufficient'),
-        visaRequired:       data.visa_requis,
-        visaType:           data.type_visa,
+        isExpirySufficient,
+        visaRequired:       data.visa_requis   || false,
+        visaType:           data.type_visa     || null,
         alerts:             allAlerts,
-        scannedAt:          new Date().toISOString(),
+        scannedAt,
         imageUrl:           null,
       };
 
@@ -169,10 +200,17 @@ export const passportService = {
         .maybeSingle();
 
       if (error) throw error;
-      if (!data) return { error: 'Aucun passeport trouvé pour ce voyage.' };
+      if (!data) return {};
 
-      const returnDate  = data.date_retour || '2030-01-01';
-      const dateAlerts  = buildLocalAlerts(data.expiryDate, returnDate, data.visaRequired, data.visaType);
+      // Récupérer la date de fin du voyage pour le calcul des 6 mois
+      const { data: voyage } = await supabase
+        .from('voyages')
+        .select('endDate')
+        .eq('id', voyageId)
+        .maybeSingle();
+
+      const returnDate = voyage?.endDate || '2030-01-01';
+      const dateAlerts = buildLocalAlerts(data.expiryDate, returnDate, data.visaRequired, data.visaType);
 
       return { data: { ...data, alerts: [...(data.alerts || []), ...dateAlerts] } };
     } catch (error: any) {
