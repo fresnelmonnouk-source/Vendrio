@@ -16,6 +16,7 @@ export interface TravelCompanion {
   firstName: string;
   lastName: string;
   dateOfBirth?: string;
+  gender?: 'M' | 'F' | 'X';
   consentDeclared: boolean;
   createdAt: string;
 }
@@ -105,12 +106,22 @@ export const passportService = {
       });
 
       if (error) {
-        // Erreurs métier spécifiques
+        // Tenter de récupérer le message d'erreur JSON renvoyé par l'Edge Function
+        let errorMessage = error.message;
+        try {
+          // Si Supabase renvoie un objet avec un champ error dans les données (ou si c'est déjà destructuré)
+          const dataError = (data as any)?.error;
+          if (dataError) errorMessage = dataError;
+        } catch (e) {
+          // On garde error.message par défaut
+        }
+
         const errCode = (data as any)?.error_code;
-        if (errCode === 'RATE_LIMIT_EXCEEDED')         return { success: false, error: 'rate_limit' };
-        if (errCode === 'PASSPORT_ALREADY_REGISTERED') return { success: false, error: 'duplicate_passport' };
-        if (errCode === 'CONSENT_REQUIRED')            return { success: false, error: 'consent_required' };
-        throw error;
+        if (errCode === 'RATE_LIMIT_EXCEEDED')         return { success: false, error: errorMessage || 'rate_limit' };
+        if (errCode === 'PASSPORT_ALREADY_REGISTERED') return { success: false, error: errorMessage || 'duplicate_passport' };
+        if (errCode === 'CONSENT_REQUIRED')            return { success: false, error: errorMessage || 'consent_required' };
+        
+        throw new Error(errorMessage);
       }
 
       const expiryDate = data.date_expiration || '2030-01-01';
@@ -246,6 +257,7 @@ export const passportService = {
     firstName: string;
     lastName: string;
     dateOfBirth?: string;
+    gender?: 'M' | 'F' | 'X';
     consentText: string;
   }): Promise<{ data?: TravelCompanion; error?: string }> => {
     try {
@@ -260,6 +272,7 @@ export const passportService = {
           firstName:       companion.firstName,
           lastName:        companion.lastName,
           dateOfBirth:     companion.dateOfBirth ?? null,
+          gender:          companion.gender ?? null,
           consentDeclared: true,
           consentText:     companion.consentText,
           consentAt:       new Date().toISOString(),

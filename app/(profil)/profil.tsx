@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, ActivityIndicator, Linking, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -6,7 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuthStore } from '../../stores/authStore';
 import { useCopilotStore } from '../../stores/copilotStore';
+import { useVoyageStore } from '../../stores/voyageStore';
 import { authService } from '../../services/authService';
+import * as ImagePicker from 'expo-image-picker';
 
 // ─── Stat Card ────────────────────────────────────────────────
 
@@ -129,10 +131,24 @@ export default function ProfilScreen() {
   const router = useRouter();
   const { user, profile } = useAuthStore();
   const { botName, setBotName } = useCopilotStore();
+  const { voyages, fetchVoyages } = useVoyageStore();
+
+  useEffect(() => { fetchVoyages(); }, []);
+
+  const statVoyages = voyages.filter(v => v.status === 'completed' || v.status === 'active').length;
+  const statPays = new Set(voyages.flatMap(v => v.countries ?? [])).size;
+  const statJours = voyages
+    .filter(v => v.status === 'completed')
+    .reduce((sum, v) => sum + Math.ceil((new Date(v.endDate).getTime() - new Date(v.startDate).getTime()) / 86400000), 0);
+  const npsValues = voyages.map(v => v.nps).filter((n): n is number => n != null);
+  const statNps = npsValues.length > 0 ? (npsValues.reduce((a, b) => a + b, 0) / npsValues.length).toFixed(1) : '—';
+
+  const GENDER_LABELS = { M: 'Masculin', F: 'Féminin', X: 'Autre' };
 
   const [modalType, setModalType] = useState<'profile' | 'bot' | 'help' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const openModal = (type: 'profile' | 'bot' | 'help') => {
     setErrorMsg(null);
@@ -170,10 +186,41 @@ export default function ProfilScreen() {
     }
   };
 
+  const handlePickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      alert("Nous avons besoin de votre permission pour accéder à vos photos.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled && result.assets[0].uri) {
+      setUploading(true);
+      try {
+        const { success, publicUrl, error } = await authService.uploadAvatar(user!.id, result.assets[0].uri);
+        if (success && publicUrl) {
+          await authService.updateProfile({ avatarUrl: publicUrl });
+        } else {
+          alert(error || "Erreur lors de l'upload de l'image.");
+        }
+      } catch (e) {
+        alert("Une erreur est survenue lors de l'upload.");
+      } finally {
+        setUploading(false);
+      }
+    }
+  };
+
   const firstName = profile?.firstName || user?.email?.split('@')[0] || 'Voyageur';
   const lastName = profile?.lastName || '';
   const email = user?.email || '';
-  const avatarUrl = profile?.avatarUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80';
+  const avatarUrl = profile?.avatarUrl ?? null;
 
   return (
     <SafeAreaView className="flex-1 bg-[#F7F7F5]">
@@ -188,7 +235,8 @@ export default function ProfilScreen() {
               style={{
                 width: 96, height: 96, borderRadius: 9999,
                 shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-                shadowRadius: 10, shadowOpacity: 0.2, elevation: 8,
+                shadowRadius: 10, shadowOpacity: 0.2,
+                ...(Platform.OS === 'android' ? { elevation: 8 } : {}),
               }}
             >
               <View
@@ -198,13 +246,26 @@ export default function ProfilScreen() {
                   overflow: 'hidden',
                 }}
               >
-                <Image
-                  source={{ uri: avatarUrl }}
-                  style={{ width: '100%', height: '100%' }}
-                />
+                {avatarUrl ? (
+                  <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} />
+                ) : (
+                  <View style={{ width: '100%', height: '100%', backgroundColor: '#FFE8DC', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 32 }}>
+                      {firstName?.charAt(0)?.toUpperCase() ?? '?'}
+                    </Text>
+                  </View>
+                )}
+                {uploading && (
+                  <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+                    <ActivityIndicator color="#FF6B35" />
+                  </View>
+                )}
               </View>
             </View>
-            <TouchableOpacity className="absolute bottom-0 right-0 bg-white w-8 h-8 rounded-full items-center justify-center shadow-md">
+            <TouchableOpacity 
+              onPress={handlePickImage}
+              className="absolute bottom-0 right-0 bg-white w-8 h-8 rounded-full items-center justify-center shadow-md"
+            >
               <Ionicons name="camera" size={14} color="#FF6B35" />
             </TouchableOpacity>
           </View>
@@ -220,13 +281,51 @@ export default function ProfilScreen() {
         </LinearGradient>
 
         <View className="flex-row px-4 -mt-5 mb-6">
-          <StatCard icon="airplane" value="3" label="Voyages" color="#FF6B35" />
-          <StatCard icon="globe" value="8" label="Pays" color="#7C3AED" />
-          <StatCard icon="calendar" value="47" label="Jours" color="#3B82F6" />
-          <StatCard icon="star" value="9.2" label="NPS moy." color="#F59E0B" />
+          <StatCard icon="airplane" value={statVoyages} label="Voyages" color="#FF6B35" />
+          <StatCard icon="globe" value={statPays} label="Pays" color="#7C3AED" />
+          <StatCard icon="calendar" value={statJours} label="Jours" color="#3B82F6" />
+          <StatCard icon="star" value={statNps} label="NPS moy." color="#F59E0B" />
         </View>
 
         {/* Sections */}
+
+        <View className="px-4 mb-6">
+          <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">Détails du Voyageur</Text>
+          <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4">
+            <View className="flex-row items-center py-4 border-b border-gray-50">
+              <View className="w-9 h-9 rounded-full bg-sand/10 items-center justify-center mr-3">
+                <Ionicons name="person-outline" size={18} color="#FF6B35" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-gray-400 text-xs mb-0.5">Genre</Text>
+                <Text className="font-semibold text-gray-800">
+                  {profile?.gender ? GENDER_LABELS[profile.gender as keyof typeof GENDER_LABELS] : '-'}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row items-center py-4 border-b border-gray-50">
+              <View className="w-9 h-9 rounded-full bg-sand/10 items-center justify-center mr-3">
+                <Ionicons name="calendar-outline" size={18} color="#FF6B35" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-gray-400 text-xs mb-0.5">Date de naissance</Text>
+                <Text className="font-semibold text-gray-800">
+                  {profile?.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString('fr-FR') : '-'}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row items-center py-4">
+              <View className="w-9 h-9 rounded-full bg-sand/10 items-center justify-center mr-3">
+                <Ionicons name="flag-outline" size={18} color="#FF6B35" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-gray-400 text-xs mb-0.5">Nationalité</Text>
+                <Text className="font-semibold text-gray-800">{profile?.nationality || '-'}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
         <View className="px-4 mb-6">
           <Text className="font-bold text-gray-500 text-xs uppercase tracking-widest mb-2 px-1">Mon Compte</Text>
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4">
@@ -328,9 +427,21 @@ export default function ProfilScreen() {
       />
 
       {/* Aide & Feedback */}
-      <Modal visible={modalType === 'help'} transparent animationType="slide" statusBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setModalType(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: 'white', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 28, paddingBottom: 48 }}>
+      <Modal 
+        visible={modalType === 'help'} 
+        transparent 
+        animationType="slide" 
+        onRequestClose={() => setModalType(null)}
+      >
+        <TouchableOpacity 
+          activeOpacity={1} 
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}
+          onPress={() => setModalType(null)}
+        >
+          <TouchableOpacity 
+            activeOpacity={1} 
+            style={{ backgroundColor: 'white', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 28, paddingBottom: 48 }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
               <Text style={{ flex: 1, fontWeight: 'bold', fontSize: 22, color: '#111827' }}>Aide & Feedback</Text>
               <TouchableOpacity onPress={() => setModalType(null)}>
@@ -360,8 +471,8 @@ export default function ProfilScreen() {
                 <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
               </TouchableOpacity>
             ))}
-          </View>
-        </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
       </Modal>
     </SafeAreaView>
   );

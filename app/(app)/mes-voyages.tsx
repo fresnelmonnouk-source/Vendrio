@@ -12,7 +12,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useVoyageStore } from '../../stores/voyageStore';
+import { useAuthStore } from '../../stores/authStore';
 import { Voyage } from '../../types/voyage';
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1488085061387-422e29b40080?q=80&w=600&auto=format&fit=crop';
 
 type TabType = 'en_cours' | 'a_venir' | 'passes';
 
@@ -20,6 +23,7 @@ export default function MesVoyagesScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('en_cours');
   const { voyages, fetchVoyages, isLoading, deleteVoyage } = useVoyageStore();
+  const { profile } = useAuthStore();
 
   useEffect(() => {
     fetchVoyages();
@@ -50,14 +54,19 @@ export default function MesVoyagesScreen() {
           <TouchableOpacity onPress={() => router.push('/notifications')}>
             <Ionicons name="notifications-outline" size={24} color="black" />
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => router.push('/profil')}
             className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
           >
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
-              className="w-full h-full"
-            />
+            {profile?.avatarUrl ? (
+              <Image source={{ uri: profile.avatarUrl }} className="w-full h-full" />
+            ) : (
+              <View className="w-full h-full items-center justify-center bg-primary/10">
+                <Text className="text-primary font-bold text-lg">
+                  {profile?.firstName?.charAt(0)?.toUpperCase() || '?'}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -151,9 +160,25 @@ export default function MesVoyagesScreen() {
 
 function VoyageCard({ voyage, onPress, onDelete }: { voyage: Voyage; onPress: () => void; onDelete: () => void }) {
   const isCompleted = voyage.status === 'completed';
-  const imageUrl = voyage.destination.includes('Japon')
-    ? 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=600&auto=format&fit=crop'
-    : 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?q=80&w=600&auto=format&fit=crop';
+  const imageUrl = voyage.imageUrl || FALLBACK_IMAGE;
+
+  const today = Date.now();
+  const startMs = new Date(voyage.startDate).getTime();
+  const endMs = new Date(voyage.endDate).getTime();
+
+  const daysUntilStart = Math.ceil((startMs - today) / 86400000);
+
+  let progressPct = 0;
+  if (voyage.status === 'active') {
+    const total = endMs - startMs;
+    const elapsed = today - startMs;
+    progressPct = total > 0 ? Math.min(100, Math.max(0, Math.round((elapsed / total) * 100))) : 0;
+  } else if (voyage.status === 'preparing') {
+    const createdMs = new Date(voyage.createdAt).getTime();
+    const planningTotal = startMs - createdMs;
+    const planningElapsed = today - createdMs;
+    progressPct = planningTotal > 0 ? Math.min(100, Math.max(0, Math.round((planningElapsed / planningTotal) * 100))) : 0;
+  }
 
   return (
     <TouchableOpacity
@@ -162,9 +187,9 @@ function VoyageCard({ voyage, onPress, onDelete }: { voyage: Voyage; onPress: ()
     >
       <View className="h-40 relative">
         <Image source={{ uri: imageUrl }} className="w-full h-full bg-gray-200" />
-        {!isCompleted && (
+        {!isCompleted && daysUntilStart > 0 && (
           <View className="absolute top-4 left-4 bg-white/90 px-3 py-1 rounded-full">
-            <Text className="font-bold text-xs text-primary">J-23</Text>
+            <Text className="font-bold text-xs text-primary">J-{daysUntilStart}</Text>
           </View>
         )}
         <TouchableOpacity
@@ -191,10 +216,10 @@ function VoyageCard({ voyage, onPress, onDelete }: { voyage: Voyage; onPress: ()
           <View>
             <View className="flex-row justify-between items-center mb-1">
               <Text className="text-xs font-semibold text-gray-500">Progression</Text>
-              <Text className="text-xs font-bold text-primary">60%</Text>
+              <Text className="text-xs font-bold text-primary">{progressPct}%</Text>
             </View>
             <View className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <View className="h-full bg-primary rounded-full" style={{ width: '60%' }} />
+              <View className="h-full bg-primary rounded-full" style={{ width: `${progressPct}%` }} />
             </View>
           </View>
         ) : (

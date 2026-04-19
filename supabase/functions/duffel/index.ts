@@ -59,9 +59,13 @@ serve(async (req) => {
 
     if (action === 'book_flight') {
       // params: offerId, passengers (array with details), paymentToken
+      const normalizedPassengers = params.passengers.map((p: any) => ({
+        ...p,
+        gender: p.gender === 'male' ? 'm' : p.gender === 'female' ? 'f' : p.gender,
+      }));
       const order = await duffel('POST', '/air/orders', {
         selected_offers: [params.offerId],
-        passengers: params.passengers,
+        passengers: normalizedPassengers,
         payments: [{ type: 'balance', currency: params.currency || 'EUR', amount: params.amount }],
         type: 'instant',
       });

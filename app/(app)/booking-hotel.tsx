@@ -144,8 +144,11 @@ export default function BookingHotelScreen() {
             {/* Dates recap */}
             <View className="bg-orange-50 rounded-2xl p-4 mb-6 border border-orange-100 flex-row justify-between">
               <View className="items-center">
-                <Text className="text-[10px] text-primary font-bold uppercase">Check-in</Text>
-                <Text className="font-bold text-gray-800 mt-1">
+                <View className="flex-row items-center mb-1">
+                  <Ionicons name="calendar-outline" size={12} color="#FF6B35" className="mr-1" />
+                  <Text className="text-[10px] text-primary font-bold uppercase">Check-in</Text>
+                </View>
+                <Text className="font-bold text-gray-800">
                   {new Date(checkIn).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                 </Text>
               </View>
@@ -154,8 +157,11 @@ export default function BookingHotelScreen() {
                 <Ionicons name="arrow-forward" size={16} color="#D1D5DB" />
               </View>
               <View className="items-center">
-                <Text className="text-[10px] text-primary font-bold uppercase">Check-out</Text>
-                <Text className="font-bold text-gray-800 mt-1">
+                <View className="flex-row items-center mb-1">
+                  <Ionicons name="calendar-outline" size={12} color="#FF6B35" className="mr-1" />
+                  <Text className="text-[10px] text-primary font-bold uppercase">Check-out</Text>
+                </View>
+                <Text className="font-bold text-gray-800">
                   {new Date(checkOut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                 </Text>
               </View>

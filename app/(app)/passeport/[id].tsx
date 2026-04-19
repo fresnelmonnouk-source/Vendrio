@@ -226,10 +226,16 @@ export default function PasseportScreen() {
         </View>
         <Camera style={{ flex: 1 }} type={CameraType.back}>
           <View className="flex-1 justify-center items-center">
-            {/* Guide MRZ zone */}
-            <View className="w-11/12 h-48 border-2 border-white/80 rounded-xl bg-black/20" />
-            <Text className="text-white text-center font-bold mt-8 px-8 bg-black/40 py-2 rounded-lg">
-              Placez la zone MRZ de votre passeport dans le cadre
+            {/* Zone Photo (Haut) */}
+            <View className="w-11/12 h-40 border-2 border-white/40 rounded-3xl bg-black/20 mb-2 items-center justify-center">
+              <Ionicons name="person-outline" size={32} color="rgba(255,255,255,0.3)" />
+            </View>
+            
+            {/* Zone MRZ (Bas) */}
+            <View className="w-11/12 h-20 border-2 border-primary/60 rounded-2xl bg-black/10" />
+            
+            <Text className="text-white text-center font-bold mt-4 px-6 py-2.5 bg-black/60 rounded-2xl text-sm">
+              Alignez le visage (haut) et la zone MRZ (bas)
             </Text>
           </View>
           <View className="absolute bottom-12 w-full items-center">

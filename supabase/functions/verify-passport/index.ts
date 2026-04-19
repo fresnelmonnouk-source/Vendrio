@@ -5,7 +5,7 @@ const GOOGLE_CLOUD_API_KEY = Deno.env.get('GOOGLE_CLOUD_API_KEY');
 const SUPABASE_URL         = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const MAX_SCANS_PER_DAY = 5; // Rate limiting : 5 scans/24h par compte
+const MAX_SCANS_PER_DAY = 20; // Augmenté pour les phases de test (5 -> 20)
 
 // ─────────────────────────────────────────────────────────────
 // Parseur MRZ (Machine Readable Zone) — Format TD3 (passeport)
@@ -181,9 +181,11 @@ Deno.serve(async (req: Request) => {
     const { image_base64, destination, date_retour, owner_type, companion_id, consent_declared } = await req.json();
 
     if (!GOOGLE_CLOUD_API_KEY) {
-      throw new Error("GOOGLE_CLOUD_API_KEY manquant dans les variables d'environnement.");
+      console.error('[verify-passport] Erreur : GOOGLE_CLOUD_API_KEY non configurée.');
+      throw new Error("Clé API Google Cloud Vision (GOOGLE_CLOUD_API_KEY) manquante dans les variables d'environnement de la fonction.");
     }
     if (!image_base64) {
+      console.error('[verify-passport] Erreur : image_base64 manquante.');
       throw new Error("Aucune image (base64) fournie.");
     }
 
@@ -227,8 +229,9 @@ Deno.serve(async (req: Request) => {
     );
 
     if (!visionResponse.ok) {
-      const err = await visionResponse.text();
-      throw new Error(`Google Vision API Error: ${err}`);
+      const errText = await visionResponse.text();
+      console.error(`[verify-passport] Erreur Google Vision API:`, errText);
+      throw new Error(`Erreur Google Vision API : ${errText}`);
     }
 
     const visionData = await visionResponse.json();

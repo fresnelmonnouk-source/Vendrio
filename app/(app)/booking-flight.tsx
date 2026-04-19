@@ -136,23 +136,6 @@ export default function BookingFlightScreen() {
                   Passager {idx + 1}
                 </Text>
 
-                {/* Titre */}
-                <View className="mb-4">
-                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Titre</Text>
-                  <View className="flex-row flex-wrap">
-                    {(['mr', 'ms', 'mrs', 'miss', 'dr'] as const).map(t => (
-                      <TouchableOpacity
-                        key={t}
-                        onPress={() => updatePassenger(idx, 'title', t)}
-                        className={`px-4 py-2 rounded-full mr-2 mb-2 border ${p.title === t ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
-                      >
-                        <Text className={`text-sm font-medium ${p.title === t ? 'text-white' : 'text-gray-600'}`}>
-                          {t.toUpperCase()}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </View>
 
                 {/* Genre */}
                 <View className="mb-4">

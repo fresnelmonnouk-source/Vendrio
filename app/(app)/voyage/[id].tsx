@@ -6,6 +6,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '../../../services/supabase';
 import { Voyage } from '../../../types/voyage';
+import { passportService } from '../../../services/passportService';
+import { PassportData } from '../../../types/passport';
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1488085061387-422e29b40080?q=80&w=800&auto=format&fit=crop';
+
+const STATUS_LABELS: Record<string, { label: string; bg: string }> = {
+  draft:     { label: 'Brouillon',        bg: '#6B7280' },
+  preparing: { label: 'En préparation',   bg: '#FF6B35' },
+  active:    { label: 'En cours',          bg: '#10B981' },
+  completed: { label: 'Terminé',           bg: '#3B82F6' },
+  cancelled: { label: 'Annulé',            bg: '#EF4444' },
+};
+
+const VOYAGE_TYPE_LABELS: Record<string, string> = {
+  solo: 'Solo', couple: 'Couple', family: 'Famille', friends: 'Amis',
+};
+
+const fmt = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const diffDays = (a: string, b: string) => Math.ceil((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
 
 type Tab = 'vue_ensemble' | 'itineraire' | 'budget' | 'docs';
 
@@ -18,6 +37,8 @@ export default function VoyageDetailScreen() {
   const [programmeId, setProgrammeId] = useState<string | null>(null);
   const [budgetTotal, setBudgetTotal] = useState<number>(0);
   const [loadingVoyage, setLoadingVoyage] = useState(true);
+  const [passport, setPassport] = useState<PassportData | null>(null);
+  const [pretripUnread, setPretripUnread] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -35,6 +56,17 @@ export default function VoyageDetailScreen() {
         setProgrammeId(prog.id);
         setBudgetTotal(prog.totalBudgetApprox ?? 0);
       }
+
+      const { data: psp } = await passportService.getPassportForVoyage(id);
+      if (psp) setPassport(psp);
+
+      const { count } = await supabase
+        .from('pretrip_messages')
+        .select('*', { count: 'exact', head: true })
+        .eq('voyageId', id)
+        .eq('isRead', false);
+      setPretripUnread(count ?? 0);
+
       setLoadingVoyage(false);
     };
     load();
@@ -49,28 +81,36 @@ export default function VoyageDetailScreen() {
             <Ionicons name="calendar-outline" size={20} color="#FF6B35" />
           </View>
           <Text className="text-gray-500 text-xs font-medium">Dates</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">12 - 26 Juin</Text>
+          <Text className="text-gray-800 font-bold mt-1 text-sm">
+            {voyage ? `${fmt(voyage.startDate)} - ${fmt(voyage.endDate)}` : '—'}
+          </Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
           <View className="mb-4">
             <Ionicons name="time-outline" size={20} color="#FF6B35" />
           </View>
           <Text className="text-gray-500 text-xs font-medium">Durée</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">14 jours</Text>
+          <Text className="text-gray-800 font-bold mt-1 text-sm">
+            {voyage ? `${diffDays(voyage.startDate, voyage.endDate)} jours` : '—'}
+          </Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
           <View className="mb-4">
             <Ionicons name="people-outline" size={20} color="#FF6B35" />
           </View>
           <Text className="text-gray-500 text-xs font-medium">Voyageurs</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">2 (Couple)</Text>
+          <Text className="text-gray-800 font-bold mt-1 text-sm">
+            {voyage ? `${voyage.travelerCount} (${VOYAGE_TYPE_LABELS[voyage.voyageType] ?? voyage.voyageType})` : '—'}
+          </Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
           <View className="mb-4">
             <Ionicons name="wallet-outline" size={20} color="#FF6B35" />
           </View>
           <Text className="text-gray-500 text-xs font-medium">Budget Est.</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">3 500 €</Text>
+          <Text className="text-gray-800 font-bold mt-1 text-sm">
+            {budgetTotal > 0 ? `${budgetTotal.toLocaleString('fr-FR')} €` : '—'}
+          </Text>
         </View>
         <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
           <View className="mb-4">
@@ -133,11 +173,13 @@ export default function VoyageDetailScreen() {
           <View className="flex-row items-center justify-between">
             <View className="flex-1">
               <View className="flex-row items-center mb-1">
-                <View className="bg-white/30 w-5 h-5 rounded-full items-center justify-center mr-2">
-                  <Text className="text-white font-bold text-xs">3</Text>
-                </View>
+                {pretripUnread > 0 && (
+                  <View className="bg-white/30 w-5 h-5 rounded-full items-center justify-center mr-2">
+                    <Text className="text-white font-bold text-xs">{pretripUnread}</Text>
+                  </View>
+                )}
                 <Text className="text-white/80 text-xs font-bold uppercase tracking-widest">
-                  Non lus
+                  {pretripUnread > 0 ? 'Non lus' : 'Messages'}
                 </Text>
               </View>
               <Text className="text-white font-bold text-lg">Messages Avant Départ</Text>
@@ -164,11 +206,17 @@ export default function VoyageDetailScreen() {
         <View className="flex-1">
           <View className="flex-row items-center">
             <Text className="font-bold text-gray-800 text-base">Passeport</Text>
-            <View className="bg-green-100 px-2 py-0.5 rounded-full ml-2">
-              <Text className="text-green-700 font-bold text-xs">Valide ✓</Text>
-            </View>
+            {passport?.isValid && (
+              <View className="bg-green-100 px-2 py-0.5 rounded-full ml-2">
+                <Text className="text-green-700 font-bold text-xs">Valide ✓</Text>
+              </View>
+            )}
           </View>
-          <Text className="text-gray-500 text-sm mt-0.5">MARIE CHEN · Expire sept. 2030</Text>
+          <Text className="text-gray-500 text-sm mt-0.5">
+            {passport
+              ? `${passport.firstName.toUpperCase()} ${passport.lastName.toUpperCase()} · Expire ${fmt(passport.expiryDate)}`
+              : 'Non scanné — appuyez pour scanner'}
+          </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
       </TouchableOpacity>
@@ -214,7 +262,7 @@ export default function VoyageDetailScreen() {
               <Ionicons name="medkit" size={20} color="#EF4444" />
             </View>
             <View>
-              <Text className="font-bold text-gray-800">Urgences Japon</Text>
+              <Text className="font-bold text-gray-800">Urgences {voyage?.destination ?? ''}</Text>
               <Text className="text-gray-500 text-sm">Ambulance : 119</Text>
             </View>
           </View>
@@ -275,9 +323,7 @@ export default function VoyageDetailScreen() {
       {/* Header Immersif */}
       <View className="h-64 relative bg-gray-900">
         <Image
-          source={{
-            uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800',
-          }}
+          source={{ uri: voyage?.imageUrl || FALLBACK_IMAGE }}
           className="w-full h-full absolute opacity-70"
           resizeMode="cover"
         />
@@ -294,16 +340,20 @@ export default function VoyageDetailScreen() {
           </TouchableOpacity>
           <View>
             <View className="flex-row items-center mb-2">
-              <View className="bg-white/20 px-2 py-1 rounded backdrop-blur-md flex-row items-center">
-                <Ionicons name="time" size={14} color="white" />
-                <Text className="text-white font-bold ml-1 text-xs">J-23</Text>
-              </View>
-              <View className="bg-orange-500 px-2 py-1 rounded ml-2">
-                <Text className="text-white font-bold text-xs">En préparation</Text>
-              </View>
+              {voyage && diffDays(new Date().toISOString(), voyage.startDate) > 0 && (
+                <View className="bg-white/20 px-2 py-1 rounded backdrop-blur-md flex-row items-center">
+                  <Ionicons name="time" size={14} color="white" />
+                  <Text className="text-white font-bold ml-1 text-xs">J-{diffDays(new Date().toISOString(), voyage.startDate)}</Text>
+                </View>
+              )}
+              {voyage && (
+                <View className="px-2 py-1 rounded ml-2" style={{ backgroundColor: STATUS_LABELS[voyage.status]?.bg ?? '#6B7280' }}>
+                  <Text className="text-white font-bold text-xs">{STATUS_LABELS[voyage.status]?.label ?? voyage.status}</Text>
+                </View>
+              )}
             </View>
-            <Text className="font-bold text-white text-3xl mb-1">Japon Authentique</Text>
-            <Text className="text-gray-200 font-medium">Tokyo, Kyoto, Osaka</Text>
+            <Text className="font-bold text-white text-3xl mb-1">{voyage?.title ?? '...'}</Text>
+            <Text className="text-gray-200 font-medium">{voyage?.destination ?? ''}</Text>
           </View>
         </SafeAreaView>
       </View>

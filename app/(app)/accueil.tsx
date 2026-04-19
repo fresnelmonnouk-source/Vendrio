@@ -12,10 +12,32 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVoyageStore } from '../../stores/voyageStore';
+import { useAuthStore } from '../../stores/authStore';
+
+const FALLBACK_IMG = 'https://images.unsplash.com/photo-1488085061387-422e29b40080?q=80&w=800&auto=format&fit=crop';
 
 export default function AccueilScreen() {
   const router = useRouter();
   const { voyageActif, voyages, fetchVoyages, fetchVoyageActif, isLoading } = useVoyageStore();
+  const { profile } = useAuthStore();
+
+  const today = Date.now();
+  const calcProgress = () => {
+    if (!voyageActif) return 0;
+    const start = new Date(voyageActif.startDate).getTime();
+    const end = new Date(voyageActif.endDate).getTime();
+    const created = new Date(voyageActif.createdAt).getTime();
+    if (voyageActif.status === 'active') {
+      return Math.min(100, Math.max(0, Math.round(((today - start) / (end - start)) * 100)));
+    }
+    if (voyageActif.status === 'preparing') {
+      const total = start - created;
+      return total > 0 ? Math.min(100, Math.max(0, Math.round(((today - created) / total) * 100))) : 0;
+    }
+    return 0;
+  };
+  const progressPct = calcProgress();
+  const daysUntil = voyageActif ? Math.ceil((new Date(voyageActif.startDate).getTime() - today) / 86400000) : 0;
 
   useEffect(() => {
     fetchVoyages();
@@ -46,14 +68,19 @@ export default function AccueilScreen() {
               <TouchableOpacity onPress={() => router.push('/notifications')}>
                 <Ionicons name="notifications-outline" size={24} color="black" />
               </TouchableOpacity>
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={() => router.push('/profil')}
                 className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
               >
-                <Image 
-                  source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
-                  className="w-full h-full"
-                />
+                {profile?.avatarUrl ? (
+                  <Image source={{ uri: profile.avatarUrl }} className="w-full h-full" />
+                ) : (
+                  <View className="w-full h-full items-center justify-center bg-primary/10">
+                    <Text className="text-primary font-bold text-lg">
+                      {profile?.firstName?.charAt(0)?.toUpperCase() ?? '?'}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -65,15 +92,15 @@ export default function AccueilScreen() {
               onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
             >
               <Image
-                source={{
-                  uri: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop',
-                }}
+                source={{ uri: voyageActif.imageUrl || FALLBACK_IMG }}
                 className="w-full h-64 bg-gray-200"
               />
               <View className="absolute inset-0 w-full bg-black/40 rounded-t-3xl p-6 justify-end">
-                <View className="bg-primary/90 self-start px-3 py-1 rounded-full mb-3">
-                  <Text className="text-white font-bold text-xs">J-23</Text>
-                </View>
+                {daysUntil > 0 && (
+                  <View className="bg-primary/90 self-start px-3 py-1 rounded-full mb-3">
+                    <Text className="text-white font-bold text-xs">J-{daysUntil}</Text>
+                  </View>
+                )}
                 <Text
                   className="text-white text-3xl font-bold mb-1"
                 >
@@ -99,10 +126,10 @@ export default function AccueilScreen() {
           <View className="px-6 py-2">
             <View className="flex-row justify-between items-center mb-2">
               <Text className="font-semibold text-gray-800">Préparation</Text>
-              <Text className="text-primary font-bold text-sm">60%</Text>
+              <Text className="text-primary font-bold text-sm">{progressPct}%</Text>
             </View>
             <View className="h-2 bg-gray-100 rounded-full overflow-hidden">
-              <View className="h-full bg-primary rounded-full" style={{ width: '60%' }} />
+              <View className="h-full bg-primary rounded-full" style={{ width: `${progressPct}%` }} />
             </View>
             <TouchableOpacity
               className="mt-4 flex-row items-center justify-between bg-gray-50 p-4 rounded-2xl"
@@ -126,7 +153,7 @@ export default function AccueilScreen() {
               <View className="flex-1">
                 <Text className="font-bold text-gray-800 mb-1">Scanner votre passeport</Text>
                 <Text className="text-sm text-gray-600">
-                  Requis pour vérifier les règles de visa pour le Japon.
+                  Requis pour vérifier les règles de visa pour {voyageActif.destination}.
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#FF6B35" />
@@ -219,14 +246,19 @@ export default function AccueilScreen() {
             <TouchableOpacity onPress={() => router.push('/notifications')}>
               <Ionicons name="notifications-outline" size={24} color="black" />
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => router.push('/profil')}
               className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
             >
-              <Image 
-                source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }} 
-                className="w-full h-full"
-              />
+              {profile?.avatarUrl ? (
+                <Image source={{ uri: profile.avatarUrl }} className="w-full h-full" />
+              ) : (
+                <View className="w-full h-full items-center justify-center bg-primary/10">
+                  <Text className="text-primary font-bold text-lg">
+                    {profile?.firstName?.charAt(0)?.toUpperCase() ?? '?'}
+                  </Text>
+                </View>
+              )}
             </TouchableOpacity>
           </View>
         </View>

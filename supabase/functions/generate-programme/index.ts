@@ -31,7 +31,7 @@ RÈGLES STRICTES :
 - Pas de photoSuggestionUrl (omets ce champ)`;
 
     const claudeController = new AbortController();
-    const claudeTimeout = setTimeout(() => claudeController.abort(), 45_000);
+    const claudeTimeout = setTimeout(() => claudeController.abort(), 55_000);
 
     let response: Response;
     try {
@@ -43,8 +43,8 @@ RÈGLES STRICTES :
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify({
-          model: 'claude-haiku-4-5-20251001',
-          max_tokens: 6000,
+          model: 'claude-3-haiku-20240307',
+          max_tokens: 4000,
           temperature: 0.4,
           messages: [{ role: 'user', content: prompt }],
         }),

@@ -12,37 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuthStore } from '../../../stores/authStore';
 import { supabase } from '../../../services/supabase';
+import { Relationship, Companion } from '../../../types/user';
 
-type Relationship = 'spouse' | 'child' | 'other';
-
-interface Companion {
-  firstName: string;
-  lastName: string;
-  dateOfBirth: string; // DD/MM/YYYY saisi
-  relationship: Relationship;
-}
-
-const RELATIONSHIP_LABELS: Record<Relationship, { label: string; icon: string; consent: string }> = {
-  spouse: {
-    label: 'Conjoint(e)',
-    icon: 'heart-outline',
-    consent:
-      'Je certifie avoir obtenu le consentement explicite de mon conjoint(e) pour enregistrer ses données personnelles dans cette application.',
-  },
-  child: {
-    label: 'Enfant',
-    icon: 'happy-outline',
-    consent:
-      'Je certifie être le représentant légal de cet enfant et autorise l\'enregistrement de ses données dans cette application.',
-  },
-  other: {
-    label: 'Autre proche',
-    icon: 'people-outline',
-    consent:
-      'Je certifie avoir obtenu le consentement explicite de cette personne pour enregistrer ses données personnelles dans cette application.',
-  },
-};
+import { RELATIONSHIP_LABELS } from '../../../constants/relationships';
+import { parseDob } from '../../../utils/dateUtils';
 
 export default function RegisterStep2b() {
   const router = useRouter();
@@ -55,6 +30,7 @@ export default function RegisterStep2b() {
   const [newLast, setNewLast]     = useState('');
   const [newDob, setNewDob]       = useState('');
   const [newRel, setNewRel]       = useState<Relationship>('child');
+  const [newGender, setNewGender] = useState<'M' | 'F' | 'X'>('X');
   const [consented, setConsented] = useState(false);
 
   const handleDateInput = (text: string) => {
@@ -68,15 +44,7 @@ export default function RegisterStep2b() {
     setNewDob(formatted);
   };
 
-  const parseDob = (input: string): string | null => {
-    const parts = input.replace(/[^0-9]/g, '');
-    if (parts.length !== 8) return null;
-    const dd = parts.slice(0, 2);
-    const mm = parts.slice(2, 4);
-    const yyyy = parts.slice(4, 8);
-    const d = new Date(`${yyyy}-${mm}-${dd}`);
-    return isNaN(d.getTime()) ? null : `${yyyy}-${mm}-${dd}`;
-  };
+  // parseDob est importé de utils/dateUtils
 
   const addCompanion = () => {
     if (!newFirst.trim() || !newLast.trim()) {
@@ -94,6 +62,7 @@ export default function RegisterStep2b() {
         lastName:     newLast.trim(),
         dateOfBirth:  newDob,
         relationship: newRel,
+        gender:       newGender,
       },
     ]);
     // Reset formulaire
@@ -101,6 +70,7 @@ export default function RegisterStep2b() {
     setNewLast('');
     setNewDob('');
     setNewRel('child');
+    setNewGender('X');
     setConsented(false);
     setAdding(false);
   };
@@ -110,37 +80,10 @@ export default function RegisterStep2b() {
   };
 
   const handleSave = async () => {
-    if (companions.length === 0) {
-      // Aucun proche — passer directement
-      router.push('/register/step-3');
-      return;
+    if (companions.length > 0) {
+      useAuthStore.getState().setPendingCompanions(companions);
     }
-
-    setSaving(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Utilisateur non connecté');
-
-      const rows = companions.map((c) => ({
-        userId:          user.id,
-        relationship:    c.relationship,
-        firstName:       c.firstName,
-        lastName:        c.lastName,
-        dateOfBirth:     parseDob(c.dateOfBirth) ?? null,
-        consentDeclared: true,
-        consentText:     RELATIONSHIP_LABELS[c.relationship].consent,
-        consentAt:       new Date().toISOString(),
-      }));
-
-      const { error } = await supabase.from('travel_companions').insert(rows);
-      if (error) throw error;
-    } catch (err: any) {
-      console.warn('[RegisterStep2b] Erreur sauvegarde proches:', err.message);
-      // Non bloquant : on continue quand même
-    } finally {
-      setSaving(false);
-      router.push('/register/step-3');
-    }
+    router.push('/register/step-3');
   };
 
   return (
@@ -213,6 +156,24 @@ export default function RegisterStep2b() {
                     </Text>
                   </TouchableOpacity>
                 ))}
+              </View>
+
+              {/* Genre */}
+              <View className="mb-4">
+                <Text className="text-gray-700 font-bold mb-2">Genre *</Text>
+                <View className="flex-row bg-gray-50 border border-gray-200 rounded-xl overflow-hidden h-[52px]">
+                  {(['M', 'F', 'X'] as const).map((g) => (
+                    <TouchableOpacity
+                      key={g}
+                      className={`flex-1 items-center justify-center ${newGender === g ? 'bg-primary' : ''}`}
+                      onPress={() => setNewGender(g)}
+                    >
+                      <Text className={`font-bold ${newGender === g ? 'text-white' : 'text-gray-500'}`}>
+                        {g}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
               </View>
 
               {/* Prénom / Nom */}

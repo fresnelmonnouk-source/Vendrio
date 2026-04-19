@@ -10,12 +10,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { emailService } from '../../../services/emailService';
-import { useAuthStore } from '../../../stores/authStore';
-import { authService } from '../../../services/authService';
-import { ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authService } from '../../../services/authService';
+import { useAuthStore } from '../../../stores/authStore';
+import { emailService } from '../../../services/emailService';
 import { useCopilotStore } from '../../../stores/copilotStore';
+import { ActivityIndicator } from 'react-native';
+import { supabase } from '../../../services/supabase';
+import { RELATIONSHIP_LABELS } from '../../../constants/relationships';
+import { parseDob } from '../../../utils/dateUtils';
 
 export default function RegisterStep3() {
   const router = useRouter();
@@ -23,6 +26,7 @@ export default function RegisterStep3() {
   const inputs = useRef<Array<TextInput | null>>([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [loading, setLoading] = useState(false);
+  const [emailFallback, setEmailFallback] = useState<string | null>(null);
 
   useEffect(() => {
     if (timeLeft > 0) {
@@ -30,6 +34,19 @@ export default function RegisterStep3() {
       return () => clearTimeout(timerId);
     }
   }, [timeLeft]);
+
+  useEffect(() => {
+    const checkEmail = async () => {
+      if (user?.email) {
+        await AsyncStorage.setItem('@vendrio_pending_email', user.email);
+        setEmailFallback(user.email);
+      } else {
+        const stored = await AsyncStorage.getItem('@vendrio_pending_email');
+        if (stored) setEmailFallback(stored);
+      }
+    };
+    checkEmail();
+  }, [user]);
 
   const handleKeyPress = (e: any, index: number) => {
     if (e.nativeEvent.key === 'Backspace' && index > 0 && code[index] === '') {
@@ -63,7 +80,7 @@ export default function RegisterStep3() {
     }
   };
 
-  const { user, profile } = useAuthStore();
+  const { user, profile, pendingCompanions, setPendingCompanions } = useAuthStore();
   const submit = async () => {
     const fullCode = code.join('');
     if (fullCode.length < 8) return;
@@ -75,11 +92,18 @@ export default function RegisterStep3() {
     }
 
     setLoading(true);
-    const { success, error } = await authService.verifyOtp(user.email, fullCode);
+    const { success, data, error } = await authService.verifyOtp(user.email, fullCode);
     setLoading(false);
 
     if (success) {
-      // 1. Appliquer le nom du compagnon choisi lors de l'onboarding
+      // 1. Récupérer le profil complet (frais du trigger Supabase)
+      if (data?.user?.id) {
+        await authService.fetchProfile(data.user.id);
+      } else if (user?.id) {
+        await authService.fetchProfile(user.id);
+      }
+
+      // 2. Appliquer le nom du compagnon choisi lors de l'onboarding
       try {
         const savedName = await AsyncStorage.getItem('@vendrio_companion_name');
         if (savedName) {
@@ -91,9 +115,50 @@ export default function RegisterStep3() {
 
       // 2. Envoi de l'email de bienvenue (transactionnel)
       await emailService.sendWelcomeEmail(user.email, profile?.firstName || 'Voyageur');
+
+      // 3. Sauvegarde des proches si présents
+      if (pendingCompanions.length > 0) {
+        try {
+          const rows = pendingCompanions.map((c) => ({
+            userId:          user.id,
+            relationship:    c.relationship,
+            firstName:       c.firstName,
+            lastName:        c.lastName,
+            dateOfBirth:     parseDob(c.dateOfBirth) ?? null,
+            consentDeclared: true,
+            consentText:     RELATIONSHIP_LABELS[c.relationship].consent,
+            consentAt:       new Date().toISOString(),
+          }));
+
+          const { error: companionError } = await supabase.from('travel_companions').insert(rows);
+          if (companionError) throw companionError;
+          setPendingCompanions([]); // Nettoyer
+        } catch (err: any) {
+          console.warn('[RegisterStep3] Erreur sauvegarde proches post-OTP:', err.message);
+        }
+      }
+
       router.replace('/accueil');
+    }
+  };
+
+  const handleResend = async () => {
+    const targetEmail = user?.email || emailFallback;
+    if (!targetEmail) {
+      alert('Email manquant. Recommencez l’inscription.');
+      router.replace('/register/step-1');
+      return;
+    }
+    
+    setLoading(true);
+    const { success, error: resendError } = await authService.resendOtp(targetEmail);
+    setLoading(false);
+    
+    if (success) {
+      alert('Un nouveau code vous a été envoyé.');
+      setTimeLeft(60);
     } else {
-      alert(error || 'Code invalide ou expiré.');
+      alert(resendError || 'Erreur lors de l’envoi du code.');
     }
   };
 
@@ -138,7 +203,11 @@ export default function RegisterStep3() {
               Renvoyer le code dans <Text className="font-bold text-gray-700">{timeLeft}s</Text>
             </Text>
           ) : (
-            <TouchableOpacity onPress={() => setTimeLeft(60)} className="p-2">
+            <TouchableOpacity 
+              onPress={handleResend} 
+              className={`p-2 ${loading ? 'opacity-50' : 'active:opacity-70'}`}
+              disabled={loading}
+            >
               <Text className="text-primary font-bold text-base">Renvoyer le code</Text>
             </TouchableOpacity>
           )}

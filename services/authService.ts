@@ -77,7 +77,8 @@ export const authService = {
     extras?: {
       phone?: string;
       dateOfBirth?: string; // ISO: 'YYYY-MM-DD'
-      nationality?: string; // ISO 3166-1 alpha-3: 'FRA', 'MAR', 'SEN'…
+      nationality?: string; // ISO 3166-1 alpha-3
+      gender?: 'M' | 'F' | 'X';
     },
   ) {
     const { data, error } = await supabase.auth.signUp({
@@ -91,6 +92,7 @@ export const authService = {
           phone: extras?.phone ?? null,
           dateOfBirth: extras?.dateOfBirth ?? null,
           nationality: extras?.nationality ?? null,
+          gender: extras?.gender ?? null,
         },
       },
     });
@@ -104,6 +106,25 @@ export const authService = {
     }
 
     return { success: true, user: data.user };
+  },
+
+  async resendOtp(email: string, type: 'signup' | 'recovery' = 'signup') {
+    if (!email) {
+      console.warn('[authService] resendOtp: Email is required');
+      return { success: false, error: "L'adresse email est requise." };
+    }
+
+    const { error } = await supabase.auth.resend({
+      email,
+      type,
+    });
+
+    if (error) {
+      console.error('[authService] Error resending OTP:', error.message);
+      return { success: false, error: translateError(error.message) };
+    }
+
+    return { success: true };
   },
 
   async verifyOtp(email: string, token: string, type: 'signup' | 'recovery' = 'signup') {
@@ -124,7 +145,12 @@ export const authService = {
     return { success: true, data };
   },
 
-  async updateProfile(updates: { firstName?: string; lastName?: string; avatarUrl?: string }) {
+  async updateProfile(updates: { 
+    firstName?: string; 
+    lastName?: string; 
+    avatarUrl?: string; 
+    gender?: 'M' | 'F' | 'X'; 
+  }) {
     const { data, error } = await supabase.auth.updateUser({
       data: updates,
     });
@@ -142,10 +168,63 @@ export const authService = {
           firstName: updates.firstName ?? currentProfile.firstName,
           lastName: updates.lastName ?? currentProfile.lastName,
           avatarUrl: updates.avatarUrl ?? currentProfile.avatarUrl,
+          gender: updates.gender ?? currentProfile.gender,
         });
       }
     }
 
     return { success: true, user: data.user };
+  },
+
+  async uploadAvatar(userId: string, uri: string) {
+    try {
+      const extension = uri.split('.').pop() || 'jpg';
+      const fileName = `${userId}/${Date.now()}.${extension}`;
+      const filePath = `${fileName}`;
+
+      const formData = new FormData();
+      formData.append('file', {
+        uri,
+        name: fileName,
+        type: `image/${extension === 'jpg' ? 'jpeg' : extension}`,
+      } as any);
+
+      const { data, error } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, formData, {
+          upsert: true,
+        });
+
+      if (error) throw error;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(filePath);
+
+      return { success: true, publicUrl };
+    } catch (error: any) {
+      console.error('[authService] uploadAvatar error:', error.message);
+      return { success: false, error: error.message };
+    }
+  },
+
+  async fetchProfile(userId: string) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.warn('[authService] Error fetching profile:', error.message);
+      return { success: false, error: error.message };
+    }
+
+    if (data) {
+      useAuthStore.getState().setProfile(data as Profile);
+    }
+
+    return { success: true, data };
   },
 };

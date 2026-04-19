@@ -138,7 +138,7 @@ const EditModal = ({
 export default function ParametresScreen() {
   const router = useRouter();
   const { botName, setBotName } = useCopilotStore();
-  const { language, currency, setLanguage, setCurrency } = useSettingsStore();
+  const { language, currency, setLanguage, setCurrency, isSyncing } = useSettingsStore();
 
   const [isBotModalVisible, setIsBotModalVisible] = useState(false);
 
@@ -172,7 +172,8 @@ export default function ParametresScreen() {
         >
           <Ionicons name="arrow-back" size={22} color="#374151" />
         </TouchableOpacity>
-        <Text className="font-bold text-gray-800 text-xl">Paramètres</Text>
+        <Text className="font-bold text-gray-800 text-xl flex-1">Paramètres</Text>
+        {isSyncing && <ActivityIndicator size="small" color="#FF6B35" />}
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">

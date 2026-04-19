@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { User, Profile } from '../types/user';
+import { User, Profile, Companion } from '../types/user';
 
 interface AuthState {
   user: User | null;
@@ -14,6 +14,8 @@ interface AuthState {
   setUser: (user: User | null) => void;
   setProfile: (profile: Profile | null) => void;
   setIsLoading: (isLoading: boolean) => void;
+  pendingCompanions: Companion[];
+  setPendingCompanions: (companions: Companion[]) => void;
   logout: () => void;
 }
 
@@ -25,6 +27,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   refreshToken: null,
   isAuthenticated: false,
   isLoading: true,
+  pendingCompanions: [],
 
   setSession: (session) =>
     set({
@@ -44,5 +47,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       token: null,
       refreshToken: null,
       isAuthenticated: false,
+      pendingCompanions: [],
     }),
+  setPendingCompanions: (companions) => set({ pendingCompanions: companions }),
 }));

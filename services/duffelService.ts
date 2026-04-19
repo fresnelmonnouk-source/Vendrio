@@ -1,8 +1,5 @@
 import { supabase } from './supabase';
 
-const SUPABASE_URL     = process.env.EXPO_PUBLIC_SUPABASE_URL!;
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
-
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export interface FlightOffer {
@@ -82,10 +79,10 @@ export interface Booking {
 
 const call = async (action: string, params: Record<string, unknown>) => {
   const session = await supabase.auth.getSession();
-  const token = session.data.session?.access_token || SUPABASE_ANON_KEY;
+  const token = session.data.session?.access_token || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
   const userId = session.data.session?.user?.id;
 
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/duffel`, {
+  const res = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/duffel`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ action, userId, ...params }),
@@ -96,7 +93,6 @@ const call = async (action: string, params: Record<string, unknown>) => {
   try {
     data = JSON.parse(text);
   } catch {
-    // La réponse n'est pas du JSON valide (ex: "This feature is not yet enabled")
     throw new Error(
       res.ok
         ? `Réponse inattendue du serveur : ${text.slice(0, 120)}`

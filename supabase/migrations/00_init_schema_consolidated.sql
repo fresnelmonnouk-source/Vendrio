@@ -22,7 +22,14 @@ create table if not exists profiles (
   "avatarUrl"   text,
   "copilotName" text not null default 'KIKO',
   role          text not null default 'traveler',
-  preferences   jsonb not null default '{"language":"fr","currency":"EUR","pushPretrip":true,"pushPosttrip":true}',
+  phone         text,
+  "dateOfBirth" date,
+  nationality   text,
+  "consentPassport" boolean not null default false,
+  "consentDate"     timestamptz,
+  gender            text check (gender in ('M','F','X')),
+  preferences       jsonb not null default '{"language":"fr","currency":"EUR","pushPretrip":true,"pushPosttrip":true}',
+  "travelPreferences" jsonb not null default '{"preferredClass":"economy","dietaryRequirements":"","travelStyles":[],"specialRequests":""}',
   "createdAt"   timestamptz not null default now(),
   "updatedAt"   timestamptz not null default now()
 );
@@ -183,15 +190,7 @@ create policy "own_tokens" on push_tokens       for all using (auth.uid() = "use
 -- TravelFlow AI V1.0 — À exécuter dans Supabase SQL Editor
 -- ─────────────────────────────────────────────────────────────
 
--- ─── 1. ENRICHISSEMENT TABLE PROFILES ────────────────────────
-alter table profiles
-  add column if not exists phone             text,
-  add column if not exists "dateOfBirth"     date,
-  add column if not exists nationality       text,
-  add column if not exists "consentPassport" boolean not null default false,
-  add column if not exists "consentDate"     timestamptz;
-
--- ─── 2. TABLE TRAVEL_COMPANIONS ──────────────────────────────
+-- ─── 1. TABLE TRAVEL_COMPANIONS ──────────────────────────────
 -- Stocker les proches de l'utilisateur (conjoint, enfants)
 create table if not exists travel_companions (
   id               uuid primary key default uuid_generate_v4(),
@@ -200,6 +199,7 @@ create table if not exists travel_companions (
   "firstName"      text not null,
   "lastName"       text not null,
   "dateOfBirth"    date,
+  gender           text check (gender in ('M','F','X')),
   -- Consentement RGPD :
   -- Pour un enfant mineur : l'utilisateur déclare être représentant légal
   -- Pour le conjoint : l'utilisateur déclare avoir obtenu son consentement
@@ -263,8 +263,6 @@ create policy "own_scan_logs"
   on passport_scan_logs for all
   using (auth.uid() = "userId");
 
--- ─── 7. MISE À JOUR DU TRIGGER PROFIL ────────────────────────
--- Stocker les nouveaux champs lors de l'inscription
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer
 set search_path = public
@@ -272,7 +270,7 @@ as $$
 begin
   insert into public.profiles (
     id, "firstName", "lastName", "copilotName", role,
-    phone, "dateOfBirth", nationality
+    phone, "dateOfBirth", nationality, gender
   )
   values (
     new.id,
@@ -286,14 +284,20 @@ begin
       then (new.raw_user_meta_data->>'dateOfBirth')::date 
       else null 
     end,
-    new.raw_user_meta_data->>'nationality'
+    new.raw_user_meta_data->>'nationality',
+    new.raw_user_meta_data->>'gender'
   )
   on conflict (id) do update set
     "firstName"   = excluded."firstName",
     "lastName"    = excluded."lastName",
     phone         = excluded.phone,
     "dateOfBirth" = excluded."dateOfBirth",
-    nationality   = excluded.nationality;
+    nationality   = excluded.nationality,
+    gender        = excluded.gender;
+  
+  return new;
+exception when others then
+  -- Sécurité absolue : l'inscription auth.users ne doit JAMAIS bloquer
   return new;
 end;
 $$;
@@ -311,6 +315,89 @@ returns int language sql security definer as $$
   where "userId" = p_user_id
     and "scannedAt" >= now() - interval '24 hours';
 $$;
+
+-- ─── 9. STORAGE : AVATARS ─────────────────────────────────────
+-- Création du bucket pour les photos de profil
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+-- Politique : Tout le monde peut voir les avatars (public: true)
+drop policy if exists "Avatars are public" on storage.objects;
+create policy "Avatars are public"
+  on storage.objects for select
+  using ( bucket_id = 'avatars' );
+
+-- Politique : Un utilisateur peut uploader son propre avatar
+drop policy if exists "Users can upload their own avatar" on storage.objects;
+create policy "Users can upload their own avatar"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'avatars' AND
+    auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+-- Politique : Un utilisateur peut mettre à jour son propre avatar
+drop policy if exists "Users can update their own avatar" on storage.objects;
+create policy "Users can update their own avatar"
+  on storage.objects for update
+  using (
+    bucket_id = 'avatars' AND
+    auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+-- ─── 10. TABLE TRAVEL_REVIEWS ──────────────────────────────────
+-- Retours d'expérience réels des voyageurs
+create table if not exists travel_reviews (
+  id                    uuid primary key default uuid_generate_v4(),
+  "voyageId"            uuid references voyages(id) on delete set null,
+  "userId"              uuid not null references auth.users(id) on delete cascade,
+  destination           text not null,
+  countries             text[] not null default '{}',
+  "travelMonth"         int check ("travelMonth" between 1 and 12),
+  "travelYear"          int,
+  "durationDays"        int,
+  "travelerCount"       int,
+  "voyageType"          text check ("voyageType" in ('solo','couple','family','friends')),
+  "npsScore"            int not null check ("npsScore" between 1 and 10),
+  "ratingProgramme"     int check ("ratingProgramme" between 1 and 5),
+  "ratingHebergement"   int check ("ratingHebergement" between 1 and 5),
+  "ratingTransport"     int check ("ratingTransport" between 1 and 5),
+  "ratingSecurite"      int check ("ratingSecurite" between 1 and 5),
+  "ratingRapportQualite" int check ("ratingRapportQualite" between 1 and 5),
+  "budgetEstime"        numeric,
+  "budgetReel"          numeric,
+  "budgetCurrency"      text not null default 'EUR',
+  "budgetParJour"       numeric generated always as (
+    case when "budgetReel" is not null and "durationDays" > 0
+    then round("budgetReel" / "durationDays", 2) end
+  ) stored,
+  "topPlaces"           text[] not null default '{}',
+  "flops"               text[] not null default '{}',
+  "hiddenGems"          text[] not null default '{}',
+  "practicalTips"       text,
+  "bestSeason"          text check ("bestSeason" in ('printemps','ete','automne','hiver','toute_annee')),
+  "wouldReturn"         boolean,
+  testimonial           text,
+  "testimonialAi"       text,
+  "isAiReformulated"    boolean not null default false,
+  "isPublished"         boolean not null default true,
+  "publishedAt"         timestamptz default now(),
+  "createdAt"           timestamptz not null default now(),
+  "updatedAt"           timestamptz not null default now()
+);
+
+-- Index performance
+create index if not exists travel_reviews_destination_idx on travel_reviews (destination);
+create index if not exists travel_reviews_user_idx       on travel_reviews ("userId");
+create index if not exists travel_reviews_published_idx  on travel_reviews ("isPublished", destination);
+
+-- RLS Travel Reviews
+alter table travel_reviews enable row level security;
+drop policy if exists "read_published_reviews" on travel_reviews;
+create policy "read_published_reviews" on travel_reviews for select using ("isPublished" = true);
+drop policy if exists "own_reviews" on travel_reviews;
+create policy "own_reviews" on travel_reviews for all using (auth.uid() = "userId");
 
 -- ─────────────────────────────────────────────────────────────
 -- FIN DE MIGRATION

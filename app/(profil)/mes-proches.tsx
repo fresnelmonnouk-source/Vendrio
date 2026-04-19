@@ -56,6 +56,7 @@ function CompanionCard({ companion, onDelete }: { companion: TravelCompanion; on
         </Text>
         <Text className="text-gray-500 text-sm mt-0.5">
           {cfg.label}
+          {companion.gender ? ` · ${companion.gender}` : ''}
           {companion.dateOfBirth ? ` · né(e) le ${companion.dateOfBirth}` : ''}
         </Text>
         <View className="flex-row items-center mt-1">
@@ -85,6 +86,7 @@ export default function MesProchesScreen() {
   const [newLast, setNewLast]     = useState('');
   const [newDob, setNewDob]       = useState('');
   const [newRel, setNewRel]       = useState<Relationship>('child');
+  const [newGender, setNewGender] = useState<'M' | 'F' | 'X'>('X');
   const [consented, setConsented] = useState(false);
 
   useEffect(() => { loadCompanions(); }, []);
@@ -129,6 +131,7 @@ export default function MesProchesScreen() {
       firstName:    newFirst.trim(),
       lastName:     newLast.trim(),
       dateOfBirth:  parseDobToIso(newDob) ?? undefined,
+      gender:       newGender,
       consentText:  RELATIONSHIP_CONFIG[newRel].consent,
     });
     setSaving(false);
@@ -166,6 +169,7 @@ export default function MesProchesScreen() {
     setNewLast('');
     setNewDob('');
     setNewRel('child');
+    setNewGender('X');
     setConsented(false);
   };
 
@@ -273,6 +277,24 @@ export default function MesProchesScreen() {
                   </Text>
                 </TouchableOpacity>
               ))}
+            </View>
+
+            {/* Genre */}
+            <View className="mb-6">
+              <Text className="text-gray-700 font-bold mb-2">Genre *</Text>
+              <View className="flex-row bg-white border border-gray-200 rounded-2xl overflow-hidden h-[54px]">
+                {(['M', 'F', 'X'] as const).map((g) => (
+                  <TouchableOpacity
+                    key={g}
+                    className={`flex-1 items-center justify-center ${newGender === g ? 'bg-primary' : ''}`}
+                    onPress={() => setNewGender(g)}
+                  >
+                    <Text className={`font-bold ${newGender === g ? 'text-white' : 'text-gray-500'}`}>
+                      {g}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
 
             {/* Prénom & Nom */}

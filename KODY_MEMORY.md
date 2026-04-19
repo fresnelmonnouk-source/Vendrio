@@ -8,9 +8,9 @@ KODY_MEMORY.md — Version 2.0
 # Validé par : Fresnel
 
 # Date de création : 2026-04-04
-# Dernière mise à jour : 2026-04-18
-# Session numéro : 36
-# Version : v6.1 (Sécurité Passeport & Profil Famille)
+# Dernière mise à jour : 2026-04-19
+# Session numéro : 41
+# Version : v6.6 (Sync Paramètres, Aide & Booking UI)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -51,12 +51,12 @@ PROTOCOLE DE MODIFICATION :
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-PHASE EN COURS    : [5] — Post-Lancement & Optimisations (V2.0)
-SEMAINE EN COURS  : Sessions 33–36
-TÂCHE EN COURS    : Sécurité Passeport & Profil Famille
-PROGRESSION       : 100%
-PROCHAINE TÂCHE   : Tests Duffel en mode test + Monétisation
-STATUT GLOBAL     : [🟢 V2.0 prête — Explorer mondial + Booking Duffel complet]
+PHASE EN COURS    : [2] — FONCTIONNALITÉS (S5-S9)
+SEMAINE EN COURS  : [9 / 13]
+TÂCHE EN COURS    : Optimisation Review & Infrastructure (S9)
+PROGRESSION       : 85%
+PROCHAINE TÂCHE   : Test E2E complet du flux inscription -> voyage -> review
+STATUT GLOBAL     : [🟢 Dans les temps]
 
 CHECKPOINT PROCHAIN : Test Final V2.0
 DATE EST. CP1 : [accompli]
@@ -95,7 +95,7 @@ S12 Tests + Performance : 100% ✅ (Layout & Assets)
 S13 Soumission stores : 100% ✅ (En attente confirmation stores)
 → TEST FINAL (fin S12) — ✅ Exécuté
 
-PHASE 5 — POST-LANCEMENT & OPÉRATIONS (V2.0) — 0% ⏳
+PHASE 5 — POST-LANCEMENT & OPÉRATIONS (V2.0) — 100% ⏳
 S14 Suivi Analytique & Base Cloud : 100% ✅
 S15 Déploiement Supabase Edge via CLI : 100% ✅
 
@@ -166,6 +166,13 @@ Toute régression = bug bloquant priorité absolue.
   ✅ **Auth UX / Famille** : Écran d'ajout de proches `step-2b` avec consentement explicite RGPD — S36
   ✅ **Profil** : Nouvel écran "Mes Proches" intégré pour la gestion continue de la famille — S36
   ✅ **Backend / Passeport** : Edge Function `verify-passport` durcie (Rate limiting 5/j, blocage doublons inter-comptes, gestion des scans famille) — S36
+
+### Phase 5
+  ✅ Upload Avatar (expo-image-picker) — codé le 2026-04-19
+  ✅ Refonte Interface  ✅ Scan passeport (V2 double zone) — codée le 2026-04-19
+  ✅ Système de Review (PostTrip) — codée le 2026-04-19
+  ✅ Simplification Booking (Suppression Titres) — codé le 2026-04-19
+  ✅ Stabilisation OTP Resend — codé le 2026-04-19
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -620,6 +627,7 @@ Police : Inter uniquement (300/400/500/600)
 
 authStore
 user · session · token · refreshToken
+profile (gender · title · dob · nationality · preferences · travelPreferences)
 isAuthenticated · isLoading
 voyageStore
 voyages · voyageActif · programmes
@@ -663,6 +671,12 @@ try/catch sur toutes les opérations async
 Erreurs génériques côté client
 Logs détaillés côté serveur (Sentry)
 Jamais de stack trace exposée à l'utilisateur
+
+Communication & Infrastructure :
+Toujours expliquer explicitement à Fresnel les modifications
+d'infrastructure (SQL, Storage, Edge Functions) qui découlent
+d'une demande UI avant de les appliquer, pour assurer une
+totale transparence sur les changements "sous le capot".
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -769,6 +783,8 @@ app/(app)/booking-flight.tsx → ✅ Complet (S35)
 app/(app)/booking-hotel.tsx → ✅ Complet (S35)
 app/(app)/destination/_place.tsx → ✅ Complet
 app/(profil)/\_layout.tsx → ✅ Complet
+app/(app)/posttrip/[id].tsx → ✅ Complet
+supabase/migrations/00_init_schema_consolidated.sql → 🔄 En cours (Review ajoutée)
 
 ### Types (complémentaires S9)
 
@@ -1356,22 +1372,13 @@ Bloquants : [Résolu] Crash Navigation Context et Erreur Text Strings.
 Prochaine : Validation finale Checkpoint 3.
 Validé par : Fresnel ✅
 
-### Sessions suivantes
-
-[Alimenté au fil du projet — une entrée par session]
-
-FORMAT SESSION :
-
-### Session [n] — [YYYY-MM-DD]
-
-    Tâche       : [description]
-    Progression : [X]% → [Y]%
-    Livré       : [fichiers créés / modifiés]
-    Décisions   : [nouvelles décisions techniques]
-    Bloquants   : [problèmes rencontrés / résolus]
-    SKILLS      : [nouvelles limites détectées ?]
-    Prochaine   : [tâche session suivante]
-    Validé par  : Fresnel [oui / non / en attente]
+### Session 42 — 2026-04-19
+  Tâche      : Optimisation Review & Conventions
+  Progression: 82% → 85%
+  Livré      : Schema SQL consolidé, Fix durée PostTrip, Modèle Claude K-P rétabli.
+  Décisions  : Nouvelle règle de transparence infrastructure actée.
+  Prochaine  : Test E2E complet du flux inscription -> voyage -> review.
+  Validé par : Fresnel ✅
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -1481,163 +1488,6 @@ Section 12 — Checkpoints : ✅ 3 checkpoints
 Section 13 — Bugs debug : ✅ Vide (normal)
 Section 14 — Log sessions : ✅ Session 1
 
-Valides-tu ce contenu, Fresnel ?"
-### Session 13 — 2026-04-13
-  Tâche      : Finalisation Phase 4 (Tech & Quality)
-  Progression: 95% → 98%
-  Livré      : Migration Safe Area (100% screens), Assets Premium, EmailService (Resend).
-  Décisions  : Passage en v1.0.0-rc1. Usage REST pour Resend (bypass issues npm).
-  Bloquants  : Aucun.
-  Validé par : Fresnel [oui]
-
-### Session 14 — 2026-04-13
-  Tâche      : Stabilisation UI & Correctifs Explorer
-  Progression: 98% → 99%
-  Livré      : 3 Illustrations premium, `explorer.tsx` fonctionnel, ergonomie boutons revue.
-  Décisions  : Standardisation boutons h-60/52.
-  Bloquants  : Aucun.
-  Prochaine  : Lancement final S13.
-  Validé par : Fresnel [oui]
-
-### Session 15 — 2026-04-13
-  Tâche      : Personnalisation Inscription (Password & Copilot Name)
-  Progression: 99% → 100% (Phase 4 Stabilisation)
-  Livré      : Champ "Répéter le mot de passe", Champ "Nommez votre CoPilot", `copilotStore` mis à jour.
-  Décisions  : Autoriser l'override du nom agent par défaut (KIKO).
-  Bloquants  : Aucun.
-  Prochaine  : Lancement final S13.
-  Validé par : Fresnel [oui]
-
-### Session 16 — 2026-04-13
-  Tâche      : Stabilisation Auth & Harmonisation UI
-  Progression: 100% (Qualité & Logic)
-  Livré      : Polish Onboarding (h-48, w-90%, Slide 3 layout), Intégration `signUp` & `verifyOTP` (Supabase), Refonte UX d'erreur réseau.
-  Décisions  : Centraliser l'auth dans `authService` (SupaBase natively).
-  Bloquants  : Nécessite des clés .env réelles pour tester l'envoi d'emails.
-  Prochaine  : Phase 5 / Tests E2E finaux.
-  Validé par : Fresnel [oui]
-
-### Session 17 — 2026-04-13
-  Tâche      : Hotfix Navigation Context (lancement)
-  Progression: 100% (Bug Fix)
-  Livré      : Redirection sécurisée dans `_layout.tsx`, `index.tsx` simplifié.
-  Décisions  : Gérer la navigation initiale dans le Root Layout pour garantir la présence du Provider.
-  Bloquants  : Aucun.
-  Prochaine  : Lancement final S13.
-  Validé par : Fresnel [oui]
-
-### Session 18 — 2026-04-13
-  Tâche      : ROLLBACK — Restauration Version Stable (V15)
-  Progression: 100% → 99% (Retour arrière sécurité)
-  Livré      : Restauration `index.tsx`, `_layout.tsx` et `onboarding.tsx` à l'état stable post-Session 15.
-  Décisions  : Annuler les polissages UI et hotfix navigation récents suite à une instabilité majeure (context error).
-  Bloquants  : Aucun.
-  Prochaine  : Nouvelle tentative de stabilisation prudente.
-  Validé par : Fresnel [oui]
-
-### Session 19 — 2026-04-13
-  Tâche      : Configuration Monitoring & Analytics
-  Progression: 100% (Infra & Tracking)
-  Livré      : Plugin Sentry dans `app.json`, refonte du boot sequence dans `_layout.tsx` (Sentry & Mixpanel).
-  Décisions  : Initialiser Sentry au plus tôt (top level) et Mixpanel en asynchrone (useEffect).
-  Bloquants  : Aucun.
-  Prochaine  : Poursuite de la stabilisation Phase 4.
-  Validé par : Fresnel [oui]
-
-### Session 20 — 2026-04-17
-  Tâche      : Rebranding complet TravelFlow AI → Vendrio (docs Fresnel : Rebranding Report + Brand Guidelines + Onboarding Guide)
-  Progression: 99% → 100%
-  Livré      :
-    — app.json (nom, slug, bundle IDs, scheme, permissions, Sentry project)
-    — package.json + react-native-svg installé
-    — tailwind.config.js (tokens Vendrio, Inter uniquement)
-    — services/emailService.ts (sender Vendrio, textes, deep links)
-    — app/(auth)/splash.tsx RÉÉCRIT : animation ~3.8s (3 arcs SVG stroke-dashoffset + wordmark fade+up + tagline fade+up via Reanimated 2)
-    — app/(auth)/onboarding.tsx RÉÉCRIT : Écran 1 Planification IA (split layout 55/45%, cartes flottantes animées, bottom sheet)
-    — app/(auth)/onboarding2.tsx NOUVEAU : Écran 2 CoPilot naming (fond violet, orbe animé, placeholder cycling, validation, AsyncStorage)
-    — app/(auth)/onboarding3.tsx NOUVEAU : Écran 3 Gratuit & liberté (fond vert, globe SVG, ✓ CTA, onboarding_done)
-    — assets/logo.svg + assets/wind-symbol.svg
-    — components/WindSymbol.tsx (composant SVG réutilisable)
-    — constants/colors.ts (tokens couleurs Vendrio V1.0)
-  Décisions  :
-    — Police Inter uniquement (Playfair Display retirée) — conforme Brand Guidelines V1.0
-    — Splash backgroundColor → #F7F7F5 (blanc cassé Vendrio)
-    — Companion name stocké @vendrio_companion_name (AsyncStorage)
-    — Onboarding flag @vendrio_onboarding_done
-    — 3 écrans onboarding séparés (Expo Router file-based) au lieu du carousel unique
-  Bloquants  : Assets PNG (icon, adaptive-icon, splash) à remplacer manuellement par les fichiers Fresnel livrés.
-  Prochaine  : S13 — Soumission stores (après remplacement des assets PNG).
-  Validé par : Fresnel [oui]
-
-### Session 24 — 2026-04-17
-  Tâche      : Migration Password Recovery vers OTP 6 chiffres
-  Progression: 98%
-  Livré      :
-    — services/authService.ts (Update verifyOtp pour type recovery)
-    — app/(auth)/forgot-password.tsx (Redirection vers verify-recovery)
-    — app/(auth)/verify-recovery.tsx (Interface de saisie code OTP)
-    — app/(auth)/reset-password.tsx (Écran final de changement de mot de passe)
-  Décisions  : Abandon des liens de réinitialisation e-mail (localhost:8000 issue) au profit des codes OTP.
-  Bloquants  : Nécessite mise à jour template e-mail Supabase (variable {{ .Token }}).
-  Valide par : Fresnel [oui]
-
-### Session 25 — 2026-04-17
-  Tâche      : Restauration Profil & Modals Cross-platform
-  Progression: 99%
-  Livré      :
-    — app/(profil)/profil.tsx (Restauration menus Historique/Settings/Favoris, nouveaux Modals d'édition)
-    — app/(profil)/parametres.tsx (Fix triggers CoPilot name avec Modals)
-    — app/(profil)/historique.tsx (Fix Crash useState missing)
-  Décisions  : Remplacement définitif de Alert.prompt par des Modals React Native pour stabilité Android.
-  Bloquants  : Aucun.
-  Prochaine  : Soumission stores (S13).
-  Validé par : Fresnel [oui]
-
-### Session 26 — 2026-04-17
-  Tâche      : Correction des icônes Ionicons
-  Progression: 99.5%
-  Livré      :
-    — app/(app)/explorer.tsx (mountain-outline -> map-outline)
-    — app/(app)/bot-voyage/[id].tsx (cloud-sunny-outline -> partly-sunny-outline)
-    — app/(app)/voyage/[id].tsx (medical -> medkit, id-card -> id-card-outline)
-    — app/(profil)/parametres.tsx (id-card -> id-card-outline)
-  Décisions  : Utilisation stricte des noms Ionicons v7 validés pour éviter les erreurs de rendu sur Expo 50.
-  Bloquants  : Aucun.
-  Prochaine  : Soumission stores (S13).
-  Validé par : Fresnel [oui]
-
-### Session 27 — 2026-04-17
-Tâche : Implémentation Backend (Phase 2 & 3) et finalisation
-Progression : 99.5% → 100% (V1.0)
-Livré : supabase/functions/_shared/cors.ts, generate-programme/index.ts, verify-passport/index.ts, send-push/index.ts, pretrip-scheduler/index.ts, posttrip-trigger/index.ts, n8n-workflows/*.json. Mise à jour de services/claude.ts.
-Décisions : Conception des Edge Functions en local pour déploiement ultérieur avec Supabase CLI en raison d'indisponibilité de 'npx' sur la machine.
-Bloquants : Environnement de ligne de commande Node.js instable (CLI Supabase).
-Prochaine : Phase 5 (V2.0) - Suivi analytique, monétisation Stripe.
-Validé par : Fresnel (oui)
-
-### Session 28 — 2026-04-17
-  Tâche      : Finalisation Backend Production & Nettoyage Mocks
-  Progression: 100% (V1.0 Production-Ready)
-  Livré      : `kiko-processor` (reformulate), `googleCloud.ts`, `passportService.ts`, `voyageService.ts`, screens UI purgés.
-  Décisions  : Centralisation de l'IA (Claude + Google) dans l'Edge Function `kiko-processor` pour plus de sécurité et de maintenabilité.
-  Bloquants  : Aucun.
-  Validé par : Fresnel [oui]
-
-### Session 30 — 2026-04-17
-  Tâche      : Passage aux données 100 % réelles & Fix Crash Build
-  Progression: 100% (V1.0.0-final-ready)
-  Livré      :
-    — `historique.tsx` : Suppression de `date-fns` (fix crash build Android).
-    — `services/unsplashService.ts` : API photos dynamiques.
-    — `explorer.tsx` : Recherche de photos réelle.
-    — `services/googlePlacesService.ts` : Autocomplete destinations.
-    — `creer.tsx` : Sélecteur de destination avec suggestions Google.
-    — `supabase/functions/generate-programme` : Intégration Amadeus (Token + Hôtels).
-  Décisions  : Remplacement total des mocks matériels par des appels API réels.
-  Bloquants  : Aucun. Prêt pour le build local final.
-  Validé par : Fresnel [oui]
-
-### Session 31 — 2026-04-18
   Tâche      : Stabilisation Auth & Extension Explorer Premium
   Progression: 100% (V1.1 Gold Master)
   Livré      :
@@ -1711,3 +1561,39 @@ Validé par : Fresnel (oui)
   Livré      : SQL Schema, authService, step-1, step-2b, mes-proches, verify-passport, passportService
   Décisions  : Nom et Prénom séparés sur des pleines rangées (UI step-1)
   Validé par : Fresnel [oui]
+### Session 37 — 2026-04-19
+  Tâche      : Finalisation Profil "Identité Voyageur" & Stabilisation Inscription
+  Progression: 0% → 100%
+  Livré      : `types/user.ts`, `00_init_schema_consolidated.sql`, `authService.ts`, `profil.tsx`, `step-3.tsx`
+  Décisions  : Enrichessement systématique pour Duffel & Passports. Synchronisation auto post-OTP via `fetchProfile`.
+  Bloquants  : Aucun (Erreur 500 résolue par exception handling dans le trigger).
+  Prochaine  : Scan Passeport E2E avec OCR.
+  Validé par : Fresnel [oui]
+
+### Session 38 — 2026-04-19
+  Tâche      : Identité Proches 2.0 (Mise en cohérence Duffel)
+  Progression: 100%
+  Livré      : `travel_companions` DB, `step-2b.tsx`, `mes-proches.tsx`, `passportService.ts`
+  Décisions  : Ajout du genre et du titre pour tous les proches pour permettre la réservation de billets d'avion sans ressaisie.
+  Validé par : Fresnel [oui]
+
+### Session 39 — 2026-04-19
+  Tâche      : Simplification Identité & Stabilité Profile
+  Progression: 100%
+  Livré      : Suppression `title`, `maybeSingle` dans `fetchProfile`
+  Décisions  : Retrait des civilités (Mr, Mme) jugées inutiles partout. Stabilisation du chargement profil post-trigger.
+  Validé par : Fresnel [oui]
+
+### Session 41 — 2026-04-19
+  Tâche      : Sync Paramètres, Aide & Booking UI, IA Timeout
+  Progression: 100%
+  Livré      : Sync Supabase `settingsStore`, UI `booking-hotel` (calendrier), `duffelService` error handling, IA timeout fix (claude-3-haiku).
+  Décisions  : Passage au modèle Claude 3 Haiku pour la vitesse et augmentation du timeout client à 70s pour éviter les échecs intempestifs sur les gros programmes.
+  Validé par : Fresnel [oui]
+### Session 42 — 2026-04-19
+  Tâche      : Optimisation Profil & Scan Passeport + Fix OTP Resend
+  Progression: 100%
+  Livré      : `authService.ts`, `profil.tsx`, `passeport/[id].tsx`, `booking-flight.tsx`, `step-3.tsx`
+  Décisions  : Usage de `expo-image-picker`. Scission du cadre de scan passeport. Suppression des civilités pour simplification. Fallback `AsyncStorage` pour OTP.
+  Bloquants  : Aucun.
+  Validé par : Fresnel [en attente]

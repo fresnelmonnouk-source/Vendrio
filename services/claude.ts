@@ -54,7 +54,7 @@ export const claudeService = {
       const userId = session.data.session?.user?.id;
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 55_000);
+      const timeoutId = setTimeout(() => controller.abort(), 70_000);
 
       let res: Response;
       try {
