@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { duffelService, StayResult } from '../../services/duffelService';
+import { searchCities, CityOption } from '../../utils/cityToIata';
 
 const toDateStr = (d: Date) => d.toISOString().split('T')[0];
 
@@ -23,7 +24,9 @@ export default function HotelsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ iataCode?: string; checkIn?: string; checkOut?: string }>();
 
+  const [cityText, setCityText] = useState(params.iataCode || '');
   const [iataCode, setIataCode] = useState(params.iataCode || '');
+  const [showCitySuggestions, setShowCitySuggestions] = useState(false);
   const [checkIn, setCheckIn] = useState(params.checkIn || '');
   const [checkOut, setCheckOut] = useState(params.checkOut || '');
   const [guests, setGuests] = useState(1);
@@ -36,15 +39,18 @@ export default function HotelsScreen() {
   const [showDatePicker, setShowDatePicker] = useState<'checkin' | 'checkout' | null>(null);
   const [pickerDate, setPickerDate] = useState(new Date());
 
+  const citySuggestions: CityOption[] = showCitySuggestions ? searchCities(cityText) : [];
+
   const handleSearch = async () => {
-    if (!iataCode.trim() || !checkIn || !checkOut) {
+    const code = iataCode || cityText.trim().toUpperCase();
+    if (!code || !checkIn || !checkOut) {
       setError('Remplissez la ville et les dates');
       return;
     }
     setError('');
     setLoading(true);
     try {
-      const data = await duffelService.searchStays({ iataCode: iataCode.trim().toUpperCase(), checkIn, checkOut, guests, rooms });
+      const data = await duffelService.searchStays({ iataCode: code, checkIn, checkOut, guests, rooms });
       setResults(Array.isArray(data) ? data : []);
     } catch (err: any) {
       setError(err.message);
@@ -134,17 +140,36 @@ export default function HotelsScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false}>
         <View className="mx-6 mt-5 bg-gray-50 rounded-3xl p-5 border border-gray-100">
-          <View className="bg-white rounded-2xl px-4 py-3 border border-gray-100 mb-3">
-            <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Ville (nom ou code IATA)</Text>
+          <View className="bg-white rounded-2xl px-4 py-3 border border-gray-100 mb-1">
+            <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Ville de destination</Text>
             <TextInput
-              value={iataCode}
-              onChangeText={setIataCode}
+              value={cityText}
+              onChangeText={t => { setCityText(t); setIataCode(''); setShowCitySuggestions(true); }}
+              onFocus={() => setShowCitySuggestions(true)}
               placeholder="Tokyo, Paris, TYO, PAR…"
               placeholderTextColor="#9CA3AF"
               className="text-gray-800 font-bold text-base"
               autoCapitalize="words"
             />
           </View>
+          {citySuggestions.length > 0 && (
+            <View className="mb-2 bg-white rounded-2xl border border-gray-100 overflow-hidden">
+              {citySuggestions.map(c => (
+                <TouchableOpacity
+                  key={c.iata + c.city}
+                  onPress={() => { setCityText(c.city); setIataCode(c.iata); setShowCitySuggestions(false); }}
+                  className="flex-row items-center px-4 py-3 border-b border-gray-50"
+                >
+                  <Ionicons name="location-outline" size={16} color="#FF6B35" />
+                  <Text className="ml-2 font-bold text-gray-800">{c.city}</Text>
+                  <Text className="ml-1 text-gray-400 text-xs">· {c.country}</Text>
+                  <View className="ml-auto bg-orange-50 px-2 py-0.5 rounded-full">
+                    <Text className="text-primary text-xs font-bold">{c.iata}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           {/* Dates avec calendrier */}
           <View className="flex-row mb-3">

@@ -5,10 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Image,
-  Animated,
   ActivityIndicator,
-  Easing,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -18,6 +15,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { claudeService } from '../../services/claude';
 import { googlePlacesService, PlaceSuggestion } from '../../services/googlePlacesService';
 import { explorerService } from '../../services/explorerService';
+import { useProgrammeStore } from '../../stores/programmeStore';
 
 // Types pour les questions
 type QuestionType = 'single' | 'multi' | 'text';
@@ -94,6 +92,7 @@ export default function CreerScreen() {
   const router = useRouter();
   const { prefilledDestination } = useLocalSearchParams<{ prefilledDestination: string }>();
   const scrollViewRef = useRef<ScrollView>(null);
+  const setProgramme = useProgrammeStore(s => s.setProgramme);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -187,7 +186,7 @@ export default function CreerScreen() {
       {
         id: 'generating',
         isBot: true,
-        text: 'Parfait ! Je prépare votre programme personnalisé.\nCa prend moins de 60 secondes...',
+        text: 'Parfait ! Je prépare votre programme personnalisé.\nCa prend environ 20–30 secondes...',
       },
     ]);
 
@@ -199,49 +198,40 @@ export default function CreerScreen() {
       const result = await claudeService.generateProgramme(finalAnswers);
       clearTimeout(timeoutId);
 
-      if (result.data) {
-        const programmeId = result.data.id ?? 'v-1';
-        // Signal trending : incrémenter le score de la destination
+      if (result.data && result.days) {
+        setProgramme(result.data, result.days);
+        const programmeId = result.data.id;
         if (finalAnswers.destination) {
           explorerService.recordProgramCreation(finalAnswers.destination);
         }
         router.replace(`/programme/${programmeId}` as any);
       } else {
         setIsGenerating(false);
+        const isTimeout = result.error === 'timeout';
         setMessages((prev) => [
           ...prev,
           {
             id: 'error-serv',
             isBot: true,
-            text: `Désolé, je rencontre une erreur technique (${result.error || 'Serveur indisponible'}). Vérifiez que la fonction 'generate-programme' est bien déployée.`,
+            text: isTimeout
+              ? 'La génération a pris trop de temps. Réessayez — le service est peut-être momentanément surchargé.'
+              : `Erreur : ${result.error || 'Serveur indisponible'}`,
           },
         ]);
+        if (isTimeout) {
+          setTimeout(() => setMessages(prev => [...prev, {
+            id: 'retry-hint', isBot: true,
+            text: 'Fermez cette fenêtre et appuyez à nouveau sur "Créer" pour réessayer.',
+          }]), 600);
+        }
       }
     } catch (error: any) {
       clearTimeout(timeoutId);
       setIsGenerating(false);
-
-      const isTimeout = error?.name === 'AbortError' || error?.message?.includes('abort');
       setMessages((prev) => [
         ...prev,
-        {
-          id: 'error',
-          isBot: true,
-          text: isTimeout
-            ? '⏱️ La génération a pris trop de temps (> 60s). Le service est peut-être surchargé. Appuyez sur "Réessayer" pour relancer.'
-            : "Une erreur critique s'est produite. Veuillez vérifier votre connexion.",
-        },
+        { id: 'error', isBot: true, text: "Erreur réseau. Vérifiez votre connexion et réessayez." },
       ]);
-
-      if (isTimeout) {
-        // Ajouter un bouton réessayer via un message spécial
-        setTimeout(() => {
-          setMessages((prev) => [
-            ...prev,
-            { id: 'retry-hint', isBot: true, text: '👇 Vous pouvez recommencer depuis le début en fermant cette fenêtre.' },
-          ]);
-        }, 500);
-      }
     }
   };
 

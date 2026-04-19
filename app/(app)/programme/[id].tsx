@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,8 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { claudeService } from '../../../services/claude';
-import { Programme, ProgrammeDay } from '../../../types/programme';
+import { useProgrammeStore } from '../../../stores/programmeStore';
 
 type Tab = 'programme' | 'budget' | 'hotels' | 'activites';
 
@@ -20,31 +19,11 @@ export default function ProgrammeScreen() {
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<Tab>('programme');
-  const [programme, setProgramme] = useState<Programme | null>(null);
-  const [days, setDays] = useState<ProgrammeDay[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    // Simulation of fetching programme data
-    const fetchProgramme = async () => {
-      setIsLoading(true);
-      try {
-        const result = await claudeService.generateProgramme({ destination: 'Japon' });
-        if (result.data && result.days) {
-          setProgramme(result.data);
-          setDays(result.days);
-        }
-      } catch (error) {
-        console.error('[ProgrammeScreen] Erreur fetch:', error);
-      } finally {
-        setTimeout(() => setIsLoading(false), 300);
-      }
-    };
-    
-    if (id) {
-      fetchProgramme();
-    }
-  }, [id]);
+  const cached = useProgrammeStore(s => s.getProgramme(id ?? ''));
+  const programme = cached?.programme ?? null;
+  const days = cached?.days ?? [];
+  const isLoading = false;
 
   if (isLoading) {
     return (

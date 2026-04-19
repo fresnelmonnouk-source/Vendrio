@@ -20,9 +20,15 @@ const duffel = async (method: string, path: string, body?: unknown) => {
     },
     body: body ? JSON.stringify({ data: body }) : undefined,
   });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.errors?.[0]?.message || `Duffel error ${res.status}`);
-  return json.data;
+  const text = await res.text();
+  let parsed: any;
+  try { parsed = JSON.parse(text); } catch {
+    throw new Error(res.ok
+      ? `Réponse inattendue Duffel : ${text.slice(0, 120)}`
+      : `Duffel ${res.status} : ${text.slice(0, 120)}`);
+  }
+  if (!res.ok) throw new Error(parsed.errors?.[0]?.message || `Duffel error ${res.status}`);
+  return parsed.data;
 };
 
 serve(async (req) => {

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCopilotStore } from '../../stores/copilotStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 // ─── Toggle Row ───────────────────────────────────────────────
 
@@ -137,6 +138,7 @@ const EditModal = ({
 export default function ParametresScreen() {
   const router = useRouter();
   const { botName, setBotName } = useCopilotStore();
+  const { language, currency, setLanguage, setCurrency } = useSettingsStore();
 
   const [isBotModalVisible, setIsBotModalVisible] = useState(false);
 
@@ -147,9 +149,6 @@ export default function ParametresScreen() {
   const [posttripReminders, setPosttripReminders] = useState(true);
   const [marketingEmails, setMarketingEmails] = useState(false);
 
-  // Préférences
-  const [language, setLanguage] = useState('Français');
-  const [currency, setCurrency] = useState('EUR (€)');
   const [showLangModal, setShowLangModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
 

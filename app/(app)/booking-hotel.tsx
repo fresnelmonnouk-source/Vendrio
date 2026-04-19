@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
-  ActivityIndicator, Alert,
+  ActivityIndicator, Alert, Platform, Modal,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+
+const toDateStr = (d: Date) => d.toISOString().split('T')[0];
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -44,6 +47,8 @@ export default function BookingHotelScreen() {
   const [quoteLoading, setQuoteLoading] = useState(true);
   const [quote, setQuote] = useState<any>(null);
   const [step, setStep] = useState<'form' | 'review'>('form');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [pickerDate, setPickerDate] = useState(new Date(2000, 0, 1));
 
   useEffect(() => {
     duffelService.getStayQuote(rateId)
@@ -160,7 +165,22 @@ export default function BookingHotelScreen() {
 
             <Field label="Prénom" value={given_name} onChange={setGivenName} placeholder="Marie" />
             <Field label="Nom" value={family_name} onChange={setFamilyName} placeholder="Dupont" />
-            <Field label="Date de naissance" value={born_on} onChange={setBornOn} placeholder="1990-01-15" />
+            {/* Date de naissance */}
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Date de naissance</Text>
+              <TouchableOpacity
+                className="bg-gray-50 rounded-2xl px-4 py-3.5 border border-gray-100 flex-row items-center justify-between"
+                onPress={() => {
+                  setPickerDate(born_on ? new Date(born_on) : new Date(2000, 0, 1));
+                  setShowDatePicker(true);
+                }}
+              >
+                <Text className={born_on ? 'text-gray-800 font-medium' : 'text-gray-400'}>
+                  {born_on ? new Date(born_on).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sélectionner…'}
+                </Text>
+                <Ionicons name="calendar-outline" size={18} color="#FF6B35" />
+              </TouchableOpacity>
+            </View>
             <Field label="Email" value={email} onChange={setEmail} placeholder="marie@example.com" keyboard="email-address" />
             <Field label="Téléphone (avec indicatif)" value={phone_number} onChange={setPhone} placeholder="+33612345678" keyboard="phone-pad" />
 
@@ -249,6 +269,43 @@ export default function BookingHotelScreen() {
           </>
         )}
       </ScrollView>
+      {showDatePicker && (
+        Platform.OS === 'android' ? (
+          <DateTimePicker
+            value={pickerDate}
+            mode="date"
+            display="default"
+            maximumDate={new Date()}
+            onChange={(_, date) => {
+              setShowDatePicker(false);
+              if (date) setBornOn(toDateStr(date));
+            }}
+          />
+        ) : (
+          <Modal transparent animationType="slide">
+            <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+              <View style={{ backgroundColor: 'white', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>Annuler</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => { setBornOn(toDateStr(pickerDate)); setShowDatePicker(false); }}>
+                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>OK</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={pickerDate}
+                  mode="date"
+                  display="spinner"
+                  maximumDate={new Date()}
+                  onChange={(_, date) => { if (date) setPickerDate(date); }}
+                  style={{ height: 200 }}
+                />
+              </View>
+            </View>
+          </Modal>
+        )
+      )}
     </SafeAreaView>
   );
 }

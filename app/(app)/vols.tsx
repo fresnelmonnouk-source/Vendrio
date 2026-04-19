@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { duffelService, FlightOffer } from '../../services/duffelService';
+import { searchCities, CityOption } from '../../utils/cityToIata';
 
 // Convertit une Date en YYYY-MM-DD
 const toDateStr = (d: Date) => d.toISOString().split('T')[0];
@@ -21,8 +22,11 @@ const cabinLabels: Record<string, string> = {
 
 export default function VolsScreen() {
   const router = useRouter();
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
+  const [originText, setOriginText] = useState('');
+  const [destText, setDestText] = useState('');
+  const [originIata, setOriginIata] = useState('');
+  const [destIata, setDestIata] = useState('');
+  const [activeField, setActiveField] = useState<'origin' | 'dest' | null>(null);
   const [departureDate, setDepartureDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
   const [passengers, setPassengers] = useState(1);
@@ -36,8 +40,19 @@ export default function VolsScreen() {
   const [showDatePicker, setShowDatePicker] = useState<'departure' | 'return' | null>(null);
   const [pickerDate, setPickerDate] = useState(new Date());
 
+  const originSuggestions: CityOption[] = activeField === 'origin' ? searchCities(originText) : [];
+  const destSuggestions: CityOption[] = activeField === 'dest' ? searchCities(destText) : [];
+
+  const selectCity = (field: 'origin' | 'dest', city: CityOption) => {
+    if (field === 'origin') { setOriginText(city.city); setOriginIata(city.iata); }
+    else { setDestText(city.city); setDestIata(city.iata); }
+    setActiveField(null);
+  };
+
   const handleSearch = async () => {
-    if (!origin.trim() || !destination.trim() || !departureDate) {
+    const from = originIata || originText.trim().toUpperCase();
+    const to = destIata || destText.trim().toUpperCase();
+    if (!from || !to || !departureDate) {
       setError('Remplissez l\'origine, la destination et la date de départ');
       return;
     }
@@ -45,8 +60,8 @@ export default function VolsScreen() {
     setLoading(true);
     try {
       const result = await duffelService.searchFlights({
-        origin: origin.trim().toUpperCase(),
-        destination: destination.trim().toUpperCase(),
+        origin: from,
+        destination: to,
         departureDate,
         returnDate: returnDate || undefined,
         passengers,
@@ -156,12 +171,13 @@ export default function VolsScreen() {
         {/* Search form */}
         <View className="mx-6 mt-5 bg-gray-50 rounded-3xl p-5 border border-gray-100">
           {/* Origine / Destination */}
-          <View className="flex-row items-center mb-3">
+          <View className="flex-row items-center mb-1">
             <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 mr-2">
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Départ (ville ou IATA)</Text>
+              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Départ</Text>
               <TextInput
-                value={origin}
-                onChangeText={setOrigin}
+                value={originText}
+                onChangeText={t => { setOriginText(t); setOriginIata(''); setActiveField('origin'); }}
+                onFocus={() => setActiveField('origin')}
                 placeholder="Paris, CDG…"
                 placeholderTextColor="#9CA3AF"
                 className="text-gray-800 font-bold text-base"
@@ -170,15 +186,20 @@ export default function VolsScreen() {
             </View>
             <TouchableOpacity
               className="w-10 h-10 bg-white rounded-full items-center justify-center border border-gray-100 shadow-sm"
-              onPress={() => { const t = origin; setOrigin(destination); setDestination(t); }}
+              onPress={() => {
+                const tText = originText; const tIata = originIata;
+                setOriginText(destText); setOriginIata(destIata);
+                setDestText(tText); setDestIata(tIata);
+              }}
             >
               <Ionicons name="swap-horizontal" size={18} color="#FF6B35" />
             </TouchableOpacity>
             <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 ml-2">
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Arrivée (ville ou IATA)</Text>
+              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Arrivée</Text>
               <TextInput
-                value={destination}
-                onChangeText={setDestination}
+                value={destText}
+                onChangeText={t => { setDestText(t); setDestIata(''); setActiveField('dest'); }}
+                onFocus={() => setActiveField('dest')}
                 placeholder="Tokyo, NRT…"
                 placeholderTextColor="#9CA3AF"
                 className="text-gray-800 font-bold text-base"
@@ -186,6 +207,40 @@ export default function VolsScreen() {
               />
             </View>
           </View>
+
+          {/* Suggestions ville départ */}
+          {originSuggestions.length > 0 && (
+            <View className="mb-2 bg-white rounded-2xl border border-gray-100 overflow-hidden">
+              {originSuggestions.map(c => (
+                <TouchableOpacity key={c.iata + c.city} onPress={() => selectCity('origin', c)}
+                  className="flex-row items-center px-4 py-3 border-b border-gray-50">
+                  <Ionicons name="location-outline" size={16} color="#FF6B35" />
+                  <Text className="ml-2 font-bold text-gray-800">{c.city}</Text>
+                  <Text className="ml-1 text-gray-400 text-xs">· {c.country}</Text>
+                  <View className="ml-auto bg-orange-50 px-2 py-0.5 rounded-full">
+                    <Text className="text-primary text-xs font-bold">{c.iata}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+
+          {/* Suggestions ville arrivée */}
+          {destSuggestions.length > 0 && (
+            <View className="mb-2 bg-white rounded-2xl border border-gray-100 overflow-hidden">
+              {destSuggestions.map(c => (
+                <TouchableOpacity key={c.iata + c.city} onPress={() => selectCity('dest', c)}
+                  className="flex-row items-center px-4 py-3 border-b border-gray-50">
+                  <Ionicons name="location-outline" size={16} color="#FF6B35" />
+                  <Text className="ml-2 font-bold text-gray-800">{c.city}</Text>
+                  <Text className="ml-1 text-gray-400 text-xs">· {c.country}</Text>
+                  <View className="ml-auto bg-orange-50 px-2 py-0.5 rounded-full">
+                    <Text className="text-primary text-xs font-bold">{c.iata}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           {/* Dates avec calendrier */}
           <View className="flex-row mb-3">

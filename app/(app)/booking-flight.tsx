@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
-  ActivityIndicator, Alert,
+  ActivityIndicator, Alert, Platform, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { duffelService } from '../../services/duffelService';
+
+const toDateStr = (d: Date) => d.toISOString().split('T')[0];
 
 interface PassengerForm {
   given_name: string;
@@ -52,6 +55,8 @@ export default function BookingFlightScreen() {
   const [passengers, setPassengers] = useState<PassengerForm[]>([emptyPassenger()]);
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<'form' | 'review'>('form');
+  const [datePickerIdx, setDatePickerIdx] = useState<number | null>(null);
+  const [pickerDate, setPickerDate] = useState(new Date(2000, 0, 1));
 
   const updatePassenger = (index: number, field: keyof PassengerForm, value: string) => {
     setPassengers(prev => prev.map((p, i) => i === index ? { ...p, [field]: value } : p));
@@ -169,7 +174,24 @@ export default function BookingFlightScreen() {
 
                 <Field label="Prénom" value={p.given_name} onChange={v => updatePassenger(idx, 'given_name', v)} placeholder="Marie" />
                 <Field label="Nom" value={p.family_name} onChange={v => updatePassenger(idx, 'family_name', v)} placeholder="Dupont" />
-                <Field label="Date de naissance" value={p.born_on} onChange={v => updatePassenger(idx, 'born_on', v)} placeholder="1990-01-15" />
+
+                {/* Date de naissance avec calendrier */}
+                <View className="mb-4">
+                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Date de naissance</Text>
+                  <TouchableOpacity
+                    className="bg-gray-50 rounded-2xl px-4 py-3.5 border border-gray-100 flex-row items-center justify-between"
+                    onPress={() => {
+                      setPickerDate(p.born_on ? new Date(p.born_on) : new Date(2000, 0, 1));
+                      setDatePickerIdx(idx);
+                    }}
+                  >
+                    <Text className={p.born_on ? 'text-gray-800 font-medium' : 'text-gray-400'}>
+                      {p.born_on ? new Date(p.born_on).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sélectionner…'}
+                    </Text>
+                    <Ionicons name="calendar-outline" size={18} color="#FF6B35" />
+                  </TouchableOpacity>
+                </View>
+
                 <Field label="Email" value={p.email} onChange={v => updatePassenger(idx, 'email', v)} placeholder="marie@example.com" keyboard="email-address" />
                 <Field label="Téléphone (avec indicatif)" value={p.phone_number} onChange={v => updatePassenger(idx, 'phone_number', v)} placeholder="+33612345678" keyboard="phone-pad" />
               </View>
@@ -237,6 +259,47 @@ export default function BookingFlightScreen() {
           </>
         )}
       </ScrollView>
+      {/* Date picker */}
+      {datePickerIdx !== null && (
+        Platform.OS === 'android' ? (
+          <DateTimePicker
+            value={pickerDate}
+            mode="date"
+            display="default"
+            maximumDate={new Date()}
+            onChange={(_, date) => {
+              setDatePickerIdx(null);
+              if (date) updatePassenger(datePickerIdx, 'born_on', toDateStr(date));
+            }}
+          />
+        ) : (
+          <Modal transparent animationType="slide">
+            <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+              <View style={{ backgroundColor: 'white', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <TouchableOpacity onPress={() => setDatePickerIdx(null)}>
+                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>Annuler</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => {
+                    updatePassenger(datePickerIdx, 'born_on', toDateStr(pickerDate));
+                    setDatePickerIdx(null);
+                  }}>
+                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>OK</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={pickerDate}
+                  mode="date"
+                  display="spinner"
+                  maximumDate={new Date()}
+                  onChange={(_, date) => { if (date) setPickerDate(date); }}
+                  style={{ height: 200 }}
+                />
+              </View>
+            </View>
+          </Modal>
+        )
+      )}
     </SafeAreaView>
   );
 }

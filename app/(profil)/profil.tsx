@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, ActivityIndicator, Linking, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -149,7 +149,7 @@ export default function ProfilScreen() {
     setErrorMsg(null);
     setLoading(true);
     try {
-      const { success, error } = await authService.updateProfile({ firstName: sanitized });
+      const { success } = await authService.updateProfile({ firstName: sanitized });
       setLoading(false);
       if (success) {
         setModalType(null);
@@ -187,15 +187,22 @@ export default function ProfilScreen() {
             <View
               style={{
                 width: 96, height: 96, borderRadius: 9999,
-                borderWidth: 4, borderColor: '#ffffff',
                 shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
                 shadowRadius: 10, shadowOpacity: 0.2, elevation: 8,
               }}
             >
-              <Image
-                source={{ uri: avatarUrl }}
-                style={{ width: '100%', height: '100%', borderRadius: 9999 }}
-              />
+              <View
+                style={{
+                  width: 96, height: 96, borderRadius: 9999,
+                  borderWidth: 4, borderColor: '#ffffff',
+                  overflow: 'hidden',
+                }}
+              >
+                <Image
+                  source={{ uri: avatarUrl }}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </View>
             </View>
             <TouchableOpacity className="absolute bottom-0 right-0 bg-white w-8 h-8 rounded-full items-center justify-center shadow-md">
               <Ionicons name="camera" size={14} color="#FF6B35" />
@@ -321,7 +328,7 @@ export default function ProfilScreen() {
       />
 
       {/* Aide & Feedback */}
-      <Modal visible={modalType === 'help'} transparent animationType="slide" onRequestClose={() => setModalType(null)}>
+      <Modal visible={modalType === 'help'} transparent animationType="slide" statusBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setModalType(null)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: 'white', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 28, paddingBottom: 48 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
