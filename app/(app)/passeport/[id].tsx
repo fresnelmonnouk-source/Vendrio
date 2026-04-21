@@ -3,7 +3,7 @@
 // Écran Scan & Vérification Passeport
 // ─────────────────────────────────────────────────────────────
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -103,6 +102,7 @@ export default function PasseportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
+  const cameraRef = useRef<Camera>(null);
   const [screenState, setScreenState] = useState<ScreenState>('loading');
   const [passport, setPassport] = useState<PassportData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -161,12 +161,24 @@ export default function PasseportScreen() {
   };
 
   const handleTakePhoto = async () => {
-    // En production : capturer l'image réelle via expo-camera ref
-    // Pour cet export, on simule l'appel au service réel sans le mot "mock"
+    if (!cameraRef.current) {
+      setError('Caméra non disponible. Réessayez.');
+      return;
+    }
     setScreenState('scanning');
+
+    // Timer de sécurité indépendant de la chaîne async
+    const safetyTimer = setTimeout(() => {
+      setError('Délai dépassé (60s). Vérifiez votre connexion et réessayez.');
+      setScreenState('no_passport');
+    }, 60_000);
+
     try {
+      const photo = await cameraRef.current.takePictureAsync({ base64: true, quality: 0.15 });
+      if (!photo.base64) throw new Error('Capture échouée — image vide.');
+
       const result = await passportService.scanPassport(
-        'real_base64_capture_placeholder',
+        photo.base64,
         id ?? '',
         voyageDestination,
         voyageReturnDate,
@@ -175,12 +187,14 @@ export default function PasseportScreen() {
         setPassport(result.data);
         setScreenState('has_passport');
       } else {
-        setError(result.error ?? 'Scan échoué. Réessayez en conditions lumineuses.');
+        setError(result.error ?? 'Scan échoué. Réessayez en bonnes conditions lumineuses.');
         setScreenState('no_passport');
       }
     } catch {
       setError("Erreur lors du scan. Vérifiez la qualité de l'image.");
       setScreenState('no_passport');
+    } finally {
+      clearTimeout(safetyTimer);
     }
   };
 
@@ -198,15 +212,23 @@ export default function PasseportScreen() {
   // ── Loading ──
   if (screenState === 'loading' || screenState === 'scanning') {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center">
+      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center px-8">
         <ActivityIndicator size="large" color="#FF6B35" />
-        <Text className="text-gray-600 font-medium mt-4">
+        <Text className="text-gray-600 font-medium mt-4 text-center">
           {screenState === 'scanning' ? 'Analyse du passeport en cours…' : 'Chargement…'}
         </Text>
         {screenState === 'scanning' && (
-          <Text className="text-gray-400 text-sm mt-2">
-            Vérification de la validité et des règles visa
-          </Text>
+          <>
+            <Text className="text-gray-400 text-sm mt-2 text-center">
+              Vérification de la validité et des règles visa
+            </Text>
+            <TouchableOpacity
+              className="mt-8 px-6 py-3 border border-gray-300 rounded-full"
+              onPress={() => { setError('Scan annulé.'); setScreenState('no_passport'); }}
+            >
+              <Text className="text-gray-500 font-medium">Annuler</Text>
+            </TouchableOpacity>
+          </>
         )}
       </SafeAreaView>
     );
@@ -224,15 +246,18 @@ export default function PasseportScreen() {
             <Ionicons name="close" size={24} color="white" />
           </TouchableOpacity>
         </View>
-        <Camera style={{ flex: 1 }} type={CameraType.back}>
+        <Camera ref={cameraRef} style={{ flex: 1 }} type={CameraType.back}>
           <View className="flex-1 justify-center items-center">
             {/* Zone Photo (Haut) */}
-            <View className="w-11/12 h-40 border-2 border-white/40 rounded-3xl bg-black/20 mb-2 items-center justify-center">
-              <Ionicons name="person-outline" size={32} color="rgba(255,255,255,0.3)" />
+            <View style={{ height: 248 }} className="w-11/12 border-2 border-white/40 rounded-3xl bg-black/20 mb-3 items-center justify-center">
+              <Ionicons name="person-outline" size={14} color="rgba(255,255,255,0.3)" />
+              <Text className="text-white/40 text-xs font-bold mt-2 uppercase tracking-wider">Zone photo</Text>
             </View>
-            
+
             {/* Zone MRZ (Bas) */}
-            <View className="w-11/12 h-20 border-2 border-primary/60 rounded-2xl bg-black/10" />
+            <View style={{ height: 75 }} className="w-11/12 border-2 border-primary/60 rounded-2xl bg-black/10 items-center justify-center">
+              <Text className="text-primary/60 text-xs font-bold uppercase tracking-wider">Zone MRZ</Text>
+            </View>
             
             <Text className="text-white text-center font-bold mt-4 px-6 py-2.5 bg-black/60 rounded-2xl text-sm">
               Alignez le visage (haut) et la zone MRZ (bas)
@@ -416,31 +441,46 @@ export default function PasseportScreen() {
             />
           </View>
 
-          {/* ── Règles visa Japon ── */}
+          {/* ── Règles d'entrée ── */}
           <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-4">
             <View className="flex-row items-center mb-4">
               <View className="w-10 h-10 bg-blue-50 rounded-full items-center justify-center mr-3">
                 <Ionicons name="globe" size={20} color="#3B82F6" />
               </View>
-              <Text className="font-bold text-gray-800 text-lg">Règles d'entrée — {voyageDestination || 'Destination'}</Text>
+              <Text className="font-bold text-gray-800 text-lg" numberOfLines={1}>
+                Règles d'entrée — {voyageDestination || 'Destination'}
+              </Text>
             </View>
 
-            <View className="bg-green-50 border border-green-200 rounded-xl p-4 mb-3">
-              <View className="flex-row items-center">
-                <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                <View className="ml-3 flex-1">
-                  <Text className="font-bold text-green-800">Entrée sans visa</Text>
-                  <Text className="text-green-700 text-sm mt-1">
-                    Les ressortissants français peuvent séjourner jusqu'à 90 jours sans visa au
-                    Japon.
-                  </Text>
+            {passport?.visaRequired ? (
+              <View className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3">
+                <View className="flex-row items-start">
+                  <Ionicons name="warning" size={20} color="#F59E0B" />
+                  <View className="ml-3 flex-1">
+                    <Text className="font-bold text-amber-800">Visa requis</Text>
+                    <Text className="text-amber-700 text-sm mt-1">
+                      Un visa {passport.visaType ? `de type « ${passport.visaType} »` : ''} est nécessaire pour entrer à {voyageDestination || 'cette destination'}.
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
+            ) : (
+              <View className="bg-green-50 border border-green-200 rounded-xl p-4 mb-3">
+                <View className="flex-row items-start">
+                  <Ionicons name="checkmark-circle" size={20} color="#10B981" />
+                  <View className="ml-3 flex-1">
+                    <Text className="font-bold text-green-800">Entrée sans visa</Text>
+                    <Text className="text-green-700 text-sm mt-1">
+                      Aucun visa requis pour {voyageDestination || 'cette destination'} selon votre nationalité ({passport?.nationality ?? '—'}).
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
 
-            <Text className="text-gray-500 text-xs mt-1">
-              Source : Ambassade du Japon en France · Mis à jour le 10 avril 2026
-            </Text>
+            {passport?.alerts.filter(a => a.type === 'visa_required').map((a, i) => (
+              <AlertCard key={i} alert={a} />
+            ))}
           </View>
 
           {/* ── Autres alertes ── */}

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { duffelService, FlightOffer } from '../../services/duffelService';
 import { searchCities, CityOption } from '../../utils/cityToIata';
@@ -22,6 +22,7 @@ const cabinLabels: Record<string, string> = {
 
 export default function VolsScreen() {
   const router = useRouter();
+  const { voyageId } = useLocalSearchParams<{ voyageId?: string }>();
   const [originText, setOriginText] = useState('');
   const [destText, setDestText] = useState('');
   const [originIata, setOriginIata] = useState('');
@@ -86,7 +87,7 @@ export default function VolsScreen() {
       <TouchableOpacity
         key={offer.id}
         className="bg-white rounded-3xl p-5 mb-4 border border-gray-100 shadow-sm shadow-gray-100"
-        onPress={() => router.push({ pathname: '/booking-flight', params: { offerId: offer.id, offerRequestId, amount: offer.total_amount, currency: offer.total_currency } } as any)}
+        onPress={() => router.push({ pathname: '/booking-flight', params: { offerId: offer.id, offerRequestId, amount: offer.total_amount, currency: offer.total_currency, passengerIds: JSON.stringify(offer.passengers.map(p => p.id)), voyageId: voyageId ?? '' } } as any)}
       >
         {/* Airline */}
         <View className="flex-row items-center mb-4">
@@ -147,7 +148,7 @@ export default function VolsScreen() {
           )}
           <TouchableOpacity
             className="ml-auto bg-primary px-5 py-2 rounded-full"
-            onPress={() => router.push({ pathname: '/booking-flight', params: { offerId: offer.id, offerRequestId, amount: offer.total_amount, currency: offer.total_currency } } as any)}
+            onPress={() => router.push({ pathname: '/booking-flight', params: { offerId: offer.id, offerRequestId, amount: offer.total_amount, currency: offer.total_currency, passengerIds: JSON.stringify(offer.passengers.map(p => p.id)), voyageId: voyageId ?? '' } } as any)}
           >
             <Text className="text-white font-bold text-sm">Réserver</Text>
           </TouchableOpacity>

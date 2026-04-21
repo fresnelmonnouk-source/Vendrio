@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────
 
 import { PassportData, PassportScanResult, PassportAlert } from '../types/passport';
-import { supabase } from './supabase';
+import { supabase, ensureSession } from './supabase';
 
 export type OwnerType = 'self' | 'spouse' | 'child' | 'other';
 
@@ -94,7 +94,10 @@ export const passportService = {
     consentDeclared?: boolean,
   ): Promise<PassportScanResult> => {
     try {
-      const { data, error } = await supabase.functions.invoke('verify-passport', {
+      const session = await ensureSession();
+      const userId = session?.user?.id ?? 'unknown';
+
+      const invokePromise = supabase.functions.invoke('verify-passport', {
         body: {
           image_base64:      imageBase64,
           destination,
@@ -102,8 +105,13 @@ export const passportService = {
           owner_type:        ownerType,
           companion_id:      companionId ?? null,
           consent_declared:  consentDeclared ?? (ownerType === 'self'),
+          userId,
         },
       });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Délai dépassé (60s). Vérifiez votre connexion et réessayez.')), 60_000)
+      );
+      const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
 
       if (error) {
         // Tenter de récupérer le message d'erreur JSON renvoyé par l'Edge Function
@@ -134,9 +142,6 @@ export const passportService = {
 
       const dateAlerts = buildLocalAlerts(expiryDate, returnDate, data.visa_requis, data.type_visa);
       const allAlerts  = [...alerts, ...dateAlerts];
-
-      const { data: { user } } = await supabase.auth.getUser();
-      const userId = user?.id || 'unknown';
 
       const isExpirySufficient = allAlerts.every((a) => a.type !== 'validity_insufficient');
       const scannedAt = new Date().toISOString();

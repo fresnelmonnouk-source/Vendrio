@@ -48,9 +48,11 @@ const Field = ({
 
 export default function BookingFlightScreen() {
   const router = useRouter();
-  const { offerId, offerRequestId, amount, currency } = useLocalSearchParams<{
-    offerId: string; offerRequestId: string; amount: string; currency: string;
+  const { offerId, offerRequestId, amount, currency, passengerIds, voyageId } = useLocalSearchParams<{
+    offerId: string; offerRequestId: string; amount: string; currency: string; passengerIds: string; voyageId?: string;
   }>();
+
+  const duffelPassengerIds: string[] = passengerIds ? JSON.parse(passengerIds) : [];
 
   const [passengers, setPassengers] = useState<PassengerForm[]>([emptyPassenger()]);
   const [loading, setLoading] = useState(false);
@@ -81,13 +83,25 @@ export default function BookingFlightScreen() {
     try {
       const booking = await duffelService.bookFlight({
         offerId,
-        passengers: passengers.map((p, i) => ({ id: `passenger-${i}`, ...p })),
+        passengers: passengers.map((p, i) => ({ id: duffelPassengerIds[i] ?? `passenger-${i}`, ...p })),
         amount,
         currency: currency || 'EUR',
+        voyageId: voyageId || undefined,
       });
       router.replace({ pathname: '/ticket', params: { bookingId: booking.id } } as any);
     } catch (err: any) {
-      Alert.alert('Erreur de réservation', err.message);
+      const isDuffelServerError = err.message?.includes('Something went wrong') || err.message?.includes('request_id');
+      Alert.alert(
+        'Réservation impossible',
+        isDuffelServerError
+          ? "Cette offre n'est plus disponible à la réservation. Veuillez relancer une recherche pour obtenir de nouvelles offres."
+          : err.message,
+        [
+          isDuffelServerError
+            ? { text: 'Nouvelle recherche', onPress: () => router.back() }
+            : { text: 'OK' },
+        ]
+      );
     } finally {
       setLoading(false);
     }

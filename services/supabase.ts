@@ -78,6 +78,8 @@ const LargeSecureStoreAdapter = {
   },
 };
 
+export { supabaseAnonKey };
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: LargeSecureStoreAdapter,
@@ -86,3 +88,21 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
 });
+
+/** Force le refresh du token si expiré ou expirant dans < 60 s.
+ *  Si le refresh token est aussi invalide, signe out proprement. */
+export const ensureSession = async () => {
+  let { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
+  const expiresAt = (session.expires_at ?? 0) * 1000;
+  if (expiresAt < Date.now() + 60_000) {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session) {
+      console.warn('[Supabase] Refresh token invalide — déconnexion');
+      await supabase.auth.signOut();
+      return null;
+    }
+    session = data.session;
+  }
+  return session;
+};

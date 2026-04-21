@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { useAuthStore } from '../stores/authStore';
+import { Profile } from '../types/user';
 
 const translateError = (message: string): string => {
   const msg = message.toLowerCase();
@@ -108,7 +109,7 @@ export const authService = {
     return { success: true, user: data.user };
   },
 
-  async resendOtp(email: string, type: 'signup' | 'recovery' = 'signup') {
+  async resendOtp(email: string, type: 'signup' | 'email_change' = 'signup') {
     if (!email) {
       console.warn('[authService] resendOtp: Email is required');
       return { success: false, error: "L'adresse email est requise." };
@@ -178,20 +179,17 @@ export const authService = {
 
   async uploadAvatar(userId: string, uri: string) {
     try {
-      const extension = uri.split('.').pop() || 'jpg';
-      const fileName = `${userId}/${Date.now()}.${extension}`;
-      const filePath = `${fileName}`;
+      const extension = uri.split('.').pop()?.toLowerCase() || 'jpg';
+      const mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
+      const filePath = `${userId}/${Date.now()}.${extension}`;
 
-      const formData = new FormData();
-      formData.append('file', {
-        uri,
-        name: fileName,
-        type: `image/${extension === 'jpg' ? 'jpeg' : extension}`,
-      } as any);
+      const response = await fetch(uri);
+      const arrayBuffer = await response.arrayBuffer();
 
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from('avatars')
-        .upload(filePath, formData, {
+        .upload(filePath, arrayBuffer, {
+          contentType: mimeType,
           upsert: true,
         });
 

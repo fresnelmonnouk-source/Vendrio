@@ -63,7 +63,10 @@ export default function HotelsScreen() {
       const data = await duffelService.searchStays({ iataCode: code, checkIn, checkOut, guests, rooms });
       setResults(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      setError(err.message);
+      const isNotEnabled = err.message?.includes('not enabled') || err.message?.includes('403') || err.message?.includes('contact sales');
+      setError(isNotEnabled
+        ? "La réservation d'hôtels via Duffel n'est pas encore activée sur ce compte. Contactez Duffel pour l'activer : duffel.com/contact-us"
+        : err.message);
     } finally {
       setLoading(false);
     }

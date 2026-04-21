@@ -153,32 +153,17 @@ Deno.serve(async (req: Request) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // ── 1. Authentification JWT ───────────────────────────────
-  const authHeader = req.headers.get('Authorization') ?? '';
-  const jwt = authHeader.replace('Bearer ', '').trim();
-
-  if (!jwt) {
-    return new Response(JSON.stringify({ error: 'Token d\'authentification manquant.' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 401,
-    });
-  }
-
-  // Initialiser client Supabase avec token utilisateur pour vérifier l'identité
   const supabaseUser = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-  const { data: { user }, error: authError } = await supabaseUser.auth.getUser(jwt);
-
-  if (authError || !user) {
-    return new Response(JSON.stringify({ error: 'Token invalide ou expiré. Reconnectez-vous.' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 401,
-    });
-  }
-
-  const userId = user.id;
 
   try {
-    const { image_base64, destination, date_retour, owner_type, companion_id, consent_declared } = await req.json();
+    const { image_base64, destination, date_retour, owner_type, companion_id, consent_declared, userId } = await req.json();
+
+    if (!userId) {
+      return new Response(JSON.stringify({ error: 'Utilisateur non authentifié.' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401,
+      });
+    }
 
     if (!GOOGLE_CLOUD_API_KEY) {
       console.error('[verify-passport] Erreur : GOOGLE_CLOUD_API_KEY non configurée.');
@@ -214,19 +199,32 @@ Deno.serve(async (req: Request) => {
     });
 
     // ── 3. Appel Google Cloud Vision API (OCR) ───────────────
-    const visionResponse = await fetch(
-      `https://vision.googleapis.com/v1/images:annotate?key=${GOOGLE_CLOUD_API_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requests: [{
-            image: { content: image_base64.replace(/^data:image\/[a-z]+;base64,/, '') },
-            features: [{ type: "TEXT_DETECTION" }],
-          }],
-        }),
-      }
-    );
+    const visionAbort = new AbortController();
+    const visionTimeout = setTimeout(() => visionAbort.abort(), 25_000);
+
+    let visionResponse: Response;
+    try {
+      visionResponse = await fetch(
+        `https://vision.googleapis.com/v1/images:annotate?key=${GOOGLE_CLOUD_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: visionAbort.signal,
+          body: JSON.stringify({
+            requests: [{
+              image: { content: image_base64.replace(/^data:image\/[a-z]+;base64,/, '') },
+              features: [{ type: "TEXT_DETECTION" }],
+            }],
+          }),
+        }
+      );
+    } catch (fetchErr: any) {
+      clearTimeout(visionTimeout);
+      if (fetchErr.name === 'AbortError') throw new Error('Google Vision API : délai dépassé (25s). Réessayez.');
+      throw fetchErr;
+    } finally {
+      clearTimeout(visionTimeout);
+    }
 
     if (!visionResponse.ok) {
       const errText = await visionResponse.text();

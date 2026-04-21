@@ -39,6 +39,7 @@ export default function VoyageDetailScreen() {
   const [loadingVoyage, setLoadingVoyage] = useState(true);
   const [passport, setPassport] = useState<PassportData | null>(null);
   const [pretripUnread, setPretripUnread] = useState(0);
+  const [flightBookings, setFlightBookings] = useState<any[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -59,6 +60,14 @@ export default function VoyageDetailScreen() {
 
       const { data: psp } = await passportService.getPassportForVoyage(id);
       if (psp) setPassport(psp);
+
+      const { data: flights } = await supabase
+        .from('bookings')
+        .select('*')
+        .eq('voyageId', id)
+        .eq('type', 'flight')
+        .order('createdAt', { ascending: false });
+      setFlightBookings(flights ?? []);
 
       const { count } = await supabase
         .from('pretrip_messages')
@@ -243,14 +252,38 @@ export default function VoyageDetailScreen() {
       <View className="mb-8">
         <View className="flex-row items-center justify-between mb-4">
           <Text className="font-bold text-gray-800 text-lg">Vos Vols</Text>
-          <TouchableOpacity onPress={() => router.push('/vols' as any)}>
+          <TouchableOpacity onPress={() => router.push({ pathname: '/vols', params: { voyageId: id } } as any)}>
             <Text className="text-primary font-bold">Réserver +</Text>
           </TouchableOpacity>
         </View>
-        <View className="bg-white rounded-2xl border border-gray-100 p-4 border-dashed border-2 flex-row justify-center items-center py-8">
-          <Ionicons name="airplane-outline" size={24} color="#9CA3AF" />
-          <Text className="text-gray-500 font-medium ml-2">Aucun vol enregistré</Text>
-        </View>
+        {flightBookings.length === 0 ? (
+          <View className="bg-white rounded-2xl border-dashed border-2 border-gray-200 p-4 flex-row justify-center items-center py-8">
+            <Ionicons name="airplane-outline" size={24} color="#9CA3AF" />
+            <Text className="text-gray-500 font-medium ml-2">Aucun vol enregistré</Text>
+          </View>
+        ) : (
+          flightBookings.map((b) => (
+            <TouchableOpacity
+              key={b.id}
+              className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-3 flex-row items-center"
+              onPress={() => router.push({ pathname: '/ticket', params: { bookingId: b.id } } as any)}
+            >
+              <View className="bg-orange-100 w-10 h-10 rounded-full items-center justify-center mr-3">
+                <Ionicons name="airplane" size={18} color="#FF6B35" />
+              </View>
+              <View className="flex-1">
+                <Text className="font-bold text-gray-800">{b.origin} → {b.destination}</Text>
+                <Text className="text-gray-500 text-xs mt-0.5">
+                  {b.departureAt ? new Date(b.departureAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                  {' · '}{b.totalAmount} {b.currency}
+                </Text>
+              </View>
+              <View className="bg-green-100 px-2 py-1 rounded-full">
+                <Text className="text-green-700 font-bold text-xs">Confirmé ✓</Text>
+              </View>
+            </TouchableOpacity>
+          ))
+        )}
       </View>
 
       {/* Contacts Urgence */}
@@ -371,10 +404,12 @@ export default function VoyageDetailScreen() {
           <Text className="text-xs font-bold text-gray-800">Programme</Text>
         </View>
         <View className="items-center z-10 w-1/4">
-          <View className="w-8 h-8 rounded-full bg-primary items-center justify-center mb-1">
-            <Text className="text-white font-bold text-xs">2</Text>
+          <View className={`w-8 h-8 rounded-full items-center justify-center mb-1 ${flightBookings.length > 0 ? 'bg-green-500' : 'bg-primary'}`}>
+            {flightBookings.length > 0
+              ? <Ionicons name="checkmark" size={16} color="white" />
+              : <Text className="text-white font-bold text-xs">2</Text>}
           </View>
-          <Text className="text-xs font-bold text-primary">Réservations</Text>
+          <Text className={`text-xs font-bold ${flightBookings.length > 0 ? 'text-green-600' : 'text-primary'}`}>Réservations</Text>
         </View>
         <View className="items-center z-10 w-1/4">
           <View className="w-8 h-8 rounded-full bg-white border-2 border-gray-200 items-center justify-center mb-1">

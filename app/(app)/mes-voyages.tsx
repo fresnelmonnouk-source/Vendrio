@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { useVoyageStore } from '../../stores/voyageStore';
 import { useAuthStore } from '../../stores/authStore';
 import { Voyage } from '../../types/voyage';
@@ -25,9 +26,11 @@ export default function MesVoyagesScreen() {
   const { voyages, fetchVoyages, isLoading, deleteVoyage } = useVoyageStore();
   const { profile } = useAuthStore();
 
-  useEffect(() => {
-    fetchVoyages();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchVoyages();
+    }, [])
+  );
 
   const getFilteredVoyages = () => {
     switch (activeTab) {

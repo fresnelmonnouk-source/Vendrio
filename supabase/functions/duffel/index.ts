@@ -27,7 +27,12 @@ const duffel = async (method: string, path: string, body?: unknown) => {
       ? `Réponse inattendue Duffel : ${text.slice(0, 120)}`
       : `Duffel ${res.status} : ${text.slice(0, 120)}`);
   }
-  if (!res.ok) throw new Error(parsed.errors?.[0]?.message || `Duffel error ${res.status}`);
+  if (!res.ok) {
+    const err = parsed.errors?.[0];
+    const requestId = err?.request_id || parsed.meta?.request_id || '';
+    const msg = err?.message || `Duffel error ${res.status}`;
+    throw new Error(requestId ? `${msg} [request_id: ${requestId}]` : msg);
+  }
   return parsed.data;
 };
 
@@ -36,6 +41,18 @@ serve(async (req) => {
 
   try {
     const { action, userId, ...params } = await req.json();
+
+    // ── PING (diagnostic) ────────────────────────────────────────────────────
+    if (action === 'ping') {
+      const duffelKey = Deno.env.get('DUFFEL_API_KEY') ?? '';
+      return json({
+        ok: true,
+        duffelKeySet: duffelKey.length > 0,
+        duffelKeyPrefix: duffelKey.slice(0, 14) || 'NOT_SET',
+        supabaseUrlSet: !!Deno.env.get('SUPABASE_URL'),
+        serviceKeySet: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+      });
+    }
 
     // ── VOLS ────────────────────────────────────────────────────────────────
 
@@ -58,7 +75,9 @@ serve(async (req) => {
     }
 
     if (action === 'book_flight') {
-      // params: offerId, passengers (array with details), paymentToken
+      // Re-fetch the offer to get the latest pricing (Duffel requirement)
+      const freshOffer = await duffel('GET', `/air/offers/${params.offerId}`);
+
       const normalizedPassengers = params.passengers.map((p: any) => ({
         ...p,
         gender: p.gender === 'male' ? 'm' : p.gender === 'female' ? 'f' : p.gender,
@@ -66,13 +85,14 @@ serve(async (req) => {
       const order = await duffel('POST', '/air/orders', {
         selected_offers: [params.offerId],
         passengers: normalizedPassengers,
-        payments: [{ type: 'balance', currency: params.currency || 'EUR', amount: params.amount }],
+        payments: [{ type: 'balance', currency: freshOffer.total_currency, amount: freshOffer.total_amount }],
         type: 'instant',
       });
 
       // Stocker en base
       const { data: booking } = await supabase.from('bookings').insert({
         userId,
+        voyageId: params.voyageId ?? null,
         type: 'flight',
         duffelOrderId: order.id,
         status: order.booking_status,

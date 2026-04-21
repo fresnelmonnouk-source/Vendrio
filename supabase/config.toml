@@ -384,6 +384,12 @@ verify_jwt = false
 [functions.destination-generator]
 verify_jwt = false
 
+[functions.duffel]
+verify_jwt = false
+
+[functions.verify-passport]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

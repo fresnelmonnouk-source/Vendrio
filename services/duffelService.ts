@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, ensureSession } from './supabase';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -59,6 +59,7 @@ export interface StayRate {
 export interface Booking {
   id: string;
   userId: string;
+  voyageId?: string;
   type: 'flight' | 'hotel';
   duffelOrderId: string;
   status: string;
@@ -77,29 +78,27 @@ export interface Booking {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-const call = async (action: string, params: Record<string, unknown>) => {
-  const session = await supabase.auth.getSession();
-  const token = session.data.session?.access_token || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
-  const userId = session.data.session?.user?.id;
+const call = async (action: string, params: Record<string, unknown>): Promise<any> => {
+  const session = await ensureSession();
+  const userId = session?.user?.id;
 
-  const res = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/duffel`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ action, userId, ...params }),
+  const { data, error } = await supabase.functions.invoke('duffel', {
+    body: { action, userId, ...params },
   });
 
-  const text = await res.text();
-  let data: any;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error(
-      res.ok
-        ? `Réponse inattendue du serveur : ${text.slice(0, 120)}`
-        : `Erreur ${res.status} : Ce service n'est pas encore disponible en mode test.`
-    );
+  if (error) {
+    let message: string = error.message ?? 'Erreur appel serveur';
+    let status = 0;
+    try {
+      status = (error as any).context?.status ?? 0;
+      const body = await (error as any).context?.json?.();
+      if (body?.error) message = body.error;
+      else if (body?.message) message = body.message;
+    } catch {}
+    console.error(`[DuffelService] ${action} → HTTP ${status}:`, message);
+    throw new Error(status ? `Erreur ${status} : ${message}` : message);
   }
-  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+
   return data;
 };
 
@@ -132,6 +131,7 @@ export const duffelService = {
     }[];
     amount: string;
     currency?: string;
+    voyageId?: string;
   }): Promise<Booking> {
     return call('book_flight', params);
   },
