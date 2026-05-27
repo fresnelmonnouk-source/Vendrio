@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState([]); // En V1, les notifications sont gérées par push (Cloud Messaging) ou vides au démarrage
+  const [notifications, setNotifications] = useState<any[]>([]); // En V1, les notifications sont gérées par push (Cloud Messaging) ou vides au démarrage
 
   const markAllAsRead = () => {
     setNotifications(notifications.map((n: any) => ({ ...n, isRead: true })));

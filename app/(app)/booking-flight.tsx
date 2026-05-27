@@ -48,11 +48,17 @@ const Field = ({
 
 export default function BookingFlightScreen() {
   const router = useRouter();
-  const { offerId, offerRequestId, amount, currency, passengerIds, voyageId } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
     offerId: string; offerRequestId: string; amount: string; currency: string; passengerIds: string; voyageId?: string;
   }>();
+  // Les params de navigation arrivent typés `string | undefined` : on les normalise
+  // en chaînes pour le reste de l'écran (les champs requis sont revérifiés par validate()).
+  const offerId = params.offerId ?? '';
+  const amount = params.amount ?? '';
+  const currency = params.currency ?? '';
+  const voyageId = params.voyageId;
 
-  const duffelPassengerIds: string[] = passengerIds ? JSON.parse(passengerIds) : [];
+  const duffelPassengerIds: string[] = params.passengerIds ? JSON.parse(params.passengerIds) : [];
 
   const [passengers, setPassengers] = useState<PassengerForm[]>([emptyPassenger()]);
   const [loading, setLoading] = useState(false);

@@ -21,6 +21,7 @@ export default function TicketScreen() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!bookingId) { setLoading(false); return; }
     duffelService.getBooking(bookingId).then(b => { setBooking(b); setLoading(false); }).catch(() => setLoading(false));
   }, [bookingId]);
 

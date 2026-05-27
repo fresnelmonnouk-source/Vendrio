@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -15,13 +16,13 @@ import { authService } from '../../../services/authService';
 import { useAuthStore } from '../../../stores/authStore';
 import { emailService } from '../../../services/emailService';
 import { useCopilotStore } from '../../../stores/copilotStore';
-import { ActivityIndicator } from 'react-native';
 import { supabase } from '../../../services/supabase';
 import { RELATIONSHIP_LABELS } from '../../../constants/relationships';
 import { parseDob } from '../../../utils/dateUtils';
 
 export default function RegisterStep3() {
   const router = useRouter();
+  const { user, profile, pendingCompanions, setPendingCompanions } = useAuthStore();
   const [code, setCode] = useState(['', '', '', '', '', '', '', '']);
   const inputs = useRef<Array<TextInput | null>>([]);
   const [timeLeft, setTimeLeft] = useState(60);
@@ -80,7 +81,6 @@ export default function RegisterStep3() {
     }
   };
 
-  const { user, profile, pendingCompanions, setPendingCompanions } = useAuthStore();
   const submit = async () => {
     const fullCode = code.join('');
     if (fullCode.length < 8) return;

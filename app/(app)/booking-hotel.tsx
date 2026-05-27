@@ -32,10 +32,18 @@ const Field = ({
 
 export default function BookingHotelScreen() {
   const router = useRouter();
-  const { rateId, hotelName, checkIn, checkOut, amount, currency } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
     rateId: string; hotelName: string; checkIn: string; checkOut: string;
     amount: string; currency: string;
   }>();
+  // Params de navigation typés `string | undefined` : normalisés en chaînes
+  // (champs requis revérifiés par validate() ; les dates vides → "Invalid Date" géré à l'affichage).
+  const rateId = params.rateId ?? '';
+  const hotelName = params.hotelName ?? '';
+  const checkIn = params.checkIn ?? '';
+  const checkOut = params.checkOut ?? '';
+  const amount = params.amount ?? '';
+  const currency = params.currency ?? '';
 
   const [given_name, setGivenName] = useState('');
   const [family_name, setFamilyName] = useState('');
