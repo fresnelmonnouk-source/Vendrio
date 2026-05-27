@@ -7,12 +7,9 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F7F7F5"
-    },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.vendrio.app",
@@ -43,6 +40,14 @@
       "expo-router",
       "expo-font",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F7F5"
+        }
+      ],
+      [
         "expo-av",
         {
           "microphonePermission": "Vendrio a besoin du microphone pour traduire votre voix."
@@ -55,7 +60,10 @@
           "project": "vendrio",
           "organization": "votre-organisation"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "scheme": "vendrio",
     "experiments": {
