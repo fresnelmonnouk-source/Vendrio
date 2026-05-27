@@ -1,8 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
+import { callLLM } from "../_shared/llm.ts";
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL       = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -47,22 +47,13 @@ Réponds UNIQUEMENT avec un JSON valide, sans markdown, avec exactement cette st
 }
 Pour imageUrl, utilise un identifiant Unsplash réel et connu pour cette destination.`;
 
-    const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1024,
-        messages: [{ role: 'user', content: prompt }],
-      }),
+    const { text: raw } = await callLLM({
+      prompt,
+      json: true,
+      maxTokens: 1024,
+      claudeModel: 'claude-sonnet-4-6', // fallback uniquement
+      tag: 'destination-generator',
     });
-
-    const aiData = await aiRes.json();
-    const raw = aiData.content[0].text.trim();
     const destData = JSON.parse(raw);
 
     // 3. Sauvegarder en base

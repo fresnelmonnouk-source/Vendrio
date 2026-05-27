@@ -1,6 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
-
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
+import { callLLM } from "../_shared/llm.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -9,7 +8,6 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const { destination, nb_jours, nb_voyageurs, budget, type_voyage, contraintes } = body;
 
-    if (!ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY manquant');
     if (!destination) throw new Error('destination requise');
 
     const prompt = `Tu es KIKO, expert voyage. Génère un programme JSON compact pour :
@@ -30,49 +28,24 @@ RÈGLES STRICTES :
 - Lieux RÉELS uniquement
 - Pas de photoSuggestionUrl (omets ce champ)`;
 
-    const claudeController = new AbortController();
-    const claudeTimeout = setTimeout(() => claudeController.abort(), 55_000);
+    const { text: raw, provider } = await callLLM({
+      prompt,
+      json: true,
+      maxTokens: 4000,
+      temperature: 0.4,
+      timeoutMs: 55_000,
+      claudeModel: 'claude-3-haiku-20240307', // fallback uniquement
+      tag: 'generate-programme',
+    });
 
-    let response: Response;
-    try {
-      response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: 'claude-3-haiku-20240307',
-          max_tokens: 4000,
-          temperature: 0.4,
-          messages: [{ role: 'user', content: prompt }],
-        }),
-        signal: claudeController.signal,
-      });
-    } finally {
-      clearTimeout(claudeTimeout);
-    }
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Claude API ${response.status}: ${errText.slice(0, 100)}`);
-    }
-
-    const aiRes = await response.json();
-    let raw = aiRes.content?.[0]?.text?.trim() ?? '';
-
-    // Nettoyer les balises markdown si présentes
-    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-
-    // Valider que c'est du JSON
+    // Valider que c'est du JSON (le helper a déjà retiré les fences markdown)
     const parsed = JSON.parse(raw);
     if (!parsed.jours || !Array.isArray(parsed.jours)) {
       throw new Error("Structure JSON invalide : 'jours' manquant");
     }
 
     return new Response(JSON.stringify(parsed), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'X-LLM-Provider': provider },
     });
 
   } catch (error: any) {

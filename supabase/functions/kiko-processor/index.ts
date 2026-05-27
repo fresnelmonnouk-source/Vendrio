@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { callLLM } from "../_shared/llm.ts";
 
 const GOOGLE_CLOUD_API_KEY = Deno.env.get('GOOGLE_CLOUD_API_KEY');
 
@@ -101,33 +102,15 @@ serve(async (req) => {
     }
 
     if (action === 'reformulate') {
-      const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
-      if (!ANTHROPIC_API_KEY) throw new Error("Missing ANTHROPIC_API_KEY");
-
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01'
-        },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1024,
-          messages: [{
-            role: 'user',
-            content: `Reformule ce témoignage de voyage pour le rendre plus inspirant, fluide et "premium", tout en restant naturel. Garde la même langue. Texte : "${text}"`
-          }]
-        })
+      const { text: rephrasedText, provider } = await callLLM({
+        prompt: `Reformule ce témoignage de voyage pour le rendre plus inspirant, fluide et "premium", tout en restant naturel. Garde la même langue. Texte : "${text}"`,
+        maxTokens: 1024,
+        claudeModel: 'claude-sonnet-4-20250514', // fallback uniquement
+        tag: 'kiko-reformulate',
       });
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(`Claude API error: ${JSON.stringify(data)}`);
-
-      return new Response(JSON.stringify({ 
-        rephrasedText: data.content[0].text 
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      return new Response(JSON.stringify({ rephrasedText }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'X-LLM-Provider': provider },
       });
     }
 
@@ -143,7 +126,7 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ 
       error: error.message,
-      hint: "Vérifiez vos clés API Google Cloud et Claude dans Supabase Secrets, ainsi que l'activation des services dans Google Console."
+      hint: "Vérifiez vos clés API Google Cloud et DeepSeek (DEEPSEEK_API_KEY, fallback ANTHROPIC_API_KEY) dans Supabase Secrets, ainsi que l'activation des services dans Google Console."
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,
