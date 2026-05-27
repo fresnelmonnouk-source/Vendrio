@@ -570,7 +570,7 @@ export default function PosttripScreen() {
     </View>
   );
 
-  const RENDER: Record<Step, () => JSX.Element> = {
+  const RENDER: Record<Step, () => React.JSX.Element> = {
     nps:            renderNps,
     budget:         renderBudget,
     tops_flops:     renderTopsFlops,

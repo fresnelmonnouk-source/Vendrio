@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Camera, CameraType } from 'expo-camera';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { passportService } from '../../../services/passportService';
 import { PassportData, PassportAlert } from '../../../types/passport';
 import { supabase } from '../../../services/supabase';
@@ -102,11 +102,11 @@ export default function PasseportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
-  const cameraRef = useRef<Camera>(null);
+  const cameraRef = useRef<CameraView>(null);
   const [screenState, setScreenState] = useState<ScreenState>('loading');
   const [passport, setPassport] = useState<PassportData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [permission, requestPermission] = Camera.useCameraPermissions();
+  const [permission, requestPermission] = useCameraPermissions();
   const [voyageDestination, setVoyageDestination] = useState('');
   const [voyageReturnDate, setVoyageReturnDate] = useState('2030-01-01');
 
@@ -246,7 +246,12 @@ export default function PasseportScreen() {
             <Ionicons name="close" size={24} color="white" />
           </TouchableOpacity>
         </View>
-        <Camera ref={cameraRef} style={{ flex: 1 }} type={CameraType.back}>
+        <View style={{ flex: 1 }}>
+          <CameraView
+            ref={cameraRef}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+            facing="back"
+          />
           <View className="flex-1 justify-center items-center">
             {/* Zone Photo (Haut) */}
             <View style={{ height: 248 }} className="w-11/12 border-2 border-white/40 rounded-3xl bg-black/20 mb-3 items-center justify-center">
@@ -274,7 +279,7 @@ export default function PasseportScreen() {
               Appuyez pour scanner
             </Text>
           </View>
-        </Camera>
+        </View>
       </SafeAreaView>
     );
   }

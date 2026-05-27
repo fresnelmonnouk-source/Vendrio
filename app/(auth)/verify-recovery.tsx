@@ -123,7 +123,7 @@ export default function VerifyRecoveryScreen() {
           {code.map((digit, index) => (
             <TextInput
               key={index}
-              ref={(ref) => (inputs.current[index] = ref)}
+              ref={(ref) => { inputs.current[index] = ref; }}
               className={`w-[36px] h-[58px] bg-white border-2 ${digit ? 'border-primary' : 'border-gray-200'} rounded-xl text-center text-xl font-bold text-gray-900 shadow-sm`}
               keyboardType="number-pad"
               maxLength={8}
