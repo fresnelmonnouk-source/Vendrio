@@ -1,272 +1,274 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Switch,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { claudeService } from '../../../services/claude';
-import { Programme, ProgrammeDay } from '../../../types/programme';
+import { View, ScrollView, Pressable, ActivityIndicator, TextInput } from 'react-native';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { X, DotsSixVertical, Storefront, CaretRight } from 'phosphor-react-native';
+import { supabase } from '../../../services/supabase';
+import { useProgrammeStore } from '../../../stores/programmeStore';
+import { Activity, Programme, ProgrammeDay } from '../../../types/programme';
+import { Screen, Txt, Button, Alert, IconButton, useTheme } from '../../../components/ui';
+import { formatDayDate } from '../../../components/planning/DayCard';
+
+// Heure de départ suggérée : fin de la dernière activité (arrondie à l'heure), sinon 09:00.
+function suggestTime(activities: Activity[]): string {
+  const last = activities[activities.length - 1];
+  const raw = last?.timeEstimate ?? '';
+  const parts = raw.split(' - ');
+  const ref = (parts[1] ?? parts[0] ?? '').match(/(\d{1,2}):(\d{2})/);
+  if (!ref) return '09:00';
+  const h = Math.min(23, Number(ref[1]) + (Number(ref[2]) > 0 ? 1 : 0));
+  return `${String(h).padStart(2, '0')}:00`;
+}
 
 export default function ModifierProgrammeScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, day: dayParam } = useLocalSearchParams<{ id: string; day?: string }>();
   const router = useRouter();
+  const { c, accent } = useTheme();
 
-  const [programme, setProgramme] = useState<Programme | null>(null);
-  const [days, setDays] = useState<ProgrammeDay[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [expandedDay, setExpandedDay] = useState<number | null>(1);
-  const [disabledActivities, setDisabledActivities] = useState<Record<string, boolean>>({});
+  const cached = useProgrammeStore((s) => s.getProgramme(id ?? ''));
+  const setProgrammeInStore = useProgrammeStore((s) => s.setProgramme);
 
+  const [isLoading, setIsLoading] = useState(!cached);
+  const [programme, setProgramme] = useState<Programme | null>(cached?.programme ?? null);
+  const [days, setDays] = useState<ProgrammeDay[]>(cached?.days ?? []);
+  const [activities, setActivities] = useState<Activity[] | null>(null);
+
+  const [placeName, setPlaceName] = useState('');
+  const [manual, setManual] = useState(false);
+  const [timeText, setTimeText] = useState('');
+
+  const dayNumber = Number(dayParam) || 1;
+  const day = days.find((d) => d.dayNumber === dayNumber) ?? days[0];
+
+  // Charge le programme depuis Supabase si absent du store (même logique de repli que l'écran Programme)
   useEffect(() => {
-    const fetchProgramme = async () => {
+    if (cached || !id) {
+      setIsLoading(false);
+      return;
+    }
+    let alive = true;
+    (async () => {
       try {
-        const result = await claudeService.generateProgramme({ destination: 'Japon' });
-        if (result.data && result.days) {
-          setProgramme(result.data);
-          setDays(result.days);
+        const { data: prog } = await supabase.from('programmes').select('*').eq('id', id).maybeSingle();
+        if (prog) {
+          const { data: rows } = await supabase
+            .from('programme_days')
+            .select('*')
+            .eq('programmeId', prog.id)
+            .order('dayNumber', { ascending: true });
+          if (alive) {
+            setProgramme(prog as Programme);
+            setDays((rows ?? []) as ProgrammeDay[]);
+          }
         }
-      } catch (error) {
-        console.error(error);
+      } catch {
+        /* état « introuvable » affiché ci-dessous */
       } finally {
-        setIsLoading(false);
+        if (alive) setIsLoading(false);
       }
+    })();
+    return () => {
+      alive = false;
     };
-    fetchProgramme();
-  }, [id]);
+  }, [id, cached]);
 
-  const toggleActivity = (dayId: string, activityIndex: number) => {
-    const key = `${dayId}-${activityIndex}`;
-    setDisabledActivities((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
+  // Copie de travail des activités du jour édité
+  useEffect(() => {
+    if (day && activities === null) setActivities([...(day.activities ?? [])]);
+  }, [day, activities]);
+
+  const list = activities ?? [];
+  const defaultTime = suggestTime(list);
+  const time = manual && timeText ? timeText : defaultTime;
+  const validTime = /^([01]?\d|2[0-3]):[0-5]\d$/.test(time);
+  const canAdd = placeName.trim().length > 0 && validTime;
+
+  const removeActivity = (index: number) => setActivities((prev) => (prev ?? []).filter((_, i) => i !== index));
+
+  const addPlace = () => {
+    if (!canAdd) return;
+    const padded = time.length === 4 ? `0${time}` : time;
+    setActivities((prev) => [
+      ...(prev ?? []),
+      {
+        title: placeName.trim(),
+        timeEstimate: padded,
+        description: '',
+        location: 'Lieu hors plateforme',
+        bookingRequired: false,
+      },
+    ]);
+    setPlaceName('');
+    setManual(false);
+    setTimeText('');
   };
 
-  const handleAddDay = () => {
-    const nextDayNumber = days.length + 1;
-    const newDay: ProgrammeDay = {
-      id: `day-${nextDayNumber}-${Date.now()}`,
-      programmeId: id || 'current-trip',
-      dayNumber: nextDayNumber,
-      city: days.length > 0 ? days[days.length - 1].city : 'Nouvelle destination',
-      title: 'Journée personnalisée',
-      date: new Date().toISOString(),
-      activities: [
-        {
-          title: 'Activité libre',
-          timeEstimate: 'Journée entière',
-          description: 'Profitez de cette journée pour explorer à votre guise.',
-          location: 'Centre ville',
-          bookingRequired: false,
-        },
-      ],
-      restaurants: [],
-      dailyBudgetApprox: 0,
-      iaNotes: 'Journée ajoutée manuellement par l\'utilisateur.',
-      accommodation: days.length > 0 ? days[days.length - 1].accommodation : undefined,
-    };
-    setDays([...days, newDay]);
-    setExpandedDay(nextDayNumber);
+  const save = () => {
+    if (!programme || !day) return;
+    const nextDays = days.map((d) => (d.id === day.id ? { ...d, activities: list } : d));
+    setProgrammeInStore(programme, nextDays);
+    router.back();
   };
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white justify-center items-center">
-        <View className="mb-4">
-          <ActivityIndicator size="large" color="#FF6B35" />
+      <Screen>
+        <View className="flex-1 items-center justify-center px-6">
+          <ActivityIndicator size="large" color={accent} />
+          <Txt variant="bodyLg" tone="muted" className="mt-4" accessibilityLiveRegion="polite">
+            Chargement du mode édition...
+          </Txt>
         </View>
-        <Text className="text-gray-600 font-medium">Chargement du mode édition...</Text>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
-  if (!programme) return null;
+  if (!programme || !day) {
+    return (
+      <Screen>
+        <View className="flex-1 justify-center px-6">
+          <Alert message="Ce carnet est introuvable. Revenez en arrière et réessayez." />
+          <Button label="Retour" onPress={() => router.back()} className="mt-6" />
+        </View>
+      </Screen>
+    );
+  }
+
+  const date = formatDayDate(day.date);
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {/* Header */}
-      <View className="px-6 py-4 flex-row items-center border-b border-gray-100 bg-white z-10">
-        <TouchableOpacity className="mr-4 p-2 -ml-2" onPress={() => router.back()}>
-          <Ionicons name="close" size={24} color="#374151" />
-        </TouchableOpacity>
+    <Screen keyboard>
+      {/* En-tête : fermer, jour édité, Enregistrer (maquette edit) */}
+      <View className="flex-row items-center" style={{ paddingHorizontal: 18, paddingTop: 12, gap: 12 }}>
+        <IconButton accessibilityLabel="Fermer sans enregistrer" onPress={() => router.back()}>
+          <X size={18} color={c.text} weight="regular" />
+        </IconButton>
         <View className="flex-1">
-          <Text className="font-bold text-gray-800 text-lg">Modifier le programme</Text>
-          <Text className="text-gray-500 text-sm">Japon • {days.length} jours</Text>
+          <Txt variant="pageTitle" numberOfLines={1}>
+            Jour {day.dayNumber} · {day.city}
+          </Txt>
+          {date ? (
+            <Txt variant="label" tone="muted" style={{ fontFamily: 'Manrope_400Regular' }}>
+              {date}
+            </Txt>
+          ) : null}
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Enregistrer les modifications"
+          onPress={save}
+          className="min-h-[44px] justify-center active:opacity-70"
+        >
+          <Txt variant="buttonSm" tone="accent">
+            Enregistrer
+          </Txt>
+        </Pressable>
       </View>
 
-      <ScrollView className="flex-1 px-4 pt-4" showsVerticalScrollIndicator={false}>
-        {days.map((day) => {
-          const isExpanded = expandedDay === day.dayNumber;
-
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 10 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {list.map((act, i) => {
+          const start = (act.timeEstimate ?? '').split(' - ')[0];
+          const meta = [start, act.location].filter(Boolean).join(' · ');
           return (
-            <TouchableOpacity
-              key={day.id}
-              activeOpacity={0.9}
-              onPress={() => setExpandedDay(isExpanded ? null : day.dayNumber)}
-              className={`mb-4 bg-white rounded-2xl border-2 transition-colors ${
-                isExpanded ? 'border-primary shadow-sm' : 'border-gray-100'
-              } overflow-hidden`}
+            <View
+              key={`${act.title}-${i}`}
+              className="flex-row items-center rounded-[18px] border border-v-border bg-v-surface p-[14px]"
+              style={{ gap: 12 }}
             >
-              {/* Day Header compressé */}
-              <View className="p-4 flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View
-                    className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${isExpanded ? 'bg-primary' : 'bg-gray-100'}`}
-                  >
-                    <Text className={`font-bold ${isExpanded ? 'text-white' : 'text-gray-600'}`}>
-                      {day.dayNumber}
-                    </Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-bold text-gray-800">{day.city}</Text>
-                    {!isExpanded && (
-                      <Text className="text-gray-500 text-xs truncate" numberOfLines={1}>
-                        {day.title}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-                <Ionicons
-                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color="#9CA3AF"
-                />
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <DotsSixVertical size={16} color={c.textFaint} weight="regular" />
               </View>
-
-              {/* Contenu Expanded */}
-              {isExpanded && (
-                <View className="px-4 pb-4 border-t border-gray-50 pt-4">
-                  {/* Hébergement */}
-                  {day.accommodation && (
-                    <View className="mb-6">
-                      <Text className="font-bold text-gray-800 mb-3 text-base">Hébergement</Text>
-                      <View className="bg-orange-50 rounded-xl p-3 mb-3 border border-orange-100 relative">
-                        <View className="absolute -top-3 right-3 bg-primary px-2 py-0.5 rounded shadow-sm">
-                          <Text className="text-white text-xs font-bold">IA recommande</Text>
-                        </View>
-                        <Text className="font-bold text-gray-800">{day.accommodation.name}</Text>
-                        <Text className="text-gray-600 text-sm mt-1">
-                          {day.accommodation.description}
-                        </Text>
-                      </View>
-
-                      {/* Alternatives horizontales */}
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        className="mt-2 -mx-4 px-4 pb-2"
-                      >
-                        <View className="w-48 bg-white border border-gray-200 rounded-xl p-3 mr-3 shadow-sm">
-                          <Text className="font-bold text-gray-800 text-sm">Hotel Zen Tokyo</Text>
-                          <Text className="text-primary font-bold text-sm mt-1">120€ / nuit</Text>
-                          <TouchableOpacity className="mt-2 border border-primary rounded-full py-1 items-center">
-                            <Text className="text-primary text-xs font-bold">Choisir</Text>
-                          </TouchableOpacity>
-                        </View>
-                        <View className="w-48 bg-white border border-gray-200 rounded-xl p-3 mr-3 shadow-sm">
-                          <Text className="font-bold text-gray-800 text-sm">Ryokan Asakusa</Text>
-                          <Text className="text-primary font-bold text-sm mt-1">150€ / nuit</Text>
-                          <TouchableOpacity className="mt-2 border border-primary rounded-full py-1 items-center">
-                            <Text className="text-primary text-xs font-bold">Choisir</Text>
-                          </TouchableOpacity>
-                        </View>
-                        <View className="w-48 bg-white border border-gray-200 rounded-xl p-3 mr-3 shadow-sm">
-                          <Text className="font-bold text-gray-800 text-sm">APA Hotel</Text>
-                          <Text className="text-primary font-bold text-sm mt-1">90€ / nuit</Text>
-                          <TouchableOpacity className="mt-2 border border-primary rounded-full py-1 items-center">
-                            <Text className="text-primary text-xs font-bold">Choisir</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </ScrollView>
-                    </View>
-                  )}
-
-                  {/* Activités */}
-                  <View>
-                    <Text className="font-bold text-gray-800 mb-3 text-base">Activités</Text>
-                    {day.activities.map((act, i) => {
-                      const isDisabled = disabledActivities[`${day.id}-${i}`];
-                      return (
-                        <View key={i} className={`mb-4 ${isDisabled ? 'opacity-50' : ''}`}>
-                          <View className="flex-row items-center justify-between bg-white border border-gray-100 p-3 rounded-xl shadow-sm">
-                            <View className="flex-1 pr-4">
-                              <Text
-                                className={`font-bold text-gray-800 ${isDisabled ? 'line-through text-gray-400' : ''}`}
-                              >
-                                {act.title}
-                              </Text>
-                              <Text className="text-gray-500 text-xs mt-1">{act.timeEstimate}</Text>
-                            </View>
-                            <Switch
-                              value={!isDisabled}
-                              onValueChange={() => toggleActivity(day.id, i)}
-                              trackColor={{ false: '#E5E7EB', true: '#FF6B35' }}
-                              thumbColor={'#FFFFFF'}
-                            />
-                          </View>
-
-                          {/* Alternatives si désactivé */}
-                          {isDisabled && (
-                            <View className="mt-3 pl-2 border-l-2 border-orange-200">
-                              <Text className="text-xs text-gray-500 mb-2 ml-1">
-                                Alternatives suggérées :
-                              </Text>
-                              <View className="flex-row flex-wrap ml-1">
-                                <TouchableOpacity className="mr-2 mb-2 bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
-                                  <Text className="text-primary text-xs font-medium">
-                                    + Musée National
-                                  </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity className="mr-2 mb-2 bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full">
-                                  <Text className="text-primary text-xs font-medium">
-                                    + Marché local
-                                  </Text>
-                                </TouchableOpacity>
-                              </View>
-                            </View>
-                          )}
-                        </View>
-                      );
-                    })}
-                  </View>
-                </View>
-              )}
-            </TouchableOpacity>
+              <View className="flex-1">
+                <Txt variant="rowTitle">{act.title}</Txt>
+                {meta ? (
+                  <Txt variant="meta" tone="muted">
+                    {meta}
+                  </Txt>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Retirer ${act.title}`}
+                hitSlop={8}
+                onPress={() => removeActivity(i)}
+                className="w-[44px] h-[44px] -mr-3 items-center justify-center active:opacity-70"
+              >
+                <X size={18} color={c.textMuted} weight="regular" />
+              </Pressable>
+            </View>
           );
         })}
 
-        {/* Ajout journée */}
-        <TouchableOpacity
-          className="border-2 border-dashed border-gray-300 rounded-2xl p-4 items-center justify-center flex-row mb-8 bg-gray-50"
-          onPress={handleAddDay}
-        >
-          <Ionicons name="add-circle-outline" size={24} color="#9CA3AF" />
-          <Text className="text-gray-500 font-bold ml-2">Ajouter une journée</Text>
-        </TouchableOpacity>
+        <Txt variant="section" tone="muted" className="px-1 pt-[14px]" style={{ paddingBottom: 4 }}>
+          Ajouter une activité
+        </Txt>
 
-        <View className="h-32" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Établissement ou Pro Vendrio. Réserver ou enregistrer dans l'app"
+          onPress={() => router.push('/explorer' as Href)}
+          className="flex-row items-center rounded-[18px] border border-v-border bg-v-surface p-[14px] active:opacity-80"
+          style={{ gap: 12 }}
+        >
+          <View className="w-[36px] h-[36px] rounded-[12px] bg-v-border items-center justify-center">
+            <Storefront size={18} color={c.text} weight="regular" />
+          </View>
+          <View className="flex-1">
+            <Txt variant="rowTitle">Établissement ou Pro Vendrio</Txt>
+            <Txt variant="meta" tone="muted">
+              Réserver ou enregistrer dans l'app
+            </Txt>
+          </View>
+          <CaretRight size={16} color={c.textMuted} weight="regular" />
+        </Pressable>
+
+        <View className="rounded-[20px] border border-v-accent bg-v-surface p-4" style={{ gap: 12 }}>
+          <Txt variant="rowTitle">Lieu hors plateforme</Txt>
+          <TextInput
+            className="h-[50px] rounded-[14px] border border-v-outline bg-v-bg px-[14px] text-v-text"
+            style={{ fontFamily: 'Manrope_400Regular', fontSize: 14 }}
+            placeholder="Nom du lieu"
+            placeholderTextColor={c.textFaint}
+            accessibilityLabel="Nom du lieu hors plateforme"
+            value={placeName}
+            onChangeText={setPlaceName}
+            returnKeyType="done"
+          />
+          {manual ? (
+            <TextInput
+              className="h-[50px] rounded-[14px] border border-v-outline bg-v-bg px-[14px] text-v-text"
+              style={{ fontFamily: 'Manrope_400Regular', fontSize: 14 }}
+              placeholder="Heure (HH:MM)"
+              placeholderTextColor={c.textFaint}
+              accessibilityLabel="Heure de l'activité"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              value={timeText}
+              onChangeText={setTimeText}
+            />
+          ) : null}
+          <View className="flex-row" style={{ gap: 8 }}>
+            <Button
+              small
+              variant="outline"
+              label="Saisie manuelle"
+              className="flex-1"
+              onPress={() => setManual((m) => !m)}
+            />
+            <Button
+              small
+              label={`Ajouter à ${validTime ? time : defaultTime}`}
+              className="flex-1"
+              disabled={!canAdd}
+              onPress={addPlace}
+            />
+          </View>
+        </View>
       </ScrollView>
-
-      {/* Bouton Sauvegarder persistant */}
-      <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 px-6 flex-row shadow-lg pb-safe">
-        <TouchableOpacity
-          className="flex-1 bg-primary py-4 rounded-full items-center flex-row justify-center"
-          onPress={() => router.push(`/programme/${id}`)}
-        >
-          <Text className="text-white font-bold text-base mr-2">Sauvegarder les modifications</Text>
-          <Ionicons name="checkmark-circle" size={20} color="white" />
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
