@@ -32,6 +32,7 @@ export function Input({ label, error, password, onFocus, onBlur, ...rest }: Prop
       >
         <TextInput
           {...rest}
+          accessibilityLabel={rest.accessibilityLabel ?? label}
           secureTextEntry={password ? hidden : rest.secureTextEntry}
           placeholderTextColor={c.textFaint}
           cursorColor={undefined}
