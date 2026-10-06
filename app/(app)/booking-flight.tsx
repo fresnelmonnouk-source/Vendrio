@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
-import {
-  View, Text, ScrollView, TouchableOpacity, TextInput,
-  ActivityIndicator, Alert, Platform, Modal,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { useRouter, useLocalSearchParams, type Href } from 'expo-router';
+import { CalendarBlank, CheckCircle, IdentificationCard, LockSimple } from 'phosphor-react-native';
+import React, { useEffect, useState } from 'react';
+import { View, ScrollView, Pressable, Alert } from 'react-native';
+
+import { Chip } from '../../components/trip/Chip';
+import { DatePickerSheet } from '../../components/trip/DatePickerSheet';
+import { PrimaryCta } from '../../components/trip/PrimaryCta';
+import { RowCard } from '../../components/trip/RowCard';
+import { ScreenHeader } from '../../components/trip/ScreenHeader';
+import { SectionLabel } from '../../components/trip/SectionLabel';
+import { fmtAmount, fmtDuration, fmtTime, plural } from '../../components/trip/format';
+import { Screen, Txt, Input, useTheme } from '../../components/ui';
+import { fontFamily } from '../../constants/theme';
 import { duffelService } from '../../services/duffelService';
+import { passportService } from '../../services/passportService';
 
 const toDateStr = (d: Date) => d.toISOString().split('T')[0];
 
@@ -22,34 +28,40 @@ interface PassengerForm {
 }
 
 const emptyPassenger = (): PassengerForm => ({
-  given_name: '', family_name: '', born_on: '', email: '',
-  phone_number: '', gender: 'male', title: 'mr',
+  given_name: '',
+  family_name: '',
+  born_on: '',
+  email: '',
+  phone_number: '',
+  gender: 'male',
+  title: 'mr',
 });
 
-const Field = ({
-  label, value, onChange, placeholder, keyboard, maxLength,
-}: {
-  label: string; value: string; onChange: (v: string) => void;
-  placeholder?: string; keyboard?: any; maxLength?: number;
-}) => (
-  <View className="mb-4">
-    <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</Text>
-    <TextInput
-      value={value}
-      onChangeText={onChange}
-      placeholder={placeholder}
-      placeholderTextColor="#9CA3AF"
-      keyboardType={keyboard}
-      maxLength={maxLength}
-      className="bg-gray-50 rounded-2xl px-4 py-3.5 text-gray-800 border border-gray-100"
-    />
-  </View>
-);
+interface FlightSummary {
+  carrier: string;
+  flightNo: string;
+  depAt: string;
+  depIata: string;
+  arrAt: string;
+  arrIata: string;
+  duration: string;
+  stops: number;
+}
+
+const dayShort = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '');
 
 export default function BookingFlightScreen() {
   const router = useRouter();
+  const { accentText, onAccent } = useTheme();
   const params = useLocalSearchParams<{
-    offerId: string; offerRequestId: string; amount: string; currency: string; passengerIds: string; voyageId?: string;
+    offerId: string;
+    offerRequestId: string;
+    amount: string;
+    currency: string;
+    passengerIds: string;
+    voyageId?: string;
+    summary?: string;
   }>();
   // Les params de navigation arrivent typés `string | undefined` : on les normalise
   // en chaînes pour le reste de l'écran (les champs requis sont revérifiés par validate()).
@@ -59,22 +71,61 @@ export default function BookingFlightScreen() {
   const voyageId = params.voyageId;
 
   const duffelPassengerIds: string[] = params.passengerIds ? JSON.parse(params.passengerIds) : [];
+  let summary: FlightSummary | null = null;
+  try {
+    summary = params.summary ? (JSON.parse(params.summary) as FlightSummary) : null;
+  } catch {
+    summary = null;
+  }
 
-  const [passengers, setPassengers] = useState<PassengerForm[]>([emptyPassenger()]);
+  const [passengers, setPassengers] = useState<PassengerForm[]>(() =>
+    Array.from({ length: Math.max(1, duffelPassengerIds.length) }, emptyPassenger),
+  );
+  const [fromPassport, setFromPassport] = useState<number[]>([]);
+  const [open, setOpen] = useState<number | null>(0);
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState<'form' | 'review'>('form');
   const [datePickerIdx, setDatePickerIdx] = useState<number | null>(null);
-  const [pickerDate, setPickerDate] = useState(new Date(2000, 0, 1));
+
+  // Préremplit le 1er passager depuis le passeport scanné du voyage
+  useEffect(() => {
+    if (!voyageId) return;
+    passportService.getPassportForVoyage(voyageId).then(({ data }: any) => {
+      if (!data) return;
+      setPassengers((prev) =>
+        prev.map((p, i) =>
+          i === 0 && !p.given_name && !p.family_name
+            ? {
+                ...p,
+                given_name: data.firstName ?? '',
+                family_name: data.lastName ?? '',
+                born_on: data.birthDate ? String(data.birthDate).slice(0, 10) : '',
+                gender: data.gender === 'F' ? 'female' : 'male',
+                title: data.gender === 'F' ? 'ms' : 'mr',
+              }
+            : p,
+        ),
+      );
+      setFromPassport((prev) => (prev.includes(0) ? prev : [...prev, 0]));
+    });
+  }, [voyageId]);
 
   const updatePassenger = (index: number, field: keyof PassengerForm, value: string) => {
-    setPassengers(prev => prev.map((p, i) => i === index ? { ...p, [field]: value } : p));
+    setPassengers((prev) => prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)));
   };
+
+  const isComplete = (p: PassengerForm) =>
+    !!p.given_name.trim() &&
+    !!p.family_name.trim() &&
+    /^\d{4}-\d{2}-\d{2}$/.test(p.born_on) &&
+    p.email.includes('@') &&
+    !!p.phone_number.trim();
 
   const validate = (): string | null => {
     for (const [i, p] of passengers.entries()) {
       if (!p.given_name.trim()) return `Passager ${i + 1} : prénom requis`;
       if (!p.family_name.trim()) return `Passager ${i + 1} : nom requis`;
-      if (!p.born_on.match(/^\d{4}-\d{2}-\d{2}$/)) return `Passager ${i + 1} : date de naissance invalide (YYYY-MM-DD)`;
+      if (!p.born_on.match(/^\d{4}-\d{2}-\d{2}$/))
+        return `Passager ${i + 1} : date de naissance invalide (YYYY-MM-DD)`;
       if (!p.email.includes('@')) return `Passager ${i + 1} : email invalide`;
       if (!p.phone_number.trim()) return `Passager ${i + 1} : téléphone requis`;
     }
@@ -83,20 +134,29 @@ export default function BookingFlightScreen() {
 
   const handleBook = async () => {
     const err = validate();
-    if (err) { Alert.alert('Champs manquants', err); return; }
+    if (err) {
+      Alert.alert('Champs manquants', err);
+      const bad = passengers.findIndex((p) => !isComplete(p));
+      if (bad >= 0) setOpen(bad);
+      return;
+    }
 
     setLoading(true);
     try {
       const booking = await duffelService.bookFlight({
         offerId,
-        passengers: passengers.map((p, i) => ({ id: duffelPassengerIds[i] ?? `passenger-${i}`, ...p })),
+        passengers: passengers.map((p, i) => ({
+          id: duffelPassengerIds[i] ?? `passenger-${i}`,
+          ...p,
+        })),
         amount,
         currency: currency || 'EUR',
         voyageId: voyageId || undefined,
       });
-      router.replace({ pathname: '/ticket', params: { bookingId: booking.id } } as any);
+      router.replace({ pathname: '/ticket', params: { bookingId: booking.id } } as unknown as Href);
     } catch (err: any) {
-      const isDuffelServerError = err.message?.includes('Something went wrong') || err.message?.includes('request_id');
+      const isDuffelServerError =
+        err.message?.includes('Something went wrong') || err.message?.includes('request_id');
       Alert.alert(
         'Réservation impossible',
         isDuffelServerError
@@ -106,203 +166,200 @@ export default function BookingFlightScreen() {
           isDuffelServerError
             ? { text: 'Nouvelle recherche', onPress: () => router.back() }
             : { text: 'OK' },
-        ]
+        ],
       );
     } finally {
       setLoading(false);
     }
   };
 
+  const total = fmtAmount(amount, currency || 'EUR');
+
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <View className="px-6 pt-4 pb-3 flex-row items-center border-b border-gray-100">
-        <TouchableOpacity onPress={() => router.back()} className="mr-4">
-          <Ionicons name="chevron-back" size={24} color="#111" />
-        </TouchableOpacity>
-        <View className="flex-1">
-          <Text className="text-xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-            Réserver ce vol
-          </Text>
-          <Text className="text-gray-400 text-xs mt-0.5">
-            {amount} {currency} · {passengers.length} passager{passengers.length > 1 ? 's' : ''}
-          </Text>
-        </View>
-      </View>
+    <Screen>
+      <ScreenHeader
+        title="Votre vol"
+        subtitle={summary ? `${summary.carrier} · ${summary.flightNo}` : undefined}
+      />
 
-      {/* Steps indicator */}
-      <View className="flex-row px-6 py-3">
-        {['Passagers', 'Récapitulatif'].map((s, i) => (
-          <View key={i} className="flex-row items-center mr-4">
-            <View className={`w-6 h-6 rounded-full items-center justify-center mr-1.5 ${
-              (i === 0 && step === 'form') || (i === 1 && step === 'review') ? 'bg-primary' : 'bg-gray-200'
-            }`}>
-              <Text className={`text-xs font-bold ${
-                (i === 0 && step === 'form') || (i === 1 && step === 'review') ? 'text-white' : 'text-gray-500'
-              }`}>{i + 1}</Text>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 20,
+          gap: 12,
+        }}
+      >
+        {/* Récap trajet */}
+        {summary ? (
+          <View
+            className="flex-row items-center rounded-[20px] border border-v-border bg-v-surface p-4"
+            style={{ gap: 10 }}
+          >
+            <View>
+              <Txt variant="pageTitle" style={{ fontSize: 22, lineHeight: 28 }}>
+                {fmtTime(summary.depAt)}
+              </Txt>
+              <Txt
+                variant="meta"
+                tone="muted"
+              >{`${summary.depIata} · ${dayShort(summary.depAt)}`}</Txt>
             </View>
-            <Text className={`text-sm font-medium ${
-              (i === 0 && step === 'form') || (i === 1 && step === 'review') ? 'text-gray-800' : 'text-gray-400'
-            }`}>{s}</Text>
+            <Txt
+              variant="meta"
+              tone="accent"
+              className="flex-1 text-center"
+              style={{ fontFamily: fontFamily.bold }}
+            >
+              {`${summary.stops === 0 ? 'Direct' : plural(summary.stops, 'escale', 'escales')} · ${fmtDuration(summary.duration)}`}
+            </Txt>
+            <View className="items-end">
+              <Txt variant="pageTitle" style={{ fontSize: 22, lineHeight: 28 }}>
+                {fmtTime(summary.arrAt)}
+              </Txt>
+              <Txt
+                variant="meta"
+                tone="muted"
+              >{`${summary.arrIata} · ${dayShort(summary.arrAt)}`}</Txt>
+            </View>
           </View>
-        ))}
-      </View>
+        ) : null}
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
-        {step === 'form' ? (
-          <>
-            {passengers.map((p, idx) => (
-              <View key={idx} className="mb-6">
-                <Text className="font-bold text-gray-800 text-lg mb-4">
-                  Passager {idx + 1}
-                </Text>
-
-
-                {/* Genre */}
-                <View className="mb-4">
-                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Genre</Text>
-                  <View className="flex-row">
-                    {(['male', 'female'] as const).map(g => (
-                      <TouchableOpacity
+        <SectionLabel className="px-1 pt-1">Passagers</SectionLabel>
+        {passengers.map((p, idx) => {
+          const name = `${p.given_name} ${p.family_name}`.trim();
+          const done = isComplete(p);
+          const expanded = open === idx;
+          return (
+            <View key={idx} style={{ gap: 8 }}>
+              <RowCard
+                title={name || `Passager ${idx + 1}`}
+                subtitle={
+                  fromPassport.includes(idx)
+                    ? 'Rempli depuis le passeport scanné'
+                    : done
+                      ? 'Informations complètes'
+                      : 'À compléter'
+                }
+                leading={<IdentificationCard size={20} color={accentText} weight="regular" />}
+                trailing={
+                  done ? <CheckCircle size={20} color={accentText} weight="fill" /> : undefined
+                }
+                onPress={() => setOpen(expanded ? null : idx)}
+              />
+              {expanded ? (
+                <View className="rounded-[18px] border border-v-border bg-v-surface px-[14px] pt-4 pb-1">
+                  <View className="flex-row mb-4" style={{ gap: 8 }}>
+                    {(['male', 'female'] as const).map((g) => (
+                      <Chip
                         key={g}
-                        onPress={() => updatePassenger(idx, 'gender', g)}
-                        className={`px-5 py-2.5 rounded-full mr-3 border ${p.gender === g ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
-                      >
-                        <Text className={`font-medium ${p.gender === g ? 'text-white' : 'text-gray-600'}`}>
-                          {g === 'male' ? 'Homme' : 'Femme'}
-                        </Text>
-                      </TouchableOpacity>
+                        label={g === 'male' ? 'Homme' : 'Femme'}
+                        selected={p.gender === g}
+                        onPress={() => {
+                          updatePassenger(idx, 'gender', g);
+                          updatePassenger(idx, 'title', g === 'male' ? 'mr' : 'ms');
+                        }}
+                      />
                     ))}
                   </View>
+                  <Input
+                    label="Prénom"
+                    value={p.given_name}
+                    onChangeText={(v) => updatePassenger(idx, 'given_name', v)}
+                    autoCapitalize="words"
+                  />
+                  <Input
+                    label="Nom"
+                    value={p.family_name}
+                    onChangeText={(v) => updatePassenger(idx, 'family_name', v)}
+                    autoCapitalize="words"
+                  />
+                  <View className="mb-4">
+                    <Txt variant="label" tone="muted" className="mb-2 ml-1">
+                      Date de naissance
+                    </Txt>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Date de naissance : ${p.born_on ? new Date(p.born_on).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'à sélectionner'}`}
+                      onPress={() => setDatePickerIdx(idx)}
+                      className="h-[54px] rounded-[16px] border border-v-border bg-v-surface flex-row items-center justify-between px-4 active:opacity-80"
+                    >
+                      <Txt variant="body" tone={p.born_on ? 'text' : 'faint'}>
+                        {p.born_on
+                          ? new Date(p.born_on).toLocaleDateString('fr-FR', {
+                              day: 'numeric',
+                              month: 'long',
+                              year: 'numeric',
+                            })
+                          : 'Sélectionner…'}
+                      </Txt>
+                      <CalendarBlank size={18} color={accentText} weight="regular" />
+                    </Pressable>
+                  </View>
+                  <Input
+                    label="Email"
+                    value={p.email}
+                    onChangeText={(v) => updatePassenger(idx, 'email', v)}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                  <Input
+                    label="Téléphone (avec indicatif)"
+                    value={p.phone_number}
+                    onChangeText={(v) => updatePassenger(idx, 'phone_number', v)}
+                    keyboardType="phone-pad"
+                    placeholder="+33…"
+                  />
                 </View>
-
-                <Field label="Prénom" value={p.given_name} onChange={v => updatePassenger(idx, 'given_name', v)} placeholder="Marie" />
-                <Field label="Nom" value={p.family_name} onChange={v => updatePassenger(idx, 'family_name', v)} placeholder="Dupont" />
-
-                {/* Date de naissance avec calendrier */}
-                <View className="mb-4">
-                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Date de naissance</Text>
-                  <TouchableOpacity
-                    className="bg-gray-50 rounded-2xl px-4 py-3.5 border border-gray-100 flex-row items-center justify-between"
-                    onPress={() => {
-                      setPickerDate(p.born_on ? new Date(p.born_on) : new Date(2000, 0, 1));
-                      setDatePickerIdx(idx);
-                    }}
-                  >
-                    <Text className={p.born_on ? 'text-gray-800 font-medium' : 'text-gray-400'}>
-                      {p.born_on ? new Date(p.born_on).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sélectionner…'}
-                    </Text>
-                    <Ionicons name="calendar-outline" size={18} color="#FF6B35" />
-                  </TouchableOpacity>
-                </View>
-
-                <Field label="Email" value={p.email} onChange={v => updatePassenger(idx, 'email', v)} placeholder="marie@example.com" keyboard="email-address" />
-                <Field label="Téléphone (avec indicatif)" value={p.phone_number} onChange={v => updatePassenger(idx, 'phone_number', v)} placeholder="+33612345678" keyboard="phone-pad" />
-              </View>
-            ))}
-
-            <TouchableOpacity
-              className="bg-primary h-14 rounded-2xl items-center justify-center flex-row mb-8"
-              onPress={() => setStep('review')}
-            >
-              <Text className="text-white font-bold text-base mr-2">Continuer</Text>
-              <Ionicons name="arrow-forward" size={18} color="white" />
-            </TouchableOpacity>
-          </>
-        ) : (
-          <>
-            {/* Récap */}
-            <View className="bg-gray-50 rounded-3xl p-5 mb-6 border border-gray-100">
-              <Text className="font-bold text-gray-800 text-lg mb-4">Récapitulatif</Text>
-
-              {passengers.map((p, i) => (
-                <View key={i} className="py-3 border-b border-gray-100 last:border-0">
-                  <Text className="font-bold text-gray-700">{p.title.toUpperCase()} {p.given_name} {p.family_name}</Text>
-                  <Text className="text-gray-400 text-xs mt-0.5">{p.email} · né(e) le {p.born_on}</Text>
-                </View>
-              ))}
+              ) : null}
             </View>
+          );
+        })}
 
-            {/* Paiement */}
-            <View className="bg-blue-50 rounded-3xl p-5 mb-6 border border-blue-100">
-              <View className="flex-row items-center mb-2">
-                <Ionicons name="shield-checkmark-outline" size={18} color="#3B82F6" />
-                <Text className="font-bold text-blue-700 ml-2">Paiement sécurisé via Duffel</Text>
-              </View>
-              <Text className="text-blue-600 text-sm leading-relaxed">
-                En mode test, le paiement est débité depuis votre solde de test Duffel. En production, un paiement par carte sera requis.
-              </Text>
-            </View>
-
-            <View className="bg-white rounded-3xl p-5 mb-6 border border-gray-100">
-              <View className="flex-row justify-between items-center">
-                <Text className="text-gray-500">Total</Text>
-                <Text className="font-bold text-2xl text-primary">{amount} {currency}</Text>
-              </View>
-              <Text className="text-gray-400 text-xs mt-2">TVA et taxes incluses</Text>
-            </View>
-
-            <TouchableOpacity
-              className="bg-primary h-16 rounded-2xl items-center justify-center flex-row mb-4"
-              onPress={handleBook}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <>
-                  <Ionicons name="card-outline" size={20} color="white" />
-                  <Text className="text-white font-bold text-lg ml-2">Confirmer et payer {amount} {currency}</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity className="items-center py-3" onPress={() => setStep('form')}>
-              <Text className="text-gray-400 text-sm">Modifier les informations</Text>
-            </TouchableOpacity>
-          </>
-        )}
+        {/* Prix */}
+        <View className="rounded-[20px] border border-v-border bg-v-surface px-4 pt-1 pb-[14px]">
+          <View className="flex-row justify-between py-3 border-b border-v-border">
+            <Txt variant="bodySm" tone="muted">{`Billets × ${passengers.length}`}</Txt>
+            <Txt variant="bodySm" style={{ fontFamily: fontFamily.bold }}>
+              {total}
+            </Txt>
+          </View>
+          <View className="flex-row justify-between pt-3">
+            <Txt variant="bodyLg" style={{ fontFamily: fontFamily.extrabold }}>
+              Total
+            </Txt>
+            <Txt variant="bodyLg" tone="accent" style={{ fontFamily: fontFamily.extrabold }}>
+              {total}
+            </Txt>
+          </View>
+        </View>
       </ScrollView>
-      {/* Date picker */}
-      {datePickerIdx !== null && (
-        Platform.OS === 'android' ? (
-          <DateTimePicker
-            value={pickerDate}
-            mode="date"
-            display="default"
-            maximumDate={new Date()}
-            onChange={(_, date) => {
-              setDatePickerIdx(null);
-              if (date) updatePassenger(datePickerIdx, 'born_on', toDateStr(date));
-            }}
-          />
-        ) : (
-          <Modal transparent animationType="slide">
-            <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-              <View style={{ backgroundColor: 'white', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <TouchableOpacity onPress={() => setDatePickerIdx(null)}>
-                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>Annuler</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => {
-                    updatePassenger(datePickerIdx, 'born_on', toDateStr(pickerDate));
-                    setDatePickerIdx(null);
-                  }}>
-                    <Text style={{ color: '#FF6B35', fontWeight: 'bold', fontSize: 16 }}>OK</Text>
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  value={pickerDate}
-                  mode="date"
-                  display="spinner"
-                  maximumDate={new Date()}
-                  onChange={(_, date) => { if (date) setPickerDate(date); }}
-                  style={{ height: 200 }}
-                />
-              </View>
-            </View>
-          </Modal>
-        )
-      )}
-    </SafeAreaView>
+
+      <View className="px-4 pb-[30px]">
+        <PrimaryCta
+          label={`Payer ${total}`}
+          loading={loading}
+          icon={<LockSimple size={18} color={onAccent} weight="regular" />}
+          onPress={handleBook}
+        />
+      </View>
+
+      <DatePickerSheet
+        visible={datePickerIdx !== null}
+        value={
+          datePickerIdx !== null && passengers[datePickerIdx]?.born_on
+            ? new Date(passengers[datePickerIdx].born_on)
+            : new Date(2000, 0, 1)
+        }
+        maximumDate={new Date()}
+        onClose={() => setDatePickerIdx(null)}
+        onConfirm={(date) => {
+          if (datePickerIdx !== null) updatePassenger(datePickerIdx, 'born_on', toDateStr(date));
+          setDatePickerIdx(null);
+        }}
+      />
+    </Screen>
   );
 }

@@ -1,36 +1,52 @@
+import { useRouter, type Href } from 'expo-router';
+import { CheckFat, Receipt } from 'phosphor-react-native';
 import React, { useEffect, useState } from 'react';
-import {
-  View, Text, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { View, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+
+import { RowCard } from '../../components/trip/RowCard';
+import { ScreenHeader } from '../../components/trip/ScreenHeader';
+import { fmtDow, fmtRange, plural } from '../../components/trip/format';
+import { Screen, Txt, Button, useTheme } from '../../components/ui';
+import { fontFamily } from '../../constants/theme';
 import { duffelService, Booking } from '../../services/duffelService';
 
-const statusColors: Record<string, string> = {
-  confirmed: 'bg-emerald-50 text-emerald-600',
-  cancelled: 'bg-red-50 text-red-500',
-  pending: 'bg-amber-50 text-amber-600',
-};
-
 const statusLabels: Record<string, string> = {
-  confirmed: 'Confirmée',
-  cancelled: 'Annulée',
+  confirmed: 'Confirmé',
+  cancelled: 'Annulé',
   pending: 'En attente',
 };
 
+// Pastille d'état 24 (maquette) : coche pleine si confirmé, anneau pointillé si en attente.
+function StatusDot({ status }: { status: string }) {
+  const { onAccent } = useTheme();
+  if (status === 'confirmed') {
+    return (
+      <View className="w-[24px] h-[24px] rounded-full bg-v-accent items-center justify-center">
+        <CheckFat size={13} color={onAccent} weight="fill" />
+      </View>
+    );
+  }
+  return (
+    <View
+      className={`w-[24px] h-[24px] rounded-full border-2 ${status === 'cancelled' ? 'border-v-danger' : 'border-v-faint border-dashed'}`}
+    />
+  );
+}
+
 export default function MesReservationsScreen() {
   const router = useRouter();
+  const { accent } = useTheme();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'all' | 'flight' | 'hotel'>('all');
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const load = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true); else setLoading(true);
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
     try {
       const data = await duffelService.listBookings();
       setBookings(data);
@@ -42,187 +58,125 @@ export default function MesReservationsScreen() {
     }
   };
 
-  const filtered = bookings.filter(b => activeTab === 'all' || b.type === activeTab);
+  const count = (s: string) => bookings.filter((b) => b.status === s).length;
+  const summary = [
+    count('confirmed') > 0
+      ? `${count('confirmed')} ${count('confirmed') > 1 ? 'confirmées' : 'confirmée'}`
+      : null,
+    count('pending') > 0 ? `${count('pending')} en attente` : null,
+    count('cancelled') > 0
+      ? `${count('cancelled')} ${count('cancelled') > 1 ? 'annulées' : 'annulée'}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
-  const renderFlight = (b: Booking) => (
-    <TouchableOpacity
-      key={b.id}
-      className="bg-white rounded-3xl p-5 mb-4 border border-gray-100 shadow-sm"
-      onPress={() => router.push({ pathname: '/ticket', params: { bookingId: b.id } } as any)}
-    >
-      <View className="flex-row items-start justify-between mb-4">
-        <View className="flex-row items-center">
-          <View className="w-10 h-10 bg-blue-50 rounded-xl items-center justify-center mr-3">
-            <Ionicons name="airplane" size={20} color="#3B82F6" />
-          </View>
-          <View>
-            <Text className="font-bold text-gray-800">Vol</Text>
-            <Text className="text-xs text-gray-400">#{b.duffelOrderId.slice(-8).toUpperCase()}</Text>
-          </View>
-        </View>
-        <View className={`px-3 py-1 rounded-full ${(statusColors[b.status] || 'bg-gray-50 text-gray-500').split(' ')[0]}`}>
-          <Text className={`text-xs font-bold ${(statusColors[b.status] || 'bg-gray-50 text-gray-500').split(' ')[1]}`}>
-            {statusLabels[b.status] || b.status}
-          </Text>
-        </View>
-      </View>
-
-      {/* Route */}
-      <View className="flex-row items-center justify-between bg-gray-50 rounded-2xl p-4">
-        <View className="items-center">
-          <Text className="text-2xl font-bold text-gray-900">{b.origin}</Text>
-          {b.departureAt && (
-            <Text className="text-xs text-gray-400 mt-1">
-              {new Date(b.departureAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-            </Text>
-          )}
-        </View>
-        <View className="items-center">
-          <Ionicons name="airplane" size={20} color="#FF6B35" />
-          <View className="flex-row mt-1">
-            <View className="w-12 h-[1px] bg-gray-300" />
-          </View>
-        </View>
-        <View className="items-center">
-          <Text className="text-2xl font-bold text-gray-900">{b.destination}</Text>
-          {b.arrivalAt && (
-            <Text className="text-xs text-gray-400 mt-1">
-              {new Date(b.arrivalAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-            </Text>
-          )}
-        </View>
-      </View>
-
-      <View className="flex-row items-center justify-between mt-4">
-        <Text className="text-primary font-bold text-lg">{b.totalAmount} {b.currency}</Text>
-        <View className="flex-row items-center">
-          <Text className="text-gray-400 text-xs mr-2">Voir le billet</Text>
-          <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-
-  const renderHotel = (b: Booking) => {
-    const nights = b.checkIn && b.checkOut
-      ? Math.round((new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000)
-      : null;
-
-    return (
-      <TouchableOpacity
-        key={b.id}
-        className="bg-white rounded-3xl p-5 mb-4 border border-gray-100 shadow-sm"
-        onPress={() => router.push({ pathname: '/ticket', params: { bookingId: b.id } } as any)}
-      >
-        <View className="flex-row items-start justify-between mb-4">
-          <View className="flex-row items-center">
-            <View className="w-10 h-10 bg-orange-50 rounded-xl items-center justify-center mr-3">
-              <Ionicons name="bed" size={20} color="#FF6B35" />
-            </View>
-            <View>
-              <Text className="font-bold text-gray-800" numberOfLines={1}>{b.hotelName}</Text>
-              <Text className="text-xs text-gray-400">#{b.duffelOrderId.slice(-8).toUpperCase()}</Text>
-            </View>
-          </View>
-          <View className={`px-3 py-1 rounded-full ${(statusColors[b.status] || 'bg-gray-50 text-gray-500').split(' ')[0]}`}>
-            <Text className={`text-xs font-bold ${(statusColors[b.status] || 'bg-gray-50 text-gray-500').split(' ')[1]}`}>
-              {statusLabels[b.status] || b.status}
-            </Text>
-          </View>
-        </View>
-
-        <View className="bg-gray-50 rounded-2xl p-4 flex-row justify-between">
-          <View>
-            <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Check-in</Text>
-            <Text className="font-bold text-gray-800">
-              {b.checkIn ? new Date(b.checkIn).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'}
-            </Text>
-          </View>
-          <View className="items-center justify-center">
-            {nights && <Text className="text-xs text-gray-400">{nights} nuit{nights > 1 ? 's' : ''}</Text>}
-            <Ionicons name="arrow-forward" size={16} color="#D1D5DB" />
-          </View>
-          <View className="items-end">
-            <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Check-out</Text>
-            <Text className="font-bold text-gray-800">
-              {b.checkOut ? new Date(b.checkOut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'}
-            </Text>
-          </View>
-        </View>
-
-        <View className="flex-row items-center justify-between mt-4">
-          <Text className="text-primary font-bold text-lg">{b.totalAmount} {b.currency}</Text>
-          <View className="flex-row items-center">
-            <Text className="text-gray-400 text-xs mr-2">Voir le voucher</Text>
-            <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
+  const describe = (b: Booking): { title: string; subtitle: string } => {
+    if (b.type === 'flight') {
+      return {
+        title: `Vol ${b.origin ?? ''} → ${b.destination ?? ''}`,
+        subtitle: b.departureAt
+          ? fmtDow(b.departureAt)
+          : `#${b.duffelOrderId.slice(-8).toUpperCase()}`,
+      };
+    }
+    const nights =
+      b.checkIn && b.checkOut
+        ? Math.round((new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000)
+        : 0;
+    return {
+      title: b.hotelName ?? 'Hôtel',
+      subtitle:
+        b.checkIn && b.checkOut
+          ? `${fmtRange(b.checkIn, b.checkOut)}${nights > 0 ? ` · ${plural(nights, 'nuit', 'nuits')}` : ''}`
+          : '',
+    };
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <View className="px-6 pt-4 pb-3 flex-row items-center border-b border-gray-100">
-        <TouchableOpacity onPress={() => router.back()} className="mr-4">
-          <Ionicons name="chevron-back" size={24} color="#111" />
-        </TouchableOpacity>
-        <Text className="text-xl font-bold flex-1" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-          Mes réservations
-        </Text>
-      </View>
-
-      {/* Tabs */}
-      <View className="flex-row px-6 py-3 border-b border-gray-50">
-        {([['all', 'Tout'], ['flight', 'Vols'], ['hotel', 'Hôtels']] as const).map(([key, label]) => (
-          <TouchableOpacity
-            key={key}
-            onPress={() => setActiveTab(key)}
-            className={`px-5 py-2 rounded-full mr-2 ${activeTab === key ? 'bg-primary' : 'bg-gray-100'}`}
-          >
-            <Text className={`font-bold text-sm ${activeTab === key ? 'text-white' : 'text-gray-600'}`}>
-              {label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+    <Screen>
+      <ScreenHeader title="Réservations" subtitle={summary || undefined} />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#FF6B35" />
+          <ActivityIndicator size="large" color={accent} />
         </View>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 24 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor="#FF6B35" />}
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 16,
+            paddingBottom: 30,
+            gap: 10,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => load(true)}
+              tintColor={accent}
+            />
+          }
         >
-          {filtered.length === 0 ? (
+          {bookings.length === 0 ? (
             <View className="items-center py-20">
-              <Ionicons name="receipt-outline" size={56} color="#D1D5DB" />
-              <Text className="text-gray-400 mt-4 text-center">Aucune réservation pour l'instant</Text>
-              <View className="flex-row mt-6 space-x-3">
-                <TouchableOpacity
-                  className="bg-primary px-5 py-3 rounded-full flex-row items-center mr-3"
-                  onPress={() => router.push('/vols' as any)}
-                >
-                  <Ionicons name="airplane-outline" size={16} color="white" />
-                  <Text className="text-white font-bold ml-2">Vols</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  className="bg-orange-50 px-5 py-3 rounded-full flex-row items-center border border-orange-100"
-                  onPress={() => router.push('/hotels' as any)}
-                >
-                  <Ionicons name="bed-outline" size={16} color="#FF6B35" />
-                  <Text className="text-primary font-bold ml-2">Hôtels</Text>
-                </TouchableOpacity>
+              <Receipt size={56} color={accent} weight="regular" />
+              <Txt variant="body" tone="muted" className="mt-4 text-center">
+                Aucune réservation pour l'instant
+              </Txt>
+              <View className="flex-row mt-6" style={{ gap: 12 }}>
+                <Button
+                  label="Vols"
+                  small
+                  className="px-6"
+                  onPress={() => router.push('/vols' as Href)}
+                />
+                <Button
+                  label="Hôtels"
+                  small
+                  variant="outline"
+                  className="px-6"
+                  onPress={() => router.push('/hotels' as Href)}
+                />
               </View>
             </View>
           ) : (
-            filtered.map(b => b.type === 'flight' ? renderFlight(b) : renderHotel(b))
+            bookings.map((b) => {
+              const { title, subtitle } = describe(b);
+              return (
+                <RowCard
+                  key={b.id}
+                  title={title}
+                  subtitle={subtitle}
+                  leading={<StatusDot status={b.status} />}
+                  trailing={
+                    <Txt
+                      variant="meta"
+                      tone={
+                        b.status === 'confirmed'
+                          ? 'accent'
+                          : b.status === 'cancelled'
+                            ? 'danger'
+                            : 'muted'
+                      }
+                      style={{ fontFamily: fontFamily.bold }}
+                    >
+                      {statusLabels[b.status] ?? b.status}
+                    </Txt>
+                  }
+                  onPress={() =>
+                    router.push({
+                      pathname: '/ticket',
+                      params: { bookingId: b.id },
+                    } as unknown as Href)
+                  }
+                  accessibilityLabel={`${title}. ${subtitle}. ${statusLabels[b.status] ?? b.status}`}
+                />
+              );
+            })
           )}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }

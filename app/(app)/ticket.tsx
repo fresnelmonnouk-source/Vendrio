@@ -1,172 +1,226 @@
+import { useRouter, useLocalSearchParams, type Href } from 'expo-router';
+import { AirplaneTilt, Bed } from 'phosphor-react-native';
 import React, { useEffect, useState } from 'react';
-import {
-  View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { View, ScrollView, ActivityIndicator } from 'react-native';
+
+import { PrimaryCta } from '../../components/trip/PrimaryCta';
+import { ScreenHeader } from '../../components/trip/ScreenHeader';
+import { fmtDay, fmtDow, fmtDuration, fmtTime } from '../../components/trip/format';
+import { Screen, Txt, Button, useTheme } from '../../components/ui';
+import { fontFamily } from '../../constants/theme';
 import { duffelService, Booking } from '../../services/duffelService';
 
-const Row = ({ label, value }: { label: string; value: string }) => (
-  <View className="flex-row justify-between items-center py-3 border-b border-dashed border-gray-100">
-    <Text className="text-gray-400 text-sm">{label}</Text>
-    <Text className="font-bold text-gray-800 text-sm text-right flex-1 ml-4">{value}</Text>
-  </View>
-);
-
+// Carte d'embarquement / voucher (maquette « Carte d'embarquement ») : carte crème, bandeau accent,
+// trajet en grand, grille d'infos, séparateur pointillé, référence de réservation.
 export default function TicketScreen() {
   const router = useRouter();
+  const { accent, c } = useTheme();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!bookingId) { setLoading(false); return; }
-    duffelService.getBooking(bookingId).then(b => { setBooking(b); setLoading(false); }).catch(() => setLoading(false));
+    if (!bookingId) {
+      setLoading(false);
+      return;
+    }
+    duffelService
+      .getBooking(bookingId)
+      .then((b) => {
+        setBooking(b);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, [bookingId]);
 
-  if (loading) return (
-    <View className="flex-1 bg-white items-center justify-center">
-      <ActivityIndicator size="large" color="#FF6B35" />
-    </View>
-  );
+  if (loading) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={accent} />
+        </View>
+      </Screen>
+    );
+  }
 
-  if (!booking) return (
-    <View className="flex-1 bg-white items-center justify-center p-10">
-      <Text className="text-gray-500 text-center">Réservation introuvable</Text>
-      <TouchableOpacity className="mt-4" onPress={() => router.back()}>
-        <Text className="text-primary font-bold">Retour</Text>
-      </TouchableOpacity>
-    </View>
-  );
+  if (!booking) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center p-10">
+          <Txt variant="body" tone="muted" className="text-center mb-4">
+            Réservation introuvable
+          </Txt>
+          <Button
+            label="Retour"
+            variant="outline"
+            small
+            className="px-8"
+            onPress={() => router.back()}
+          />
+        </View>
+      </Screen>
+    );
+  }
 
   const isFlight = booking.type === 'flight';
   const raw = booking.rawData;
+  const seg = raw?.slices?.[0]?.segments?.[0];
+  const lastSeg = raw?.slices?.[0]?.segments?.[(raw?.slices?.[0]?.segments?.length ?? 1) - 1];
+  const carrier: string = seg?.operating_carrier?.name ?? 'Vol';
+  const flightNo = seg
+    ? `${seg.operating_carrier?.iata_code ?? ''} ${seg.marketing_carrier_flight_number ?? ''}`.trim()
+    : '';
+  const pax = raw?.passengers?.[0];
+  const paxName = pax
+    ? `${pax.given_name?.[0] ?? ''}. ${String(pax.family_name ?? '').toUpperCase()}`.trim()
+    : '—';
+  const ref = `#${booking.duffelOrderId.slice(-8).toUpperCase()}`;
+
+  // Couleurs de la carte « papier » (inverse du thème)
+  const ink = c.inverseText;
+  const inkSoft = `${c.inverseText}A6`;
+  const inkRule = `${c.inverseText}33`;
+
+  const details: { label: string; value: string }[] = isFlight
+    ? [
+        { label: 'Passager', value: paxName },
+        {
+          label: 'Date',
+          value: booking.departureAt ? fmtDay(booking.departureAt).toUpperCase() : '—',
+        },
+        { label: 'Vol', value: flightNo || '—' },
+        {
+          label: 'Durée',
+          value: raw?.slices?.[0]?.duration ? fmtDuration(raw.slices[0].duration) : '—',
+        },
+      ]
+    : [
+        {
+          label: 'Voyageur',
+          value: raw?.guests?.[0]
+            ? `${raw.guests[0].given_name?.[0] ?? ''}. ${String(raw.guests[0].family_name ?? '').toUpperCase()}`
+            : '—',
+        },
+        { label: 'Arrivée', value: booking.checkIn ? fmtDay(booking.checkIn).toUpperCase() : '—' },
+        { label: 'Départ', value: booking.checkOut ? fmtDay(booking.checkOut).toUpperCase() : '—' },
+      ];
+
+  const goTrip = () =>
+    router.push((booking.voyageId ? `/voyage/${booking.voyageId}` : '/mes-voyages') as Href);
+  const goWallet = () =>
+    router.push((booking.voyageId ? `/wallet?voyageId=${booking.voyageId}` : '/wallet') as Href);
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <View className="px-6 pt-4 pb-3 flex-row items-center bg-white border-b border-gray-100">
-        <TouchableOpacity onPress={() => router.back()} className="mr-4">
-          <Ionicons name="chevron-back" size={24} color="#111" />
-        </TouchableOpacity>
-        <Text className="text-xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-          {isFlight ? 'Billet d\'avion' : 'Voucher hôtel'}
-        </Text>
-      </View>
+    <Screen>
+      <ScreenHeader
+        title={isFlight ? "Carte d'embarquement" : 'Voucher hôtel'}
+        subtitle="Enregistrée dans votre wallet"
+      />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
-        {/* Ticket card */}
-        <View className="bg-white rounded-3xl overflow-hidden shadow-sm shadow-gray-200">
-          {/* Header */}
-          <View className="bg-primary px-6 py-6">
-            <View className="flex-row items-center justify-between mb-4">
-              <View className="flex-row items-center">
-                <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center mr-3">
-                  <Ionicons name={isFlight ? 'airplane' : 'bed'} size={20} color="white" />
-                </View>
-                <View>
-                  <Text className="text-white/70 text-xs">
-                    {isFlight ? 'Vol confirmé' : 'Réservation confirmée'}
-                  </Text>
-                  <Text className="text-white font-bold">
-                    #{booking.duffelOrderId.slice(-8).toUpperCase()}
-                  </Text>
-                </View>
-              </View>
-              <View className="bg-white/20 px-3 py-1 rounded-full">
-                <Text className="text-white text-xs font-bold">
-                  {booking.status === 'confirmed' ? '✓ Confirmé' : booking.status}
-                </Text>
-              </View>
-            </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 12 }}
+      >
+        <View className="rounded-[26px] overflow-hidden bg-v-inverse">
+          <View className="flex-row items-center justify-between px-5 py-[14px] bg-v-accent">
+            <Txt variant="button" tone="onaccent" style={{ fontSize: 15 }} numberOfLines={1}>
+              {isFlight ? carrier : (booking.hotelName ?? 'Hôtel')}
+            </Txt>
+            <Txt variant="button" tone="onaccent" style={{ fontSize: 15 }}>
+              {isFlight ? flightNo : ref}
+            </Txt>
+          </View>
 
-            {isFlight ? (
-              <View className="flex-row items-center justify-between">
-                <View className="items-center">
-                  <Text className="text-white text-4xl font-bold">{booking.origin}</Text>
-                  {booking.departureAt && (
-                    <Text className="text-white/70 text-xs mt-1">
-                      {new Date(booking.departureAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
-                    </Text>
-                  )}
-                </View>
-                <View className="items-center">
-                  <Ionicons name="airplane" size={24} color="rgba(255,255,255,0.6)" />
-                </View>
-                <View className="items-center">
-                  <Text className="text-white text-4xl font-bold">{booking.destination}</Text>
-                  {booking.arrivalAt && (
-                    <Text className="text-white/70 text-xs mt-1">
-                      {new Date(booking.arrivalAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
-                    </Text>
-                  )}
-                </View>
-              </View>
-            ) : (
+          {isFlight ? (
+            <View className="flex-row items-center justify-between p-5">
               <View>
-                <Text className="text-white text-2xl font-bold">{booking.hotelName}</Text>
-                <View className="flex-row mt-2">
-                  <Text className="text-white/70 text-sm">
-                    {booking.checkIn ? new Date(booking.checkIn).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''}
-                    {' → '}
-                    {booking.checkOut ? new Date(booking.checkOut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''}
-                  </Text>
-                </View>
+                <Txt
+                  variant="h1Hero"
+                  style={{ color: ink, fontSize: 36, lineHeight: 40, letterSpacing: -0.72 }}
+                >
+                  {booking.origin}
+                </Txt>
+                <Txt variant="meta" style={{ color: inkSoft }}>
+                  {`${raw?.slices?.[0]?.origin?.city_name ?? ''}${seg ? ` · ${fmtTime(seg.departing_at)}` : ''}`.replace(
+                    /^ · /,
+                    '',
+                  )}
+                </Txt>
               </View>
-            )}
-          </View>
-
-          {/* Perforated separator */}
-          <View className="flex-row items-center px-4">
-            <View className="w-6 h-6 rounded-full bg-gray-50 -ml-3" />
-            <View className="flex-1 border-t border-dashed border-gray-200 mx-2" />
-            <View className="w-6 h-6 rounded-full bg-gray-50 -mr-3" />
-          </View>
-
-          {/* Details */}
-          <View className="px-6 pb-6">
-            {isFlight && raw?.slices?.[0]?.segments?.map((seg: any, i: number) => (
-              <View key={i} className="mb-4">
-                <Text className="font-bold text-gray-700 text-sm mb-2 mt-2">
-                  Segment {i + 1} — {seg.operating_carrier?.name}
-                </Text>
-                <Row label="Vol" value={`${seg.operating_carrier?.iata_code}${seg.marketing_carrier_flight_number || ''}`} />
-                <Row label="Départ" value={`${seg.origin?.iata_code} — ${new Date(seg.departing_at).toLocaleString('fr-FR', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}`} />
-                <Row label="Arrivée" value={`${seg.destination?.iata_code} — ${new Date(seg.arriving_at).toLocaleString('fr-FR', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}`} />
-                <Row label="Durée" value={duffelService.formatDuration(seg.duration)} />
+              <AirplaneTilt size={26} color={ink} weight="fill" />
+              <View className="items-end">
+                <Txt
+                  variant="h1Hero"
+                  style={{ color: ink, fontSize: 36, lineHeight: 40, letterSpacing: -0.72 }}
+                >
+                  {booking.destination}
+                </Txt>
+                <Txt variant="meta" style={{ color: inkSoft }}>
+                  {`${raw?.slices?.[0]?.destination?.city_name ?? ''}${lastSeg ? ` · ${fmtTime(lastSeg.arriving_at)}` : ''}`.replace(
+                    /^ · /,
+                    '',
+                  )}
+                </Txt>
               </View>
-            ))}
-
-            {!isFlight && (
-              <>
-                <Row label="Hôtel" value={booking.hotelName || '—'} />
-                {raw?.accommodation?.location?.address?.line_one && (
-                  <Row label="Adresse" value={raw.accommodation.location.address.line_one} />
-                )}
-                <Row label="Check-in" value={booking.checkIn ? new Date(booking.checkIn).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '—'} />
-                <Row label="Check-out" value={booking.checkOut ? new Date(booking.checkOut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '—'} />
-                {raw?.guests?.[0] && (
-                  <Row label="Voyageur" value={`${raw.guests[0].given_name} ${raw.guests[0].family_name}`} />
-                )}
-              </>
-            )}
-
-            {/* Passengers for flights */}
-            {isFlight && raw?.passengers?.map((p: any, i: number) => (
-              <Row key={i} label={`Passager ${i + 1}`} value={`${p.given_name} ${p.family_name}`} />
-            ))}
-
-            <View className="mt-4 pt-4 border-t border-gray-100 flex-row justify-between items-center">
-              <Text className="text-gray-400 font-bold">Total payé</Text>
-              <Text className="text-primary font-bold text-2xl">{booking.totalAmount} {booking.currency}</Text>
             </View>
+          ) : (
+            <View className="p-5" style={{ gap: 6 }}>
+              <Bed size={26} color={ink} weight="fill" />
+              <Txt variant="cardTitle" style={{ color: ink }}>
+                {booking.hotelName}
+              </Txt>
+              {booking.checkIn && booking.checkOut ? (
+                <Txt variant="bodySm" style={{ color: inkSoft }}>
+                  {`${fmtDow(booking.checkIn)} → ${fmtDow(booking.checkOut)}`}
+                </Txt>
+              ) : null}
+            </View>
+          )}
+
+          <View className="px-5 pb-[18px] flex-row" style={{ gap: 8 }}>
+            {details.map((d) => (
+              <View key={d.label} className="flex-1">
+                <Txt variant="meta" style={{ color: inkSoft }}>
+                  {d.label}
+                </Txt>
+                <Txt
+                  variant="rowTitle"
+                  style={{ color: ink, fontFamily: fontFamily.extrabold }}
+                  numberOfLines={1}
+                >
+                  {d.value}
+                </Txt>
+              </View>
+            ))}
+          </View>
+
+          <View
+            className="items-center p-[18px]"
+            style={{ gap: 6, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: inkRule }}
+          >
+            <Txt variant="meta" style={{ color: inkSoft }}>
+              Référence de réservation
+            </Txt>
+            <Txt variant="h2Heavy" style={{ color: ink, letterSpacing: 2 }}>
+              {ref}
+            </Txt>
+            <Txt variant="meta" style={{ color: inkSoft }}>
+              {`${booking.totalAmount} ${booking.currency} · ${booking.status === 'confirmed' ? 'Confirmé' : booking.status}`}
+            </Txt>
           </View>
         </View>
-
-        <Text className="text-center text-gray-400 text-xs mt-6">
-          Réservation Duffel · {new Date(booking.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
-        </Text>
       </ScrollView>
-    </SafeAreaView>
+
+      <View className="flex-row px-4 pb-[30px]" style={{ gap: 10 }}>
+        <PrimaryCta
+          label="Wallet"
+          variant="outline"
+          compact
+          className="flex-1"
+          onPress={goWallet}
+        />
+        <PrimaryCta label="Mon voyage" compact className="flex-[1.4]" onPress={goTrip} />
+      </View>
+    </Screen>
   );
 }
