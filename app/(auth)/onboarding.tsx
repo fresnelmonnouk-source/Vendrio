@@ -1,253 +1,136 @@
-// Écran 1 — Planification IA
-// Tag: 01 · Planification · Accent: #FF6B35
+// Onboarding 1/3 — Inspiration (maquette « Onboarding 1/3 »)
 import React, { useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, {
-  useSharedValue,
-  withTiming,
-  withDelay,
-  useAnimatedStyle,
   Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
 } from 'react-native-reanimated';
+import { Button, Txt, useTheme } from '../../components/ui';
 
-function PlanningIllustration() {
-  const card1Y = useSharedValue(20);
-  const card1Opacity = useSharedValue(0);
-  const card2Y = useSharedValue(20);
-  const card2Opacity = useSharedValue(0);
+const BG_RGB = { dark: '14,15,18', light: '245,242,235' } as const;
+const PAGE = 0; // index de page (0..2)
+const TOTAL = 3;
+
+function PageDots({ index }: { index: number }) {
+  const { accent, c } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const w = useSharedValue(reduceMotion ? 24 : 8);
 
   useEffect(() => {
-    const ease = Easing.out(Easing.cubic);
-    card1Y.value = withDelay(200, withTiming(0, { duration: 600, easing: ease }));
-    card1Opacity.value = withDelay(200, withTiming(1, { duration: 600 }));
-    card2Y.value = withDelay(400, withTiming(0, { duration: 600, easing: ease }));
-    card2Opacity.value = withDelay(400, withTiming(1, { duration: 600 }));
+    if (!reduceMotion) w.value = withDelay(120, withTiming(24, { duration: 240, easing: Easing.out(Easing.cubic) }));
   }, []);
 
-  const card1Style = useAnimatedStyle(() => ({
-    opacity: card1Opacity.value,
-    transform: [{ translateY: card1Y.value }],
-  }));
-  const card2Style = useAnimatedStyle(() => ({
-    opacity: card2Opacity.value,
-    transform: [{ translateY: card2Y.value }],
-  }));
+  const activeStyle = useAnimatedStyle(() => ({ width: w.value }));
 
   return (
-    <View style={styles.illustrationBg}>
-      {/* Carte 1 — destination */}
-      <Animated.View style={[styles.card, styles.card1, card1Style]}>
-        <View style={styles.cardOrangeBar} />
-        <Text style={styles.cardDestination}>Tokyo, Japan</Text>
-        <Text style={styles.cardSubtext}>7 jours · Avr 2025</Text>
-      </Animated.View>
-      {/* Carte 2 — suggestion IA */}
-      <Animated.View style={[styles.card, styles.card2, card2Style]}>
-        <Text style={styles.cardAiLabel}>Suggestion IA</Text>
-        <Text style={styles.cardAiText}>Arashiyama & Shibuya</Text>
-        <View style={styles.addButton}>
-          <Text style={styles.addButtonText}>+ Add to plan</Text>
-        </View>
-      </Animated.View>
+    <View
+      style={styles.dots}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Étape ${index + 1} sur ${TOTAL}`}
+    >
+      {Array.from({ length: TOTAL }).map((_, i) =>
+        i === index ? (
+          <Animated.View key={i} style={[styles.dot, { backgroundColor: accent }, activeStyle]} />
+        ) : (
+          <View key={i} style={[styles.dot, { width: 8, backgroundColor: c.outline }]} />
+        ),
+      )}
     </View>
   );
 }
 
 export default function OnboardingScreen1() {
   const router = useRouter();
+  const { theme, c } = useTheme();
   const { height } = useWindowDimensions();
-  const illustrationHeight = height * 0.52;
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const rgb = BG_RGB[theme];
+  const imageHeight = height * 0.62;
+
+  const fade = useSharedValue(reduceMotion ? 1 : 0);
+  const rise = useSharedValue(reduceMotion ? 0 : 10);
+  useEffect(() => {
+    if (!reduceMotion) {
+      fade.value = withTiming(1, { duration: 360, easing: Easing.out(Easing.cubic) });
+      rise.value = withTiming(0, { duration: 360, easing: Easing.out(Easing.cubic) });
+    }
+  }, []);
+  const textStyle = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateY: rise.value }] }));
+
+  const skip = async () => {
+    await AsyncStorage.setItem('@vendrio_onboarding_done', 'true');
+    router.replace('/login');
+  };
 
   return (
-    <View style={styles.container}>
-      {/* Zone illustration */}
-      <View style={[styles.illustrationArea, { height: illustrationHeight }]}>
-        <PlanningIllustration />
+    <View style={[styles.container, { backgroundColor: c.bg }]}>
+      <StatusBar style="light" />
+      <View style={[styles.imageWrap, { height: imageHeight }]}>
+        <Image source={require('../../assets/onboarding/onboarding-1.png')} style={styles.photo} accessibilityIgnoresInvertColors />
+        <LinearGradient
+          colors={[`rgba(${rgb},0.3)`, `rgba(${rgb},0)`, c.bg]}
+          locations={[0, 0.3, 1]}
+          style={StyleSheet.absoluteFill}
+        />
       </View>
 
-      {/* Bottom sheet contenu */}
-      <View style={styles.contentSheet}>
-        <SafeAreaView edges={['bottom']} style={styles.contentInner}>
-          {/* Tag */}
-          <View style={styles.tagPill}>
-            <Text style={styles.tagText}>01 · Planification</Text>
-          </View>
+      <Pressable
+        onPress={skip}
+        accessibilityRole="button"
+        accessibilityLabel="Passer l'introduction"
+        hitSlop={4}
+        style={[styles.skip, { top: insets.top + 14, backgroundColor: `rgba(${rgb},0.55)` }]}
+      >
+        <Txt variant="chip">Passer</Txt>
+      </Pressable>
 
-          {/* Titre — "intelligence" en italique orange */}
-          <Text style={styles.title}>
-            Voyagez avec une{' '}
-            <Text style={styles.titleAccent}>intelligence</Text>
-            {' '}qui vous comprend
-          </Text>
-
-          {/* Corps */}
-          <Text style={styles.body}>
-            Décrivez votre voyage en quelques mots. Vendrio crée un itinéraire sur-mesure, adapté à votre rythme et vos envies.
-          </Text>
-
-          {/* CTA */}
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => router.push('/onboarding2')}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.buttonText}>Suivant →</Text>
-          </TouchableOpacity>
-        </SafeAreaView>
+      <View style={[styles.content, { paddingTop: height * 0.57, paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
+        <Animated.View style={[styles.textBlock, textStyle]}>
+          <PageDots index={PAGE} />
+          <Txt variant="h1Hero" accessibilityRole="header" className="mt-5">
+            {'Inspirez-vous,\nsaison par saison'}
+          </Txt>
+          <Txt variant="bodyLg" tone="muted" className="mt-3">
+            Explorez pays, lieux et activités, et découvrez le meilleur moment pour partir.
+          </Txt>
+        </Animated.View>
+        <View style={styles.cta}>
+          <Button label="Suivant" onPress={() => router.push('/onboarding2')} />
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F7F7F5',
-  },
-  illustrationArea: {
-    width: '100%',
-    overflow: 'hidden',
-  },
-  illustrationBg: {
-    flex: 1,
-    backgroundColor: '#1A1A2E',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 16,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    width: '85%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  card1: {
-    overflow: 'hidden',
-  },
-  card2: {},
-  cardOrangeBar: {
+  container: { flex: 1 },
+  imageWrap: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  // width/height explicites + resizeMode en style : RN 0.85 n'applique plus la prop resizeMode
+  photo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', resizeMode: 'cover' },
+  skip: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 4,
-    backgroundColor: '#FF6B35',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-  },
-  cardDestination: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginTop: 8,
-  },
-  cardSubtext: {
-    fontSize: 13,
-    color: '#AAAAAA',
-    marginTop: 4,
-  },
-  cardAiLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#7C3AED',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  cardAiText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#1A1A1A',
-    marginBottom: 12,
-  },
-  addButton: {
-    backgroundColor: '#FF6B35',
-    borderRadius: 20,
+    right: 20,
+    minHeight: 44,
+    minWidth: 44,
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    alignSelf: 'flex-start',
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  contentSheet: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    marginTop: -24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  contentInner: {
-    flex: 1,
-    paddingHorizontal: 28,
-    paddingTop: 32,
-    paddingBottom: 24,
-  },
-  tagPill: {
-    backgroundColor: 'rgba(255, 107, 53, 0.1)',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    alignSelf: 'flex-start',
-    marginBottom: 20,
-  },
-  tagText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#FF6B35',
-    letterSpacing: 0.3,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    lineHeight: 34,
-    letterSpacing: -0.3,
-    marginBottom: 14,
-  },
-  titleAccent: {
-    fontStyle: 'italic',
-    color: '#FF6B35',
-  },
-  body: {
-    fontSize: 15,
-    fontWeight: '400',
-    color: '#666666',
-    lineHeight: 23,
-    marginBottom: 32,
-    flex: 1,
-  },
-  button: {
-    backgroundColor: '#FF6B35',
-    borderRadius: 16,
-    height: 56,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6B35',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 4,
   },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
+  content: { flex: 1, justifyContent: 'space-between' },
+  textBlock: { paddingHorizontal: 28 },
+  dots: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  dot: { height: 4, borderRadius: 2 },
+  cta: { paddingHorizontal: 20 },
 });

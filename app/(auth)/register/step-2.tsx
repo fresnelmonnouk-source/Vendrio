@@ -1,60 +1,91 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Platform, TextInput } from 'react-native';
+import React, { useState } from 'react';
+import { View, TextInput, Pressable } from 'react-native';
 import { useCopilotStore } from '../../../stores/copilotStore';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Sparkle } from 'phosphor-react-native';
+import { Screen, Txt, Button, BackButton, StepBar, useTheme } from '../../../components/ui';
+import { fontFamily } from '../../../constants/theme';
+
+// Suggestions de noms (remplissent simplement le champ)
+const SUGGESTIONS = ['KIKO', 'Atlas', 'Nomade', 'Luna'];
 
 export default function RegisterStep2() {
   const router = useRouter();
+  const { c, accentText } = useTheme();
   const setBotNameStore = useCopilotStore((state) => state.setBotName);
   const [customName, setCustomName] = useState('');
+  const [focused, setFocused] = useState(false);
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-1 px-8 pt-10">
-        <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
-          <Text className="text-primary font-bold text-[17px]">← Retour</Text>
-        </TouchableOpacity>
+    <Screen keyboard>
+      <View className="flex-row items-center px-5 pt-3">
+        <BackButton />
+        <StepBar step={2} total={4} />
+      </View>
 
-        <View className="mb-10">
-          <Text className="font-title text-[36px] leading-tight font-bold text-gray-900 mb-3">
-            Votre Assistant
-          </Text>
-          <Text className="font-body text-gray-600 text-lg">
-            Donnez un nom à l'IA qui vous accompagnera tout au long de votre voyage.
-          </Text>
+      <View className="flex-1 px-5 pt-8">
+        <View className="items-center mb-8">
+          <View className="w-[88px] h-[88px] rounded-[28px] items-center justify-center bg-v-accent-tint border border-v-accent mb-5">
+            <Sparkle size={40} color={accentText} weight="fill" />
+          </View>
+          <Txt variant="h1" style={{ fontSize: 28, lineHeight: 31 }} className="text-center mb-2">
+            Nommez votre assistant
+          </Txt>
+          <Txt variant="body" tone="muted" className="text-center">
+            Il vous accompagnera tout au long de votre voyage.
+          </Txt>
         </View>
 
-        <View className="mt-4">
-          <Text className="text-gray-700 font-bold mb-3 px-1">Nommez votre assistant</Text>
+        <View
+          className={`h-[60px] rounded-[18px] px-4 border justify-center ${
+            focused ? 'border-v-accent bg-v-accent-tint' : 'border-v-border bg-v-surface'
+          }`}
+        >
           <TextInput
-            className="w-full h-[66px] bg-white border border-gray-200 focus:border-secondary rounded-2xl px-6 text-gray-900 font-body text-lg shadow-sm"
-            placeholder="Ex: Jarvis, Mon Assistant, KIKO..."
-            placeholderTextColor="#9CA3AF"
+            accessibilityLabel="Nom de votre assistant"
+            className="h-full text-v-text text-center"
+            style={{ fontFamily: fontFamily.extrabold, fontSize: 20 }}
+            placeholder="KIKO"
+            placeholderTextColor={c.textFaint}
             value={customName}
             onChangeText={setCustomName}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             autoFocus
           />
-          <Text className="text-gray-400 text-sm mt-3 px-1 italic">
-            Vous pourrez changer ce nom à tout moment dans les réglages.
-          </Text>
         </View>
 
-        <View className="flex-1 justify-end pb-10">
-          <TouchableOpacity
-            disabled={!customName.trim()}
-            className={`w-full h-[60px] rounded-full items-center justify-center shadow-md active:opacity-80 ${
-              customName.trim() ? 'bg-primary' : 'bg-gray-300'
-            }`}
-            onPress={() => {
-              setBotNameStore(customName.trim());
-              router.push('/register/step-2b');
-            }}
-          >
-            <Text className="text-white font-bold text-lg font-body">Dernière étape →</Text>
-          </TouchableOpacity>
+        <View className="flex-row flex-wrap justify-center mt-4" style={{ gap: 8 }}>
+          {SUGGESTIONS.map((name) => (
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityLabel={`Choisir le nom ${name}`}
+              className="min-h-[44px] px-4 rounded-full border border-v-outline items-center justify-center active:opacity-70"
+              onPress={() => setCustomName(name)}
+            >
+              <Txt variant="chip" tone="strong">
+                {name}
+              </Txt>
+            </Pressable>
+          ))}
         </View>
+
+        <Txt variant="meta" tone="muted" className="mt-5 text-center">
+          Vous pourrez changer ce nom à tout moment dans les réglages.
+        </Txt>
       </View>
-    </SafeAreaView>
+
+      <View className="px-5 pb-4 pt-2">
+        <Button
+          label="Continuer"
+          disabled={!customName.trim()}
+          onPress={() => {
+            setBotNameStore(customName.trim());
+            router.push('/register/step-2b');
+          }}
+        />
+      </View>
+    </Screen>
   );
 }

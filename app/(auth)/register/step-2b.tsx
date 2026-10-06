@@ -1,29 +1,24 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Heart, Smiley, Users, Trash, PlusCircle, Check } from 'phosphor-react-native';
 import { useAuthStore } from '../../../stores/authStore';
-import { supabase } from '../../../services/supabase';
 import { Relationship, Companion } from '../../../types/user';
+import { Screen, Txt, Button, Input, BackButton, StepBar, useTheme } from '../../../components/ui';
 
 import { RELATIONSHIP_LABELS } from '../../../constants/relationships';
-import { parseDob } from '../../../utils/dateUtils';
+
+const REL_ICON: Record<Relationship, typeof Heart> = {
+  spouse: Heart,
+  child: Smiley,
+  other: Users,
+};
 
 export default function RegisterStep2b() {
   const router = useRouter();
+  const { c, accentText, onAccent } = useTheme();
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [adding, setAdding] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   // Formulaire d'ajout
   const [newFirst, setNewFirst]   = useState('');
@@ -43,8 +38,6 @@ export default function RegisterStep2b() {
     }
     setNewDob(formatted);
   };
-
-  // parseDob est importé de utils/dateUtils
 
   const addCompanion = () => {
     if (!newFirst.trim() || !newLast.trim()) {
@@ -87,200 +80,202 @@ export default function RegisterStep2b() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <Screen keyboard>
+      <View className="flex-row items-center px-5 pt-3">
+        <BackButton />
+        <StepBar step={3} total={4} />
+      </View>
+
+      <ScrollView
         className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          className="flex-1 px-8"
-          contentContainerStyle={{ paddingTop: 32, paddingBottom: 48 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
-            <Text className="text-primary font-bold text-[17px]">← Retour</Text>
-          </TouchableOpacity>
+        <Txt variant="h1" className="mb-2">
+          Vos proches
+        </Txt>
+        <Txt variant="body" tone="muted" className="mb-6">
+          Voyagez-vous parfois avec votre conjoint(e) ou vos enfants ? Ajoutez-les maintenant pour gérer leurs documents de voyage facilement.
+        </Txt>
 
-          <View className="mb-8">
-            <Text className="font-title text-[34px] leading-tight font-bold text-gray-900 mb-2">
-              Vos proches
-            </Text>
-            <Text className="font-body text-gray-500 text-base leading-relaxed">
-              Voyagez-vous parfois avec votre conjoint(e) ou vos enfants ? Ajoutez-les maintenant pour gérer leurs documents de voyage facilement.
-            </Text>
-          </View>
-
-          {/* Bouton passer */}
-          {companions.length === 0 && !adding && (
-            <TouchableOpacity
-              className="self-end mb-4"
-              onPress={() => router.push('/register/step-3')}
-            >
-              <Text className="text-gray-400 font-body text-sm">Passer cette étape →</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Liste des proches ajoutés */}
-          {companions.map((c, i) => (
-            <View key={i} className="bg-white border border-gray-100 rounded-2xl p-4 mb-3 flex-row items-center shadow-sm">
-              <View className="w-10 h-10 rounded-full bg-orange-100 items-center justify-center mr-3">
-                <Ionicons name={RELATIONSHIP_LABELS[c.relationship].icon as any} size={20} color="#FF6B35" />
+        {/* Liste des proches ajoutés */}
+        {companions.map((comp, i) => {
+          const Icon = REL_ICON[comp.relationship];
+          return (
+            <View key={i} className="bg-v-surface border border-v-border rounded-[20px] p-4 mb-3 flex-row items-center">
+              <View className="w-10 h-10 rounded-full bg-v-accent-tint items-center justify-center mr-3">
+                <Icon size={20} color={accentText} />
               </View>
               <View className="flex-1">
-                <Text className="font-bold text-gray-800">{c.firstName} {c.lastName}</Text>
-                <Text className="text-gray-500 text-sm">{RELATIONSHIP_LABELS[c.relationship].label}{c.dateOfBirth ? ` · ${c.dateOfBirth}` : ''}</Text>
+                <Txt variant="rowTitle" tone="strong">{comp.firstName} {comp.lastName}</Txt>
+                <Txt variant="bodySm" tone="muted">
+                  {RELATIONSHIP_LABELS[comp.relationship].label}{comp.dateOfBirth ? ` · ${comp.dateOfBirth}` : ''}
+                </Txt>
               </View>
-              <TouchableOpacity onPress={() => removeCompanion(i)} className="p-2">
-                <Ionicons name="trash-outline" size={18} color="#9CA3AF" />
-              </TouchableOpacity>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Retirer ${comp.firstName} ${comp.lastName}`}
+                onPress={() => removeCompanion(i)}
+                className="w-[44px] h-[44px] items-center justify-center active:opacity-70"
+              >
+                <Trash size={20} color={c.textMuted} />
+              </Pressable>
             </View>
-          ))}
+          );
+        })}
 
-          {/* Formulaire d'ajout */}
-          {adding ? (
-            <View className="bg-white border border-gray-200 rounded-2xl p-5 mb-4 shadow-sm">
-              <Text className="font-bold text-gray-800 text-lg mb-4">Ajouter un proche</Text>
+        {/* Formulaire d'ajout */}
+        {adding ? (
+          <View className="bg-v-surface border border-v-border rounded-[20px] p-5 mb-4">
+            <Txt variant="cardTitle" tone="strong" className="mb-4">Ajouter un proche</Txt>
 
-              {/* Relation */}
-              <Text className="text-gray-700 font-bold mb-2">Lien de parenté</Text>
-              <View className="flex-row space-x-2 mb-4">
-                {(Object.entries(RELATIONSHIP_LABELS) as [Relationship, any][]).map(([key, val]) => (
-                  <TouchableOpacity
+            {/* Relation */}
+            <Txt variant="label" tone="muted" className="mb-2 ml-1">Lien de parenté</Txt>
+            <View className="flex-row mb-4" style={{ gap: 8 }}>
+              {(Object.entries(RELATIONSHIP_LABELS) as [Relationship, any][]).map(([key, val]) => {
+                const selected = newRel === key;
+                return (
+                  <Pressable
                     key={key}
-                    className={`flex-1 py-2.5 rounded-full border items-center ${newRel === key ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={`flex-1 min-h-[44px] px-1 rounded-full border items-center justify-center active:opacity-80 ${
+                      selected ? 'bg-v-accent border-v-accent' : 'bg-transparent border-v-outline'
+                    }`}
                     onPress={() => setNewRel(key)}
                   >
-                    <Text className={`text-xs font-bold ${newRel === key ? 'text-white' : 'text-gray-600'}`}>
+                    <Txt variant="chip" tone={selected ? 'onaccent' : 'strong'} numberOfLines={1}>
                       {val.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                    </Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-              {/* Genre */}
-              <View className="mb-4">
-                <Text className="text-gray-700 font-bold mb-2">Genre *</Text>
-                <View className="flex-row bg-gray-50 border border-gray-200 rounded-xl overflow-hidden h-[52px]">
-                  {(['M', 'F', 'X'] as const).map((g) => (
-                    <TouchableOpacity
-                      key={g}
-                      className={`flex-1 items-center justify-center ${newGender === g ? 'bg-primary' : ''}`}
-                      onPress={() => setNewGender(g)}
-                    >
-                      <Text className={`font-bold ${newGender === g ? 'text-white' : 'text-gray-500'}`}>
-                        {g}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
+            {/* Genre */}
+            <Txt variant="label" tone="muted" className="mb-2 ml-1">Genre *</Txt>
+            <View className="flex-row bg-v-bg border border-v-border rounded-full p-1 mb-4 h-[52px]">
+              {(['M', 'F', 'X'] as const).map((g) => {
+                const selected = newGender === g;
+                return (
+                  <Pressable
+                    key={g}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Genre ${g}`}
+                    accessibilityState={{ selected }}
+                    className={`flex-1 rounded-full items-center justify-center ${selected ? 'bg-v-accent' : ''}`}
+                    onPress={() => setNewGender(g)}
+                  >
+                    <Txt variant="chip" tone={selected ? 'onaccent' : 'muted'}>{g}</Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-              {/* Prénom / Nom */}
-              <View className="flex-row space-x-3 mb-4">
-                <View className="flex-1">
-                  <Text className="text-gray-700 font-bold mb-2">Prénom *</Text>
-                  <TextInput
-                    className="h-[52px] bg-gray-50 border border-gray-200 rounded-xl px-3 text-gray-900"
-                    placeholder="Emma"
-                    placeholderTextColor="#9CA3AF"
-                    value={newFirst}
-                    onChangeText={setNewFirst}
-                    autoCapitalize="words"
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-gray-700 font-bold mb-2">Nom *</Text>
-                  <TextInput
-                    className="h-[52px] bg-gray-50 border border-gray-200 rounded-xl px-3 text-gray-900"
-                    placeholder="Chen"
-                    placeholderTextColor="#9CA3AF"
-                    value={newLast}
-                    onChangeText={setNewLast}
-                    autoCapitalize="words"
-                  />
-                </View>
-              </View>
-
-              {/* Date de naissance */}
-              <View className="mb-4">
-                <Text className="text-gray-700 font-bold mb-2">
-                  Date de naissance
-                  <Text className="text-gray-400 font-normal"> (optionnel)</Text>
-                </Text>
-                <TextInput
-                  className="h-[52px] bg-gray-50 border border-gray-200 rounded-xl px-3 text-gray-900"
-                  placeholder="JJ/MM/AAAA"
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="number-pad"
-                  maxLength={10}
-                  value={newDob}
-                  onChangeText={handleDateInput}
+            {/* Prénom / Nom */}
+            <View className="flex-row" style={{ gap: 12 }}>
+              <View className="flex-1">
+                <Input
+                  label="Prénom *"
+                  placeholder="Emma"
+                  value={newFirst}
+                  onChangeText={setNewFirst}
+                  autoCapitalize="words"
                 />
               </View>
-
-              {/* Consentement RGPD */}
-              <TouchableOpacity
-                className="flex-row items-start mb-5"
-                onPress={() => setConsented(!consented)}
-              >
-                <View className={`w-5 h-5 rounded border-2 mr-3 mt-0.5 items-center justify-center flex-shrink-0 ${consented ? 'bg-primary border-primary' : 'border-gray-300'}`}>
-                  {consented && <Ionicons name="checkmark" size={12} color="white" />}
-                </View>
-                <Text className="text-gray-600 text-sm leading-5 flex-1">
-                  {RELATIONSHIP_LABELS[newRel].consent}
-                </Text>
-              </TouchableOpacity>
-
-              <View className="flex-row space-x-3">
-                <TouchableOpacity
-                  className="flex-1 h-[48px] border border-gray-200 rounded-full items-center justify-center"
-                  onPress={() => { setAdding(false); setConsented(false); }}
-                >
-                  <Text className="text-gray-600 font-bold">Annuler</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  className={`flex-1 h-[48px] rounded-full items-center justify-center ${(!newFirst || !newLast || !consented) ? 'bg-primary/40' : 'bg-primary'}`}
-                  onPress={addCompanion}
-                  disabled={!newFirst || !newLast || !consented}
-                >
-                  <Text className="text-white font-bold">Ajouter</Text>
-                </TouchableOpacity>
+              <View className="flex-1">
+                <Input
+                  label="Nom *"
+                  placeholder="Chen"
+                  value={newLast}
+                  onChangeText={setNewLast}
+                  autoCapitalize="words"
+                />
               </View>
             </View>
-          ) : (
-            <TouchableOpacity
-              className="border-2 border-dashed border-gray-200 rounded-2xl p-4 mb-6 flex-row items-center justify-center"
-              onPress={() => setAdding(true)}
-            >
-              <Ionicons name="add-circle-outline" size={22} color="#FF6B35" />
-              <Text className="text-primary font-bold ml-2">Ajouter un proche</Text>
-            </TouchableOpacity>
-          )}
 
-          {/* Bouton continuer */}
-          {!adding && (
-            <TouchableOpacity
-              className="w-full h-[60px] bg-primary rounded-full items-center justify-center shadow-md active:opacity-80 mt-2"
-              onPress={handleSave}
-              disabled={saving}
-            >
-              {saving ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text className="text-white font-bold text-lg font-body">
-                  {companions.length > 0 ? `Continuer avec ${companions.length} proche${companions.length > 1 ? 's' : ''} →` : 'Continuer →'}
-                </Text>
-              )}
-            </TouchableOpacity>
-          )}
+            {/* Date de naissance */}
+            <Input
+              label="Date de naissance (optionnel)"
+              placeholder="JJ/MM/AAAA"
+              keyboardType="number-pad"
+              maxLength={10}
+              value={newDob}
+              onChangeText={handleDateInput}
+            />
 
-          <Text className="text-center text-gray-400 text-xs mt-4 leading-5">
-            Vous pouvez ajouter ou modifier vos proches à tout moment depuis votre profil.{'\n'}
-            Toutes les données sont chiffrées et vous appartiennent (RGPD).
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            {/* Consentement RGPD */}
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: consented }}
+              className="flex-row items-start mb-5 min-h-[44px] active:opacity-80"
+              onPress={() => setConsented(!consented)}
+            >
+              <View
+                className={`w-6 h-6 rounded-[8px] border mr-3 items-center justify-center ${
+                  consented ? 'bg-v-accent border-v-accent' : 'border-v-outline'
+                }`}
+              >
+                {consented && <Check size={14} color={onAccent} weight="bold" />}
+              </View>
+              <Txt variant="bodySm" tone="muted" className="flex-1">
+                {RELATIONSHIP_LABELS[newRel].consent}
+              </Txt>
+            </Pressable>
+
+            <View className="flex-row" style={{ gap: 12 }}>
+              <Button
+                small
+                variant="outline"
+                label="Annuler"
+                className="flex-1"
+                onPress={() => { setAdding(false); setConsented(false); }}
+              />
+              <Button
+                small
+                label="Ajouter"
+                className="flex-1"
+                onPress={addCompanion}
+                disabled={!newFirst || !newLast || !consented}
+              />
+            </View>
+          </View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ajouter un proche"
+            className="border border-dashed border-v-outline rounded-[20px] min-h-[56px] mb-4 flex-row items-center justify-center active:opacity-70"
+            onPress={() => setAdding(true)}
+          >
+            <PlusCircle size={22} color={accentText} />
+            <Txt variant="rowTitle" tone="accent" className="ml-2">Ajouter un proche</Txt>
+          </Pressable>
+        )}
+
+        <Txt variant="meta" tone="muted" className="mt-1">
+          Vous pouvez ajouter ou modifier vos proches à tout moment depuis votre profil.{'\n'}
+          Toutes les données sont chiffrées et vous appartiennent (RGPD).
+        </Txt>
+      </ScrollView>
+
+      {/* Continuer / Passer */}
+      {!adding && (
+        <View className="px-5 pb-4 pt-2">
+          {companions.length === 0 ? (
+            <Button
+              variant="ghost"
+              label="Passer cette étape"
+              className="mb-1"
+              onPress={() => router.push('/register/step-3')}
+            />
+          ) : null}
+          <Button
+            label={companions.length > 0 ? `Continuer avec ${companions.length} proche${companions.length > 1 ? 's' : ''}` : 'Continuer'}
+            onPress={handleSave}
+          />
+        </View>
+      )}
+    </Screen>
   );
 }

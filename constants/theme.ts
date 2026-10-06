@@ -38,6 +38,35 @@ export const fontFamily = {
   extrabold: 'Manrope_800ExtraBold',
 } as const;
 
+// letterSpacing : em → px (RN n'accepte que des px)
+const em = (v: number, size: number) => v * size;
+
+export const type = {
+  logotype: { fontSize: 32, lineHeight: 34, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.03, 32) },
+  h1Hero: { fontSize: 34, lineHeight: 37, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.03, 34) },
+  h1: { fontSize: 30, lineHeight: 33, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.03, 30) },
+  h2: { fontSize: 26, lineHeight: 30, fontFamily: fontFamily.bold, letterSpacing: em(-0.02, 26) },
+  greeting: { fontSize: 24, lineHeight: 30, fontFamily: fontFamily.bold, letterSpacing: em(-0.02, 24) },
+  pageTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.extrabold },
+  cardTitle: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.extrabold },
+  rowTitle: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.bold },
+  bodyLg: { fontSize: 16, lineHeight: 24, fontFamily: fontFamily.regular },
+  body: { fontSize: 15, lineHeight: 23, fontFamily: fontFamily.regular },
+  bodySm: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.regular },
+  label: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.semibold },
+  meta: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.regular },
+  section: { fontSize: 13, lineHeight: 16, fontFamily: fontFamily.bold, letterSpacing: em(0.12, 13), textTransform: 'uppercase' as const },
+  chip: { fontSize: 13, lineHeight: 16, fontFamily: fontFamily.bold },
+  badge: { fontSize: 11, lineHeight: 14, fontFamily: fontFamily.extrabold },
+  tab: { fontSize: 10, lineHeight: 12, fontFamily: fontFamily.bold },
+  button: { fontSize: 16, lineHeight: 20, fontFamily: fontFamily.extrabold },
+  buttonSm: { fontSize: 14, lineHeight: 18, fontFamily: fontFamily.extrabold },
+  tagline: { fontSize: 15, lineHeight: 18, fontFamily: fontFamily.bold, letterSpacing: em(0.32, 15) },
+  otp: { fontSize: 24, lineHeight: 28, fontFamily: fontFamily.extrabold },
+} as const;
+
+export type TypeVariant = keyof typeof type;
+
 export const radius = { sm: 10, md: 14, input: 16, card: 20, cardLg: 24, hero: 28, button: 28, pill: 999 } as const;
 
 export const layout = { screenPadX: 16, formPadX: 20, tabBarHeight: 86, tabIconSize: 22 } as const;
@@ -64,5 +93,9 @@ export function themeVars(theme: ThemeName, space: Space = 'voyageur'): Record<s
     '--v-accent': a.solid,
     '--v-accent-text': a.text[theme],
     '--v-accent-tint': a.tint,
+    '--v-danger': c.dangerText,
+    '--v-danger-bg': c.dangerBg,
+    '--v-inverse-bg': c.inverseBg,
+    '--v-inverse-text': c.inverseText,
   };
 }

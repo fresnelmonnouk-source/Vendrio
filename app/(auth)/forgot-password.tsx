@@ -1,19 +1,13 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Linking from 'expo-linking';
+import { EnvelopeSimple } from 'phosphor-react-native';
 import { authService } from '../../services/authService';
+import { Screen, Txt, Button, Input, BackButton, useTheme } from '../../components/ui';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const { accent } = useTheme();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -45,72 +39,70 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-center px-8 relative"
-      >
-        {/* Navigation header minimaliste */}
-        <TouchableOpacity className="absolute top-12 left-6 z-10 p-2" onPress={() => router.back()}>
-          <Text className="text-primary font-bold text-[17px]">← Retour</Text>
-        </TouchableOpacity>
+    <Screen keyboard>
+      <View className="flex-1 px-5 pt-4 pb-6">
+        <View className="items-start">
+          <BackButton />
+        </View>
 
-        <View className="mb-10 mt-16">
-          <Text className="font-title text-[36px] font-bold text-gray-900 mb-3 leading-tight">
+        <View
+          accessible={false}
+          className="w-[64px] h-[64px] rounded-[20px] bg-v-accent-tint items-center justify-center mt-8"
+        >
+          <EnvelopeSimple size={28} color={accent} weight="regular" />
+        </View>
+
+        <View className="mt-6 mb-8">
+          <Txt variant="h1" className="mb-2">
             Mot de passe oublié
-          </Text>
-          <Text className="font-body text-gray-600 text-lg">
-            Entrez votre email pour recevoir votre lien magique de réinitialisation.
-          </Text>
+          </Txt>
+          <Txt variant="bodyLg" tone="muted">
+            Saisissez votre email, nous vous envoyons un lien de réinitialisation.
+          </Txt>
         </View>
 
         {status === 'error' && (
-          <View className="bg-red-50 border border-red-200 p-4 rounded-2xl mb-6">
-            <Text className="text-red-600 text-center font-body">{message}</Text>
+          <View
+            accessibilityRole="alert"
+            className="bg-v-danger-bg border border-v-danger rounded-[16px] p-4 mb-4"
+          >
+            <Txt variant="bodySm" tone="danger">
+              {message}
+            </Txt>
           </View>
         )}
 
         {status === 'success' && (
-          <View className="bg-green-50 border border-green-200 p-4 rounded-2xl mb-6">
-            <Text className="text-green-700 text-center font-body">{message}</Text>
+          <View className="bg-v-accent-tint border border-v-accent rounded-[16px] p-4 mb-4">
+            <Txt variant="bodySm" tone="accent">
+              {message}
+            </Txt>
           </View>
         )}
 
-        <View className="space-y-4 mb-8">
-          <View>
-            <Text className="text-gray-700 font-bold text-base mb-2 px-1">Email associé</Text>
-            <TextInput
-              className="w-full h-[60px] bg-white border border-gray-200 focus:border-primary rounded-2xl px-5 text-gray-900 font-body text-base"
-              placeholder="marie.chen@example.com"
-              placeholderTextColor="#9CA3AF"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-              editable={status !== 'success'}
-            />
-          </View>
-        </View>
+        <Input
+          label="Email"
+          placeholder="marie.chen@example.com"
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+          editable={status !== 'success'}
+        />
+
+        <View className="flex-1" />
 
         {status !== 'success' ? (
-          <TouchableOpacity
-            className={`w-full h-[60px] rounded-full items-center justify-center shadow-md ${status === 'loading' ? 'bg-primary/80' : 'bg-primary'} active:opacity-80`}
+          <Button
+            label={status === 'loading' ? 'Demande en cours...' : 'Envoyer le lien'}
+            loading={status === 'loading'}
             onPress={handleReset}
-            disabled={status === 'loading'}
-          >
-            <Text className="text-white font-bold text-lg font-body">
-              {status === 'loading' ? 'Demande en cours...' : 'Envoyer le lien'}
-            </Text>
-          </TouchableOpacity>
+          />
         ) : (
-          <TouchableOpacity
-            className="w-full h-[60px] rounded-full border-2 border-primary items-center justify-center bg-transparent active:bg-gray-50"
-            onPress={() => router.replace('/login')}
-          >
-            <Text className="text-primary font-bold text-lg font-body">Retour à la connexion</Text>
-          </TouchableOpacity>
+          <Button label="Retour à la connexion" variant="outline" onPress={() => router.replace('/login')} />
         )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </View>
+    </Screen>
   );
 }

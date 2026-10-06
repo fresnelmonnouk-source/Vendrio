@@ -1,19 +1,10 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  ScrollView,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { CaretDown, CaretUp, Check } from 'phosphor-react-native';
 import { authService } from '../../../services/authService';
 import { useAuthStore } from '../../../stores/authStore';
+import { Screen, Txt, Button, Input, BackButton, StepBar, useTheme } from '../../../components/ui';
 
 // Liste simplifiée des nationalités (ISO 3166-1 alpha-3)
 const NATIONALITIES = [
@@ -38,6 +29,7 @@ const NATIONALITIES = [
 
 export default function RegisterStep1() {
   const router = useRouter();
+  const { c, accentText } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
@@ -47,7 +39,6 @@ export default function RegisterStep1() {
   const [dateOfBirth, setDateOfBirth] = useState(''); // Format saisi : DD/MM/YYYY
   const [nationality, setNationality] = useState('');
   const [showNationalityPicker, setShowNationalityPicker] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const setUser = useAuthStore((state) => state.setUser);
@@ -151,209 +142,156 @@ export default function RegisterStep1() {
   };
 
   const selectedNat = NATIONALITIES.find(n => n.code === nationality);
+  const CaretIcon = showNationalityPicker ? CaretUp : CaretDown;
+  const disabled = !email || !password || password !== repeatPassword || loading;
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <Screen keyboard>
+      <View className="flex-row items-center px-5 pt-3">
+        <BackButton />
+        <StepBar step={1} total={4} />
+      </View>
+
+      <ScrollView
         className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          className="flex-1 px-8"
-          contentContainerStyle={{ paddingTop: 32, paddingBottom: 48 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
-            <Text className="text-primary font-bold text-[17px]">← Retour</Text>
-          </TouchableOpacity>
+        <Txt variant="h1" className="mb-2">
+          Créez votre compte
+        </Txt>
+        <Txt variant="body" tone="muted" className="mb-6">
+          Ces informations personnalisent votre expérience et sécurisent vos documents de voyage.
+        </Txt>
 
-          <View className="mb-8">
-            <Text className="font-title text-[34px] leading-tight font-bold text-gray-900 mb-2">
-              Créons votre compte
-            </Text>
-            <Text className="font-body text-gray-500 text-base">
-              Ces informations nous permettent de personnaliser votre expérience et sécuriser vos documents de voyage.
-            </Text>
-          </View>
+        {/* ── Identité ─────────────────────────────────── */}
+        <Txt variant="section" tone="muted" className="mb-3">
+          Identité
+        </Txt>
 
-          {/* ── Identité ─────────────────────────────────── */}
-          <Text className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3 mt-2">
-            Identité
-          </Text>
+        <Input
+          label="Prénom *"
+          placeholder="Marie"
+          value={firstName}
+          onChangeText={setFirstName}
+          autoCapitalize="words"
+        />
+        <Input
+          label="Nom *"
+          placeholder="Chen"
+          value={lastName}
+          onChangeText={setLastName}
+          autoCapitalize="words"
+        />
+        <Input
+          label="Date de naissance (optionnel)"
+          placeholder="JJ/MM/AAAA"
+          value={dateOfBirth}
+          onChangeText={handleDateInput}
+          keyboardType="number-pad"
+          maxLength={10}
+        />
 
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">Prénom *</Text>
-            <TextInput
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-              placeholder="Marie"
-              placeholderTextColor="#9CA3AF"
-              value={firstName}
-              onChangeText={setFirstName}
-              autoCapitalize="words"
-            />
-          </View>
-
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">Nom *</Text>
-            <TextInput
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-              placeholder="Chen"
-              placeholderTextColor="#9CA3AF"
-              value={lastName}
-              onChangeText={setLastName}
-              autoCapitalize="words"
-            />
-          </View>
-
-          {/* Date de naissance */}
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">
-              Date de naissance
-              <Text className="text-gray-400 font-normal"> (optionnel)</Text>
-            </Text>
-            <TextInput
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-              placeholder="JJ/MM/AAAA"
-              placeholderTextColor="#9CA3AF"
-              value={dateOfBirth}
-              onChangeText={handleDateInput}
-              keyboardType="number-pad"
-              maxLength={10}
-            />
-          </View>
-
-          {/* Nationalité */}
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">
-              Nationalité
-              <Text className="text-gray-400 font-normal"> (optionnel)</Text>
-            </Text>
-            <TouchableOpacity
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 flex-row items-center justify-between"
-              onPress={() => setShowNationalityPicker(!showNationalityPicker)}
-            >
-              <Text className={selectedNat ? 'text-gray-900 font-body text-base' : 'text-gray-400 font-body text-base'}>
-                {selectedNat ? selectedNat.label : 'Sélectionnez votre nationalité'}
-              </Text>
-              <Ionicons name={showNationalityPicker ? 'chevron-up' : 'chevron-down'} size={18} color="#9CA3AF" />
-            </TouchableOpacity>
-            {showNationalityPicker && (
-              <View className="bg-white border border-gray-200 rounded-2xl mt-1 overflow-hidden shadow-md">
-                {NATIONALITIES.map((nat) => (
-                  <TouchableOpacity
+        {/* Nationalité */}
+        <View className="mb-4">
+          <Txt variant="label" tone="muted" className="mb-2 ml-1">
+            Nationalité (optionnel)
+          </Txt>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Nationalité"
+            accessibilityState={{ expanded: showNationalityPicker }}
+            className="h-[54px] rounded-[16px] flex-row items-center justify-between px-4 border border-v-border bg-v-surface active:opacity-80"
+            onPress={() => setShowNationalityPicker(!showNationalityPicker)}
+          >
+            <Txt variant="body" tone={selectedNat ? 'text' : 'faint'}>
+              {selectedNat ? selectedNat.label : 'Sélectionnez votre nationalité'}
+            </Txt>
+            <CaretIcon size={18} color={c.textMuted} />
+          </Pressable>
+          {showNationalityPicker && (
+            <View className="bg-v-surface border border-v-border rounded-[16px] mt-2 overflow-hidden">
+              {NATIONALITIES.map((nat, i) => {
+                const selected = nationality === nat.code;
+                return (
+                  <Pressable
                     key={nat.code}
-                    className={`px-4 py-3 border-b border-gray-50 ${nationality === nat.code ? 'bg-orange-50' : ''}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={`min-h-[44px] px-4 flex-row items-center justify-between active:opacity-70 ${
+                      i > 0 ? 'border-t border-v-border' : ''
+                    } ${selected ? 'bg-v-accent-tint' : ''}`}
                     onPress={() => {
                       setNationality(nat.code);
                       setShowNationalityPicker(false);
                     }}
                   >
-                    <Text className={`font-body text-base ${nationality === nat.code ? 'text-primary font-bold' : 'text-gray-700'}`}>
+                    <Txt variant="body" tone={selected ? 'accent' : 'text'}>
                       {nat.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* ── Contact ──────────────────────────────────── */}
-          <Text className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3 mt-4">
-            Contact
-          </Text>
-
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">Email *</Text>
-            <TextInput
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-              placeholder="marie.chen@exemple.com"
-              placeholderTextColor="#9CA3AF"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-            />
-          </View>
-
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">
-              Téléphone
-              <Text className="text-gray-400 font-normal"> (optionnel)</Text>
-            </Text>
-            <TextInput
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-              placeholder="+33 6 12 34 56 78"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="phone-pad"
-              value={phone}
-              onChangeText={(t) => setPhone(formatPhoneInput(t))}
-            />
-          </View>
-
-          {/* ── Sécurité ─────────────────────────────────── */}
-          <Text className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3 mt-4">
-            Sécurité
-          </Text>
-
-          <View className="mb-4">
-            <Text className="text-gray-700 font-bold mb-2 px-1">Mot de passe *</Text>
-            <View className="relative">
-              <TextInput
-                className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 pr-12 text-gray-900 font-body text-base"
-                placeholder="12 caractères minimum"
-                secureTextEntry={!showPassword}
-                contextMenuHidden={true}
-                placeholderTextColor="#9CA3AF"
-                value={password}
-                onChangeText={setPassword}
-              />
-              <TouchableOpacity
-                className="absolute right-4 top-4"
-                onPress={() => setShowPassword(!showPassword)}
-              >
-                <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={22} color="#9CA3AF" />
-              </TouchableOpacity>
+                    </Txt>
+                    {selected ? <Check size={18} color={accentText} weight="bold" /> : null}
+                  </Pressable>
+                );
+              })}
             </View>
-            <Text className="text-gray-400 text-xs mt-1 px-1">
-              12 caractères min · une majuscule · un chiffre · un caractère spécial
-            </Text>
-          </View>
+          )}
+        </View>
 
-          <View className="mb-8">
-            <Text className="text-gray-700 font-bold mb-2 px-1">Répéter le mot de passe *</Text>
-            <TextInput
-              className="w-full h-[56px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900 font-body text-base"
-              placeholder="••••••••"
-              secureTextEntry
-              contextMenuHidden={true}
-              placeholderTextColor="#9CA3AF"
-              value={repeatPassword}
-              onChangeText={setRepeatPassword}
-            />
-          </View>
+        {/* ── Contact ──────────────────────────────────── */}
+        <Txt variant="section" tone="muted" className="mb-3 mt-3">
+          Contact
+        </Txt>
 
-          <TouchableOpacity
-            className={`w-full h-[60px] rounded-full items-center justify-center shadow-md active:opacity-80 ${
-              (!email || !password || password !== repeatPassword || loading)
-                ? 'bg-primary/50'
-                : 'bg-primary'
-            }`}
-            onPress={handleNext}
-            disabled={!email || !password || password !== repeatPassword || loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text className="text-white font-bold text-lg font-body">Étape suivante →</Text>
-            )}
-          </TouchableOpacity>
+        <Input
+          label="Email *"
+          placeholder="marie.chen@exemple.com"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <Input
+          label="Téléphone (optionnel)"
+          placeholder="+33 6 12 34 56 78"
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={(t) => setPhone(formatPhoneInput(t))}
+        />
 
-          <Text className="text-center text-gray-400 text-xs mt-4 leading-5">
-            * Champs obligatoires. Les champs optionnels améliorent la sécurité de vos documents de voyage.
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        {/* ── Sécurité ─────────────────────────────────── */}
+        <Txt variant="section" tone="muted" className="mb-3 mt-3">
+          Sécurité
+        </Txt>
+
+        <Input
+          label="Mot de passe *"
+          placeholder="12 caractères minimum"
+          password
+          contextMenuHidden={true}
+          value={password}
+          onChangeText={setPassword}
+        />
+        <Txt variant="meta" tone="muted" className="-mt-2 mb-4 ml-1">
+          12 caractères min · une majuscule · un chiffre · un caractère spécial
+        </Txt>
+        <Input
+          label="Répéter le mot de passe *"
+          placeholder="••••••••"
+          secureTextEntry
+          contextMenuHidden={true}
+          value={repeatPassword}
+          onChangeText={setRepeatPassword}
+        />
+
+        <Txt variant="meta" tone="muted" className="mt-1">
+          * Champs obligatoires. Les champs optionnels améliorent la sécurité de vos documents de voyage.
+        </Txt>
+      </ScrollView>
+
+      <View className="px-5 pb-4 pt-2">
+        <Button label="Continuer" loading={loading} disabled={disabled} onPress={handleNext} />
+      </View>
+    </Screen>
   );
 }

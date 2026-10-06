@@ -1,19 +1,13 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { WarningCircle, CheckCircle } from 'phosphor-react-native';
 import { authService } from '../../services/authService';
+import { Screen, Txt, Button, Input, BackButton, useTheme } from '../../components/ui';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const { c, accent } = useTheme();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -48,94 +42,80 @@ export default function ResetPasswordScreen() {
     }
   };
 
+  const locked = status === 'success' || status === 'loading';
+
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-center px-8"
-      >
-        <View className="mb-10">
-          <View className="w-16 h-16 bg-primary/10 rounded-2xl items-center justify-center mb-6">
-            <Ionicons name="lock-open" size={32} color="#FF6B35" />
-          </View>
-          <Text className="font-title text-[32px] font-bold text-gray-900 mb-2 leading-tight">
+    <Screen keyboard>
+      <View className="flex-1 px-5 pt-4 pb-6">
+        <View className="items-start">
+          <BackButton onPress={() => router.replace('/login')} />
+        </View>
+
+        <View className="mt-8 mb-8">
+          <Txt variant="h1" className="mb-2">
             Nouveau mot de passe
-          </Text>
-          <Text className="font-body text-gray-600 text-lg">
+          </Txt>
+          <Txt variant="bodyLg" tone="muted">
             Saisissez votre nouveau mot de passe pour sécuriser votre compte.
-          </Text>
+          </Txt>
         </View>
 
         {status === 'error' && (
-          <View className="bg-red-50 border border-red-200 p-4 rounded-2xl mb-6 flex-row items-center">
-            <Ionicons name="alert-circle" size={20} color="#DC2626" className="mr-2" />
-            <Text className="text-red-600 font-body flex-1">{message}</Text>
+          <View
+            accessibilityRole="alert"
+            className="bg-v-danger-bg border border-v-danger rounded-[16px] p-4 mb-4 flex-row items-center"
+          >
+            <WarningCircle size={20} color={c.dangerText} weight="regular" />
+            <Txt variant="bodySm" tone="danger" className="flex-1 ml-2">
+              {message}
+            </Txt>
           </View>
         )}
 
         {status === 'success' && (
-          <View className="bg-green-50 border border-green-200 p-4 rounded-2xl mb-6 flex-row items-center">
-            <Ionicons name="checkmark-circle" size={20} color="#059669" className="mr-2" />
-            <Text className="text-green-700 font-body flex-1">{message}</Text>
+          <View className="bg-v-accent-tint border border-v-accent rounded-[16px] p-4 mb-4 flex-row items-center">
+            <CheckCircle size={20} color={accent} weight="regular" />
+            <Txt variant="bodySm" tone="accent" className="flex-1 ml-2">
+              {message}
+            </Txt>
           </View>
         )}
 
-        <View className="space-y-4 mb-8">
-          <View>
-            <Text className="text-gray-700 font-bold text-base mb-2 px-1">Nouveau mot de passe</Text>
-            <TextInput
-              className="w-full h-[60px] bg-white border border-gray-200 focus:border-primary rounded-2xl px-5 text-gray-900 font-body text-base"
-              placeholder="••••••••"
-              placeholderTextColor="#9CA3AF"
-              secureTextEntry
-              contextMenuHidden={true}
-              value={password}
-              onChangeText={setPassword}
-              editable={status !== 'success' && status !== 'loading'}
-            />
-          </View>
+        <Input
+          label="Nouveau mot de passe"
+          placeholder="••••••••"
+          password
+          contextMenuHidden={true}
+          value={password}
+          onChangeText={setPassword}
+          editable={!locked}
+        />
+        <Input
+          label="Confirmer le mot de passe"
+          placeholder="••••••••"
+          password
+          contextMenuHidden={true}
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          editable={!locked}
+        />
 
-          <View>
-            <Text className="text-gray-700 font-bold text-base mb-2 px-1">Confirmer le mot de passe</Text>
-            <TextInput
-              className="w-full h-[60px] bg-white border border-gray-200 focus:border-primary rounded-2xl px-5 text-gray-900 font-body text-base"
-              placeholder="••••••••"
-              placeholderTextColor="#9CA3AF"
-              secureTextEntry
-              contextMenuHidden={true}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              editable={status !== 'success' && status !== 'loading'}
-            />
-          </View>
-        </View>
+        <View className="flex-1" />
 
-        <TouchableOpacity
-          className={`w-full h-[60px] rounded-full items-center justify-center shadow-md ${
-            status === 'loading' ? 'bg-primary/80' : status === 'success' ? 'bg-green-500' : 'bg-primary'
-          } active:opacity-80`}
+        <Button
+          label={status === 'loading' ? 'Mise à jour...' : status === 'success' ? "C'est fait !" : 'Enregistrer'}
+          loading={status === 'loading'}
+          disabled={status === 'success'}
           onPress={handleUpdate}
-          disabled={status === 'loading' || status === 'success'}
-        >
-          {status === 'loading' ? (
-            <View className="flex-row items-center">
-              <Text className="text-white font-bold text-lg font-body mr-2">Mise à jour...</Text>
-            </View>
-          ) : (
-            <Text className="text-white font-bold text-lg font-body">
-              {status === 'success' ? 'C\'est fait !' : 'Mettre à jour'}
-            </Text>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          className="mt-6 items-center" 
-          onPress={() => router.replace('/login')}
+        />
+        <Button
+          label="Annuler et revenir"
+          variant="ghost"
+          className="mt-2"
           disabled={status === 'loading'}
-        >
-          <Text className="text-gray-500 font-medium font-body">Annuler et revenir</Text>
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          onPress={() => router.replace('/login')}
+        />
+      </View>
+    </Screen>
   );
 }

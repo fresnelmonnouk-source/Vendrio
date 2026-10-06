@@ -1,193 +1,139 @@
-// Écran 2 — CoPilot & présentation du compagnon
-// Tag: 02 · CoPilot · Accent: #7C3AED
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Animated as RNAnimated,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// Onboarding 2/3 — Réservation directe (maquette « Onboarding 2/3 »)
+import React, { useEffect } from 'react';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import WindSymbol from '../../components/WindSymbol';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
+import { Button, Txt, useTheme } from '../../components/ui';
 
-const EXAMPLE_NAMES = ['Zéphyr', 'Luna', 'Atlas', 'Nori', 'Rio', 'Kai', 'Mira'];
+const BG_RGB = { dark: '14,15,18', light: '245,242,235' } as const;
+const PAGE = 1; // index de page (0..2)
+const TOTAL = 3;
+
+function PageDots({ index }: { index: number }) {
+  const { accent, c } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const w = useSharedValue(reduceMotion ? 24 : 8);
+
+  useEffect(() => {
+    if (!reduceMotion) w.value = withDelay(120, withTiming(24, { duration: 240, easing: Easing.out(Easing.cubic) }));
+  }, []);
+
+  const activeStyle = useAnimatedStyle(() => ({ width: w.value }));
+
+  return (
+    <View
+      style={styles.dots}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Étape ${index + 1} sur ${TOTAL}`}
+    >
+      {Array.from({ length: TOTAL }).map((_, i) =>
+        i === index ? (
+          <Animated.View key={i} style={[styles.dot, { backgroundColor: accent }, activeStyle]} />
+        ) : (
+          <View key={i} style={[styles.dot, { width: 8, backgroundColor: c.outline }]} />
+        ),
+      )}
+    </View>
+  );
+}
 
 export default function OnboardingScreen2() {
   const router = useRouter();
+  const { theme, c } = useTheme();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const rgb = BG_RGB[theme];
+  const imageHeight = height * 0.62;
 
-  // Animation de l'orbe central
-  const orbeScale = useRef(new RNAnimated.Value(0.8)).current;
-  const orbeOpacity = useRef(new RNAnimated.Value(0)).current;
-
+  const fade = useSharedValue(reduceMotion ? 1 : 0);
+  const rise = useSharedValue(reduceMotion ? 0 : 10);
   useEffect(() => {
-    RNAnimated.parallel([
-      RNAnimated.spring(orbeScale, { toValue: 1, useNativeDriver: true, tension: 50, friction: 8 }),
-      RNAnimated.timing(orbeOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
-    ]).start();
+    if (!reduceMotion) {
+      fade.value = withTiming(1, { duration: 360, easing: Easing.out(Easing.cubic) });
+      rise.value = withTiming(0, { duration: 360, easing: Easing.out(Easing.cubic) });
+    }
   }, []);
+  const textStyle = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateY: rise.value }] }));
 
   const handleNext = () => {
     router.push('/onboarding3');
   };
 
+  const skip = async () => {
+    await AsyncStorage.setItem('@vendrio_onboarding_done', 'true');
+    router.replace('/login');
+  };
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      {/* Tag */}
-      <View style={styles.tagPill}>
-        <Text style={styles.tagText}>02 · CoPilot</Text>
+    <View style={[styles.container, { backgroundColor: c.bg }]}>
+      <StatusBar style="light" />
+      <View style={[styles.imageWrap, { height: imageHeight }]}>
+        <Image source={require('../../assets/onboarding/onboarding-2.png')} style={styles.photo} accessibilityIgnoresInvertColors />
+        <LinearGradient
+          colors={[`rgba(${rgb},0.3)`, `rgba(${rgb},0)`, c.bg]}
+          locations={[0, 0.3, 1]}
+          style={StyleSheet.absoluteFill}
+        />
       </View>
 
-      {/* Orbe central avec symbole vent */}
-      <View style={styles.orbeContainer}>
-        <RNAnimated.View
-          style={[
-            styles.orbe,
-            { transform: [{ scale: orbeScale }], opacity: orbeOpacity },
-          ]}
-        >
-          <WindSymbol size={72} color="white" useGradient={false} />
-        </RNAnimated.View>
-        <Text style={styles.orbeQuestion}>qui suis-je ?</Text>
+      <Pressable
+        onPress={skip}
+        accessibilityRole="button"
+        accessibilityLabel="Passer l'introduction"
+        hitSlop={4}
+        style={[styles.skip, { top: insets.top + 14, backgroundColor: `rgba(${rgb},0.55)` }]}
+      >
+        <Txt variant="chip">Passer</Txt>
+      </Pressable>
 
-        {/* Bulles de noms flottants */}
-        <View style={styles.bubbles}>
-          {EXAMPLE_NAMES.slice(0, 4).map((name, i) => (
-            <View key={name} style={[styles.bubble, i % 2 === 0 ? styles.bubbleLeft : styles.bubbleRight]}>
-              <Text style={styles.bubbleText}>{name}</Text>
-            </View>
-          ))}
+      <View style={[styles.content, { paddingTop: height * 0.57, paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
+        <Animated.View style={[styles.textBlock, textStyle]}>
+          <PageDots index={PAGE} />
+          <Txt variant="h1Hero" accessibilityRole="header" className="mt-5">
+            {'Réservez en direct,\nsans agence'}
+          </Txt>
+          <Txt variant="bodyLg" tone="muted" className="mt-3">
+            Chambres et tables se réservent dans les établissements. Les Pros locaux vous proposent leurs programmes.
+          </Txt>
+        </Animated.View>
+        <View style={styles.cta}>
+          <Button label="Suivant" onPress={handleNext} />
         </View>
       </View>
-
-      {/* Titre */}
-      <Text style={styles.title}>
-        Rencontre ton <Text style={styles.titleAccent}>CoPilot</Text> de voyage
-      </Text>
-
-      {/* Corps */}
-      <Text style={styles.body}>
-        Traduction, voix, photo, texte — ton CoPilot IA t'accompagne partout. Tu pourras lui donner un nom lors de la création de ton compte.
-      </Text>
-
-      {/* CTA */}
-      <TouchableOpacity
-        style={styles.button}
-        onPress={handleNext}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.buttonText}>Continuer →</Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#100820',
-    paddingHorizontal: 28,
-    paddingTop: 24,
-    paddingBottom: 24,
-  },
-  tagPill: {
-    backgroundColor: 'rgba(124, 58, 237, 0.2)',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    alignSelf: 'flex-start',
-    marginBottom: 24,
-  },
-  tagText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#A78BFA',
-    letterSpacing: 0.3,
-  },
-  orbeContainer: {
-    alignItems: 'center',
-    marginBottom: 32,
-    position: 'relative',
-  },
-  orbe: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: '#7C3AED',
+  container: { flex: 1 },
+  imageWrap: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  photo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', resizeMode: 'cover' },
+  skip: {
+    position: 'absolute',
+    right: 20,
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 16,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#7C3AED',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 12,
   },
-  orbeQuestion: {
-    marginTop: 12,
-    fontSize: 14,
-    fontStyle: 'italic',
-    color: 'rgba(255,255,255,0.3)',
-    letterSpacing: 0.5,
-  },
-  bubbles: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 16,
-    justifyContent: 'center',
-  },
-  bubble: {
-    backgroundColor: 'rgba(124, 58, 237, 0.25)',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: 'rgba(124, 58, 237, 0.4)',
-  },
-  bubbleLeft: {},
-  bubbleRight: {},
-  bubbleText: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.65)',
-    fontWeight: '400',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    lineHeight: 32,
-    letterSpacing: -0.3,
-    marginBottom: 12,
-  },
-  titleAccent: {
-    fontStyle: 'italic',
-    color: '#A78BFA',
-  },
-  body: {
-    fontSize: 15,
-    fontWeight: '400',
-    color: 'rgba(255,255,255,0.55)',
-    lineHeight: 22,
-    marginBottom: 28,
-  },
-  button: {
-    backgroundColor: '#7C3AED',
-    borderRadius: 16,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 'auto',
-    shadowColor: '#7C3AED',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
+  content: { flex: 1, justifyContent: 'space-between' },
+  textBlock: { paddingHorizontal: 28 },
+  dots: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  dot: { height: 4, borderRadius: 2 },
+  cta: { paddingHorizontal: 20 },
 });

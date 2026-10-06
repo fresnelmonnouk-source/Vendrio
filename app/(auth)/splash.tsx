@@ -1,144 +1,129 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, {
-  useSharedValue,
-  withTiming,
-  withDelay,
-  useAnimatedProps,
-  useAnimatedStyle,
   Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import { Logo, Txt, useTheme } from '../../components/ui';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
+// Halo turquoise très sombre (maquette : radial-gradient en 50% 40%, #123430 -> fond à 60 %)
+const GLOW = { dark: '#123430', light: '#DDF4EF' } as const;
 
-// Arc SVG paths — symbole vent Vendrio (viewBox 0 0 260 260)
-const ARC1 = 'M 44 56 C 100 24, 200 36, 224 100 C 244 152, 200 184, 144 176';
-const ARC2 = 'M 36 120 C 76 92, 164 100, 180 144 C 192 176, 152 200, 108 192';
-const ARC3 = 'M 32 180 C 60 164, 124 172, 132 196 C 138 214, 108 228, 84 224';
-
-const ARC_LENGTHS = { arc1: 420, arc2: 340, arc3: 240 };
+const FAST = 160;
+const BASE = 240;
+const SLOW = 360;
+const EASE_OUT = Easing.out(Easing.cubic);
+const NAV_DELAY = 3800;
+const BAR_W = 120;
 
 export default function SplashScreen() {
   const router = useRouter();
+  const { theme, c, accent } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
 
-  const dash1 = useSharedValue(ARC_LENGTHS.arc1);
-  const dash2 = useSharedValue(ARC_LENGTHS.arc2);
-  const dash3 = useSharedValue(ARC_LENGTHS.arc3);
-  const wordmarkOpacity = useSharedValue(0);
-  const wordmarkY = useSharedValue(12);
-  const taglineOpacity = useSharedValue(0);
-  const taglineY = useSharedValue(12);
+  const logoOpacity = useSharedValue(reduceMotion ? 1 : 0);
+  const logoScale = useSharedValue(reduceMotion ? 1 : 0.92);
+  const textOpacity = useSharedValue(reduceMotion ? 1 : 0);
+  const textY = useSharedValue(reduceMotion ? 0 : 8);
+  // Maquette : remplissage fixe à 55 %. Sans réduction de mouvement, il progresse jusqu'à la navigation.
+  const progress = useSharedValue(reduceMotion ? 0.55 : 0.1);
 
   useEffect(() => {
-    const ease = Easing.inOut(Easing.cubic);
-    const easeOut = Easing.out(Easing.cubic);
+    if (!reduceMotion) {
+      logoOpacity.value = withTiming(1, { duration: SLOW, easing: EASE_OUT });
+      logoScale.value = withTiming(1, { duration: SLOW, easing: EASE_OUT });
+      textOpacity.value = withDelay(FAST, withTiming(1, { duration: BASE, easing: EASE_OUT }));
+      textY.value = withDelay(FAST, withTiming(0, { duration: BASE, easing: EASE_OUT }));
+      progress.value = withTiming(1, { duration: NAV_DELAY, easing: Easing.linear });
+    }
 
-    // Arcs dessinés en séquence
-    dash1.value = withDelay(200, withTiming(0, { duration: 900, easing: ease }));
-    dash2.value = withDelay(550, withTiming(0, { duration: 800, easing: ease }));
-    dash3.value = withDelay(850, withTiming(0, { duration: 700, easing: ease }));
-
-    // Wordmark fade + translateY
-    wordmarkOpacity.value = withDelay(1400, withTiming(1, { duration: 800, easing: easeOut }));
-    wordmarkY.value = withDelay(1400, withTiming(0, { duration: 800, easing: easeOut }));
-
-    // Tagline fade + translateY
-    taglineOpacity.value = withDelay(1900, withTiming(1, { duration: 800, easing: easeOut }));
-    taglineY.value = withDelay(1900, withTiming(0, { duration: 800, easing: easeOut }));
-
-    // Navigation après 3.8s (transition ob1 à 3200ms + 600ms slide)
+    // Navigation vers l'onboarding (inchangé)
     const timer = setTimeout(() => {
       router.replace('/onboarding');
-    }, 3800);
+    }, NAV_DELAY);
 
     return () => clearTimeout(timer);
   }, []);
 
-  const animProps1 = useAnimatedProps(() => ({ strokeDashoffset: dash1.value }));
-  const animProps2 = useAnimatedProps(() => ({ strokeDashoffset: dash2.value }));
-  const animProps3 = useAnimatedProps(() => ({ strokeDashoffset: dash3.value }));
-
-  const wordmarkStyle = useAnimatedStyle(() => ({
-    opacity: wordmarkOpacity.value,
-    transform: [{ translateY: wordmarkY.value }],
+  const logoStyle = useAnimatedStyle(() => ({
+    opacity: logoOpacity.value,
+    transform: [{ scale: logoScale.value }],
   }));
-
-  const taglineStyle = useAnimatedStyle(() => ({
-    opacity: taglineOpacity.value,
-    transform: [{ translateY: taglineY.value }],
+  const textStyle = useAnimatedStyle(() => ({
+    opacity: textOpacity.value,
+    transform: [{ translateY: textY.value }],
   }));
+  const barStyle = useAnimatedStyle(() => ({ width: BAR_W * progress.value }));
+
+  const glow = GLOW[theme];
+  const reach = 0.6 * Math.hypot(width * 0.5, height * 0.6);
 
   return (
-    <View style={styles.container}>
-      {/* Symbole vent animé */}
-      <Svg width={240} height={240} viewBox="0 0 260 260">
-        <AnimatedPath
-          d={ARC1}
-          fill="none"
-          stroke="white"
-          strokeWidth={11}
-          strokeLinecap="round"
-          strokeDasharray={ARC_LENGTHS.arc1}
-          animatedProps={animProps1}
-          opacity={1}
-        />
-        <AnimatedPath
-          d={ARC2}
-          fill="none"
-          stroke="white"
-          strokeWidth={8.5}
-          strokeLinecap="round"
-          strokeDasharray={ARC_LENGTHS.arc2}
-          animatedProps={animProps2}
-          opacity={0.72}
-        />
-        <AnimatedPath
-          d={ARC3}
-          fill="none"
-          stroke="white"
-          strokeWidth={6}
-          strokeLinecap="round"
-          strokeDasharray={ARC_LENGTHS.arc3}
-          animatedProps={animProps3}
-          opacity={0.42}
-        />
+    <View style={[styles.container, { backgroundColor: c.bg }]}>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <RadialGradient
+            id="splashGlow"
+            cx={width * 0.5}
+            cy={height * 0.4}
+            r={reach}
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0" stopColor={glow} stopOpacity={1} />
+            <Stop offset="1" stopColor={c.bg} stopOpacity={1} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill="url(#splashGlow)" />
       </Svg>
 
-      {/* Wordmark */}
-      <Animated.View style={wordmarkStyle}>
-        <Text style={styles.wordmark}>Vendrio</Text>
-      </Animated.View>
+      <View style={styles.center} accessible accessibilityLabel="Vendrio. Votre voyage, composé par vous. Assisté par KIKO.">
+        <Animated.View style={logoStyle}>
+          <Logo size={96} space="voyageur" />
+        </Animated.View>
+        <Animated.View style={[styles.textBlock, textStyle]}>
+          <Txt variant="logotype" accessibilityRole="header">
+            Vendrio
+          </Txt>
+          <Txt variant="body" tone="muted" className="text-center mt-4">
+            {'Votre voyage, composé par vous.\nAssisté par KIKO.'}
+          </Txt>
+        </Animated.View>
+      </View>
 
-      {/* Tagline */}
-      <Animated.View style={taglineStyle}>
-        <Text style={styles.tagline}>Le vent du voyage</Text>
-      </Animated.View>
+      {/* Piste de chargement 120x3 */}
+      <View
+        style={[styles.track, { bottom: insets.bottom + 64, backgroundColor: c.border }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Animated.View style={[styles.fill, { backgroundColor: accent }, barStyle]} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FF6B35',
-    alignItems: 'center',
-    justifyContent: 'center',
+  container: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
+  textBlock: { alignItems: 'center', marginTop: 24 },
+  track: {
+    position: 'absolute',
+    alignSelf: 'center',
+    width: BAR_W,
+    height: 3,
+    borderRadius: 2,
+    overflow: 'hidden',
   },
-  wordmark: {
-    fontSize: 44,
-    fontWeight: '300',
-    color: '#FFFFFF',
-    letterSpacing: -0.5,
-    marginTop: 24,
-  },
-  tagline: {
-    fontSize: 15,
-    fontWeight: '400',
-    color: 'rgba(255, 255, 255, 0.75)',
-    letterSpacing: 1.5,
-    marginTop: 10,
-    textTransform: 'uppercase',
-  },
+  fill: { height: 3, borderRadius: 2 },
 });

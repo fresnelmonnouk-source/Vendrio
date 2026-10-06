@@ -1,31 +1,34 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Check } from 'phosphor-react-native';
+import { Screen, Txt, Button, useTheme } from '../../components/ui';
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
+  const { accent } = useTheme();
 
   return (
-    <SafeAreaView className="flex-1 bg-background justify-center items-center px-8">
-      <View className="bg-green-100 rounded-full w-24 h-24 mb-8 items-center justify-center border-4 border-green-200">
-        <Ionicons name="checkmark" size={50} color="#166534" />
-      </View>
-      <Text className="font-title text-4xl text-center font-bold text-gray-900 mb-4">
-        Compte vérifié !
-      </Text>
-      <Text className="font-body text-center text-gray-600 text-lg mb-12 px-4 leading-relaxed">
-        Votre profil Vendrio est prêt. Laissez-nous préparer votre première aventure et
-        configurer votre CoPilot.
-      </Text>
+    <Screen>
+      <View className="flex-1 px-5 pb-6">
+        <View className="flex-1 items-center justify-center">
+          <View
+            accessible={false}
+            className="w-[96px] h-[96px] rounded-full bg-v-accent-tint border border-v-accent items-center justify-center mb-8"
+          >
+            <Check size={44} color={accent} weight="bold" />
+          </View>
+          <Txt variant="h1" className="text-center mb-3">
+            Compte vérifié !
+          </Txt>
+          <Txt variant="bodyLg" tone="muted" className="text-center px-4">
+            Votre profil Vendrio est prêt. Laissez-nous préparer votre première aventure et
+            configurer votre CoPilot.
+          </Txt>
+        </View>
 
-      <TouchableOpacity
-        className="bg-primary w-full h-[60px] rounded-full items-center justify-center shadow-lg active:opacity-80"
-        onPress={() => router.replace('/accueil')}
-      >
-        <Text className="text-white font-bold text-lg font-body">C'est parti →</Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+        <Button label="C'est parti" onPress={() => router.replace('/accueil')} />
+      </View>
+    </Screen>
   );
 }

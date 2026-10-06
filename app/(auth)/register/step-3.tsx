@@ -1,15 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, TextInput, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../../../services/authService';
@@ -19,6 +9,8 @@ import { useCopilotStore } from '../../../stores/copilotStore';
 import { supabase } from '../../../services/supabase';
 import { RELATIONSHIP_LABELS } from '../../../constants/relationships';
 import { parseDob } from '../../../utils/dateUtils';
+import { Screen, Txt, Button, BackButton, StepBar } from '../../../components/ui';
+import { fontFamily } from '../../../constants/theme';
 
 export default function RegisterStep3() {
   const router = useRouter();
@@ -28,6 +20,7 @@ export default function RegisterStep3() {
   const [timeLeft, setTimeLeft] = useState(60);
   const [loading, setLoading] = useState(false);
   const [emailFallback, setEmailFallback] = useState<string | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (timeLeft > 0) {
@@ -149,11 +142,11 @@ export default function RegisterStep3() {
       router.replace('/register/step-1');
       return;
     }
-    
+
     setLoading(true);
     const { success, error: resendError } = await authService.resendOtp(targetEmail);
     setLoading(false);
-    
+
     if (success) {
       alert('Un nouveau code vous a été envoyé.');
       setTimeLeft(60);
@@ -162,71 +155,72 @@ export default function RegisterStep3() {
     }
   };
 
+  const complete = code.every((d) => d !== '');
+  const targetEmail = user?.email || emailFallback;
+
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 px-8 pt-10"
-      >
-        <TouchableOpacity className="mb-6 self-start p-2 -ml-2" onPress={() => router.back()}>
-          <Text className="text-primary font-bold text-[17px]">← Retour</Text>
-        </TouchableOpacity>
+    <Screen keyboard>
+      <View className="flex-row items-center px-5 pt-3">
+        <BackButton />
+        <StepBar step={4} total={4} />
+      </View>
 
-        <View className="mb-10">
-          <Text className="font-title text-[36px] leading-tight font-bold text-gray-900 mb-3">
-            Vérification
-          </Text>
-          <Text className="font-body text-gray-600 text-lg leading-relaxed">
-            Saisissez le code à 8 chiffres envoyé.
-          </Text>
-        </View>
+      <View className="flex-1 px-5 pt-8">
+        <Txt variant="h1" className="mb-2">
+          Vérifiez votre email
+        </Txt>
+        <Txt variant="body" tone="muted" className="mb-8">
+          Saisissez le code à 8 chiffres envoyé{targetEmail ? ' à ' : '.'}
+          {targetEmail ? <Txt variant="body" tone="strong">{targetEmail}</Txt> : null}
+        </Txt>
 
-        <View className="flex-row justify-center space-x-1.5 mb-10 w-full">
+        <View className="flex-row mb-6" style={{ gap: 6 }}>
           {code.map((digit, index) => (
             <TextInput
               key={index}
               ref={(ref) => { inputs.current[index] = ref; }}
-              className={`w-[36px] h-[54px] bg-white border-2 ${digit ? 'border-primary' : 'border-gray-200'} rounded-lg text-center text-xl font-bold text-gray-900 shadow-sm`}
+              accessibilityLabel={`Chiffre ${index + 1} sur 8 du code`}
+              className={`flex-1 h-[54px] rounded-[12px] border text-center text-v-text ${
+                focusedIndex === index
+                  ? 'border-v-accent bg-v-accent-tint'
+                  : digit
+                  ? 'border-v-outline bg-v-surface'
+                  : 'border-v-border bg-v-surface'
+              }`}
+              style={{ fontFamily: fontFamily.extrabold, fontSize: 22, padding: 0 }}
               keyboardType="number-pad"
               maxLength={8}
               value={digit}
               onChangeText={(text) => handleChange(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}
+              onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex((i) => (i === index ? null : i))}
               autoFocus={index === 0}
             />
           ))}
         </View>
 
-        <View className="items-center mb-10">
+        <View className="items-start">
           {timeLeft > 0 ? (
-            <Text className="text-gray-500 font-body text-base">
-              Renvoyer le code dans <Text className="font-bold text-gray-700">{timeLeft}s</Text>
-            </Text>
+            <Txt variant="bodySm" tone="muted">
+              Renvoyer le code dans <Txt variant="label" tone="strong">{timeLeft}s</Txt>
+            </Txt>
           ) : (
-            <TouchableOpacity 
-              onPress={handleResend} 
-              className={`p-2 ${loading ? 'opacity-50' : 'active:opacity-70'}`}
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleResend}
               disabled={loading}
+              className={`min-h-[44px] justify-center ${loading ? 'opacity-50' : 'active:opacity-70'}`}
             >
-              <Text className="text-primary font-bold text-base">Renvoyer le code</Text>
-            </TouchableOpacity>
+              <Txt variant="rowTitle" tone="accent">Renvoyer le code</Txt>
+            </Pressable>
           )}
         </View>
+      </View>
 
-        <View className="flex-1 justify-end pb-10">
-          <TouchableOpacity
-            className={`w-full h-[60px] rounded-full items-center justify-center shadow-md ${code.every((d) => d !== '') && !loading ? 'bg-primary active:opacity-80' : 'bg-primary/50'}`}
-            disabled={!code.every((d) => d !== '') || loading}
-            onPress={submit}
-          >
-            {loading ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text className="text-white font-bold text-lg font-body">Créer mon compte</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <View className="px-5 pb-4 pt-2">
+        <Button label="Créer mon compte" loading={loading} disabled={!complete} onPress={submit} />
+      </View>
+    </Screen>
   );
 }
