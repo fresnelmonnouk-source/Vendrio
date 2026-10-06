@@ -4,6 +4,7 @@ import { callLLM } from "../_shared/llm.ts";
 import {
   requireUser, jsonResponse, errorResponse, readJsonBody, bodyErrorResponse, str, rateLimit,
 } from "../_shared/auth.ts";
+import { enforceQuota, type QuotaFeature } from "../_shared/quota.ts";
 
 // SÉCURITÉ (audit E-3) : authentification réactivée (JWT vérifié par getUser — la clé anon seule ne suffit plus),
 // entrées plafonnées, clé Google en en-tête, aucune erreur brute ni « hint » listant les secrets côté client.
@@ -47,6 +48,13 @@ serve(async (req) => {
       console.error('[kiko-processor] GOOGLE_CLOUD_API_KEY manquante.');
       return errorResponse(500, 'Service indisponible.', 'SERVER_MISCONFIGURED');
     }
+
+    // Quota quotidien persistant (coût Google / LLM), par fonctionnalité.
+    const FEATURE: Record<string, QuotaFeature> = {
+      translate: 'kiko_translate', transcribe: 'kiko_transcribe', ocr: 'kiko_ocr', reformulate: 'kiko_reformulate',
+    };
+    const denied = await enforceQuota(userId, FEATURE[action]);
+    if (denied) return denied;
 
     if (action === 'translate') {
       const text = str(body.text, MAX_TEXT_CHARS);

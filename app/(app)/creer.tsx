@@ -145,7 +145,9 @@ export default function CreerScreen() {
         setErrorMessage(
           result.error === 'timeout'
             ? 'La génération a pris trop de temps. Réessayez : le service est peut-être momentanément surchargé.'
-            : 'KIKO ne peut pas composer votre carnet pour le moment. Réessayez dans quelques instants.',
+            : result.error === 'quota'
+              ? 'Vous avez atteint la limite de générations du jour. Réessayez demain.'
+              : 'KIKO ne peut pas composer votre carnet pour le moment. Réessayez dans quelques instants.',
         );
       }
     } catch {

@@ -3,6 +3,8 @@ import { callLLM } from "../_shared/llm.ts";
 import {
   requireUser, jsonResponse, errorResponse, readJsonBody, bodyErrorResponse, str, int, rateLimit,
 } from "../_shared/auth.ts";
+import { enforceQuota } from "../_shared/quota.ts";
+import { cacheKey, getCached, putCached } from "../_shared/cache.ts";
 
 // SÉCURITÉ (audit E-3) : JWT obligatoire (getUser) ; champs plafonnés (le prompt est construit
 // avec des valeurs bornées, sans retours à la ligne) ; erreurs génériques côté client.
@@ -34,6 +36,18 @@ Deno.serve(async (req: Request) => {
     const contraintes = contraintesList.map((c) => field(c, 60)).filter(Boolean).join(', ').slice(0, 500);
 
     if (!destination) return errorResponse(400, 'Destination requise.', 'BAD_REQUEST');
+
+    // Cache global : mêmes paramètres = un seul appel LLM pour tous (`fresh: true` force une régénération).
+    // Le prompt ne contient aucune donnée personnelle : la sortie est partageable.
+    const key = await cacheKey('programme', { destination, nb_jours, nb_voyageurs, budget, type_voyage, contraintes });
+    if (body.fresh !== true) {
+      const hit = await getCached<{ jours?: unknown[] }>(key);
+      if (hit && Array.isArray(hit.jours)) return jsonResponse(hit, 200, { 'X-Cache': 'HIT' });
+    }
+
+    // Seul un appel LLM réel consomme le quota quotidien.
+    const denied = await enforceQuota(userId, 'programme');
+    if (denied) return denied;
 
     const prompt = `Tu es KIKO, expert voyage. Génère un programme JSON compact pour :
 - Destination : ${destination}
@@ -69,7 +83,8 @@ RÈGLES STRICTES :
       throw new Error("Structure JSON invalide : 'jours' manquant");
     }
 
-    return jsonResponse(parsed, 200, { 'X-LLM-Provider': provider });
+    await putCached(key, 'programme', parsed);
+    return jsonResponse(parsed, 200, { 'X-LLM-Provider': provider, 'X-Cache': 'MISS' });
 
   } catch (error: any) {
     const bodyErr = bodyErrorResponse(error);

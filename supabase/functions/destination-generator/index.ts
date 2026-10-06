@@ -5,6 +5,7 @@ import { callLLM } from "../_shared/llm.ts";
 import {
   requireUser, jsonResponse, errorResponse, readJsonBody, bodyErrorResponse, str, escapeLike, rateLimit,
 } from "../_shared/auth.ts";
+import { enforceQuota } from "../_shared/quota.ts";
 
 const SUPABASE_URL       = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -55,7 +56,9 @@ serve(async (req) => {
       });
     }
 
-    // 2. Générer avec Claude
+    // 2. Générer (la table explorer_destinations fait office de cache : le quota ne compte que les vrais appels LLM)
+    const denied = await enforceQuota(userId, 'destination');
+    if (denied) return denied;
     const prompt = `Tu es un expert en voyage. Génère une fiche destination complète pour "${name}"${country ? ` (${country})` : ''}.
 Réponds UNIQUEMENT avec un JSON valide, sans markdown, avec exactement cette structure :
 {
