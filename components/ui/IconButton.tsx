@@ -11,14 +11,15 @@ interface Props {
   className?: string;
 }
 
-// Bouton rond 40x40 bordé (retour, notifications…).
+// Bouton rond 40x40 sans bordure (retour, notifications…) ; zone tactile étendue à 44 par hitSlop.
 export function IconButton({ children, onPress, accessibilityLabel, className }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      className={`w-[44px] h-[44px] rounded-full items-center justify-center bg-v-surface border border-v-border active:opacity-70 ${className ?? ''}`}
+      hitSlop={2}
+      className={`w-[40px] h-[40px] rounded-full items-center justify-center bg-v-surface active:opacity-70 ${className ?? ''}`}
     >
       {children}
     </Pressable>

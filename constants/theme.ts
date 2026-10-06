@@ -13,15 +13,21 @@ export const accents = {
 // Texte / icône posé sur un fond accent : identique dans les 2 thèmes
 export const onAccent = '#0E0F12';
 
+// Fond de l'avatar à initiales (thème sombre) — maquette Profil voyageur
+export const avatarBgDark = '#2A3A3A';
+
+// Dégradé de teintes du budget (validation du carnet) : 1re = accent, puis 2 verts plus sombres
+export const budgetShades = ['#5ED3C0', '#3E9C8D', '#2A6B61'] as const;
+
 export const colors = {
   dark: {
-    bg: '#0E0F12', surface: '#17191E', border: '#23262D', divider: '#1E2026', outline: '#2E3139',
+    bg: '#0E0F12', surface: '#17191E', border: '#23262D', divider: '#1E2026', outline: '#2E3139', borderStrong: '#2A2D34', accentBorderSoft: '#2A3A3A',
     text: '#F3EFE7', textStrong: '#C9C6BF', textMuted: '#9A978F', textFaint: '#6D6B66',
     inverseBg: '#F3EFE7', inverseText: '#0E0F12', scrim: 'rgba(5,6,7,0.45)',
     warningBg: '#3A2E1C', warningText: '#F5D08A', dangerBg: '#3A1C1C', dangerText: '#FFB4A8',
   },
   light: {
-    bg: '#F5F2EB', surface: '#FFFFFF', border: '#EAE5DB', divider: '#EFEBE3', outline: '#D9D3C7',
+    bg: '#F5F2EB', surface: '#FFFFFF', border: '#EAE5DB', divider: '#EFEBE3', outline: '#D9D3C7', borderStrong: '#DFD9CE', accentBorderSoft: '#CFEDE7',
     text: '#16181C', textStrong: '#3E4149', textMuted: '#67645E', textFaint: '#8C8880',
     inverseBg: '#16181C', inverseText: '#F5F2EB', scrim: 'rgba(5,6,7,0.45)',
     warningBg: '#F8EBD0', warningText: '#8F6400', dangerBg: '#FBE1DC', dangerText: '#B23A2A',
@@ -45,11 +51,13 @@ export const type = {
   logotype: { fontSize: 32, lineHeight: 34, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.03, 32) },
   h1Hero: { fontSize: 34, lineHeight: 37, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.03, 34) },
   h1: { fontSize: 30, lineHeight: 33, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.03, 30) },
+  h2Heavy: { fontSize: 26, lineHeight: 30, fontFamily: fontFamily.extrabold, letterSpacing: em(-0.02, 26) },
   h2: { fontSize: 26, lineHeight: 30, fontFamily: fontFamily.bold, letterSpacing: em(-0.02, 26) },
   greeting: { fontSize: 24, lineHeight: 30, fontFamily: fontFamily.bold, letterSpacing: em(-0.02, 24) },
   pageTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.extrabold },
   cardTitle: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.extrabold },
   rowTitle: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.bold },
+  price: { fontSize: 18, lineHeight: 22, fontFamily: fontFamily.extrabold },
   bodyLg: { fontSize: 16, lineHeight: 24, fontFamily: fontFamily.regular },
   body: { fontSize: 15, lineHeight: 23, fontFamily: fontFamily.regular },
   bodySm: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.regular },
@@ -67,7 +75,7 @@ export const type = {
 
 export type TypeVariant = keyof typeof type;
 
-export const radius = { sm: 10, md: 14, input: 16, card: 20, cardLg: 24, hero: 28, button: 28, pill: 999 } as const;
+export const radius = { sm: 10, md: 14, input: 16, card: 20, cardMd: 22, cardLg: 24, hero: 28, button: 28, pill: 999 } as const;
 
 export const layout = { screenPadX: 16, formPadX: 20, tabBarHeight: 86, tabIconSize: 22 } as const;
 
