@@ -1,30 +1,24 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  TextInput,
-  ActivityIndicator,
-  RefreshControl,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { Sparkle, CaretRight, Globe } from 'phosphor-react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, ScrollView, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
+
+import { DestinationCard } from '../../components/explorer/DestinationCard';
+import { FilterChip } from '../../components/explorer/FilterChip';
+import { PhotoBackdrop } from '../../components/explorer/PhotoBackdrop';
+import { SearchBar } from '../../components/explorer/SearchBar';
+import { Screen, Txt, Button, useTheme } from '../../components/ui';
 import { explorerService, ExplorerDestination } from '../../services/explorerService';
 
-const categories = ['Tout', 'Nature', 'Culture', 'Plage', 'Aventure', 'Gastronomie'];
+const categories = ['Tout', 'Culture', 'Nature', 'Plage', 'Gastronomie'];
 
-const themes = [
-  { id: '1', title: 'Montagne', icon: 'map-outline', query: 'montagne' },
-  { id: '2', title: 'Urbain', icon: 'business-outline', query: 'ville urbain' },
-  { id: '3', title: 'Roadtrip', icon: 'car-outline', query: 'roadtrip route' },
-  { id: '4', title: 'Detente', icon: 'water-outline', query: 'plage détente' },
-];
+// Mois courant (« Juin ») : période du badge de recherche et du libellé de section.
+const currentMonth = new Date().toLocaleDateString('fr-FR', { month: 'long' });
+const monthLabel = currentMonth.charAt(0).toUpperCase() + currentMonth.slice(1);
 
 export default function ExplorerScreen() {
   const router = useRouter();
+  const { c, accent, accentText } = useTheme();
   const [activeCategory, setActiveCategory] = useState('Tout');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ExplorerDestination[]>([]);
@@ -91,227 +85,198 @@ export default function ExplorerScreen() {
     }
   };
 
+  const clearSearch = () => {
+    setSearchQuery('');
+    setSearchResults([]);
+  };
+
+  // Première destination en grande carte, le reste en grille 2 colonnes.
+  const [first, ...rest] = destinations;
+  const pairs: ExplorerDestination[][] = [];
+  for (let i = 0; i < rest.length; i += 2) pairs.push(rest.slice(i, i + 2));
+
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      {/* Header */}
-      <View className="px-6 pt-4 pb-2 flex-row justify-between items-center">
-        <Text className="text-2xl font-bold" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-          Explorer
-        </Text>
-        <View className="flex-row items-center space-x-8">
-          <TouchableOpacity onPress={() => router.push('/notifications')}>
-            <Ionicons name="notifications-outline" size={24} color="black" />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/profil')}
-            className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
-          >
-            <Image
-              source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop' }}
-              className="w-full h-full"
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Search bar */}
-      <View className="px-6 pb-2">
-        <View className="flex-row items-center bg-gray-100 rounded-2xl px-4 py-3">
-          <Ionicons name="search" size={20} color="#9CA3AF" />
-          <TextInput
-            className="flex-1 ml-3 text-base text-gray-800"
-            placeholder="Où voulez-vous aller ?"
-            placeholderTextColor="#9CA3AF"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            returnKeyType="search"
-            onSubmitEditing={handleGenerateAndNavigate}
-          />
-          {(searchQuery.length > 0 || isSearching || isGenerating) && (
-            <TouchableOpacity onPress={() => { setSearchQuery(''); setSearchResults([]); }}>
-              {(isSearching || isGenerating) ? (
-                <ActivityIndicator size="small" color="#FF6B35" />
-              ) : (
-                <Ionicons name="close-circle" size={20} color="#9CA3AF" />
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
+    <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}
         refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={loadDestinations} tintColor="#FF6B35" />
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={loadDestinations}
+            tintColor={accent}
+          />
         }
       >
-        {/* Categories */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-6 py-4">
-          {categories.map((cat, index) => (
-            <TouchableOpacity
+        {/* En-tête */}
+        <View className="px-[22px]">
+          <Txt variant="h1" accessibilityRole="header">
+            Explorer
+          </Txt>
+        </View>
+
+        {/* Recherche */}
+        <View className="px-4 mt-[14px]">
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onSubmit={handleGenerateAndNavigate}
+            onClear={clearSearch}
+            busy={isSearching || isGenerating}
+            trailingBadge={monthLabel}
+          />
+        </View>
+
+        {/* Catégories */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 14 }}
+          className="grow-0"
+        >
+          {categories.map((cat) => (
+            <FilterChip
               key={cat}
+              label={cat}
+              selected={activeCategory === cat}
               onPress={() => {
                 setActiveCategory(cat);
-                setSearchQuery('');
-                setSearchResults([]);
+                clearSearch();
               }}
-              className={`px-5 py-2 rounded-full mr-3 ${activeCategory === cat ? 'bg-primary' : 'bg-gray-100'} ${index === categories.length - 1 ? 'mr-12' : ''}`}
-            >
-              <Text className={`font-semibold ${activeCategory === cat ? 'text-white' : 'text-gray-600'}`}>
-                {cat}
-              </Text>
-            </TouchableOpacity>
+            />
           ))}
         </ScrollView>
 
         {searchQuery === '' ? (
           <>
-            {/* Trending destinations */}
-            <View className="py-2 mb-4">
-              <Text className="px-6 text-lg font-bold mb-3">
-                {activeCategory === 'Tout' ? 'Tendances actuelles' : activeCategory}
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="pl-6">
-                {destinations.map((item, index) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    className={`mr-4 ${index === destinations.length - 1 ? 'mr-12' : ''}`}
-                    onPress={() => router.push(`/destination/${item.id}`)}
-                  >
-                    <Image
-                      source={{ uri: item.imageUrl }}
-                      style={{ width: 224, height: 256, borderRadius: 24 }}
-                      className="bg-gray-200"
-                    />
-                    <View
-                      className="absolute bg-black/40 p-5 justify-end"
-                      style={{ width: 224, height: 256, borderRadius: 24 }}
-                    >
-                      {(item.trending_score ?? 0) > 10 && (
-                        <View className="flex-row items-center mb-1.5">
-                          <Ionicons name="flame" size={12} color="#FF6B35" />
-                          <Text className="text-orange-400 text-[10px] font-bold ml-1 uppercase tracking-wider">
-                            Tendance
-                          </Text>
-                        </View>
-                      )}
-                      <Text
-                        className="text-white font-bold"
-                        style={{ fontFamily: 'PlayfairDisplay_700Bold', fontSize: 22, lineHeight: 28 }}
-                        numberOfLines={2}
-                      >
-                        {item.name}
-                      </Text>
-                      {item.country ? (
-                        <Text className="text-white/70 text-xs mt-1" numberOfLines={1}>
-                          {item.country}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
+            <View>
+              <Txt variant="section" tone="muted" className="px-[22px] pt-[22px] pb-[10px]">
+                {activeCategory === 'Tout'
+                  ? `Idéal en ${monthLabel.toLowerCase()}`
+                  : activeCategory}
+              </Txt>
+              <View className="px-4">
+                {first ? (
+                  <DestinationCard
+                    item={first}
+                    variant="hero"
+                    onPress={() => router.push(`/destination/${first.id}`)}
+                  />
+                ) : isRefreshing ? (
+                  <View className="py-16">
+                    <ActivityIndicator color={accent} />
+                  </View>
+                ) : (
+                  <View className="items-center py-12">
+                    <Globe size={40} color={c.textFaint} />
+                    <Txt tone="muted" className="mt-3 text-center">
+                      Aucune destination pour le moment
+                    </Txt>
+                  </View>
+                )}
 
-            {/* Themes */}
-            <View className="px-6 py-4 mb-2">
-              <Text className="text-lg font-bold mb-3">Idées par thème</Text>
-              <View className="flex-row flex-wrap justify-between">
-                {themes.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    className="w-[48%] bg-orange-50 rounded-2xl p-4 mb-4 items-center justify-center border border-orange-100"
-                    onPress={() => setSearchQuery(item.query)}
-                  >
-                    <Ionicons name={item.icon as any} size={32} color="#FF6B35" className="mb-2" />
-                    <Text className="font-bold text-gray-800 text-center">{item.title}</Text>
-                  </TouchableOpacity>
+                {pairs.map((pair) => (
+                  <View key={pair[0].id} className="flex-row mt-3" style={{ gap: 12 }}>
+                    {pair.map((item) => (
+                      <DestinationCard
+                        key={item.id}
+                        item={item}
+                        onPress={() => router.push(`/destination/${item.id}`)}
+                      />
+                    ))}
+                    {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+                  </View>
                 ))}
               </View>
             </View>
           </>
         ) : (
-          <View className="px-6 py-2 mb-8">
-            <Text className="text-lg font-bold mb-4">
-              Résultats pour "{searchQuery}"
-            </Text>
+          <View className="px-4">
+            <Txt variant="section" tone="muted" className="mt-[22px] mb-4" numberOfLines={2}>
+              {`Résultats pour « ${searchQuery} »`}
+            </Txt>
 
-            {/* DB results */}
             {searchResults.length > 0 ? (
               <>
                 {searchResults.map((item) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={item.id}
-                    className="flex-row items-center mb-4 bg-white rounded-2xl border border-gray-100 p-2 shadow-sm shadow-gray-100"
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.name}${item.country ? `, ${item.country}` : ''}`}
+                    className="flex-row items-center mb-3 bg-v-surface rounded-[20px] border border-v-border p-3 active:opacity-80"
                     onPress={() => handleSearchResultPress(item)}
                   >
-                    <Image
-                      source={{ uri: item.imageUrl }}
-                      className="w-20 h-20 rounded-xl bg-gray-200"
+                    <PhotoBackdrop
+                      uri={item.imageUrl}
+                      scrim="none"
+                      style={{ width: 72, height: 72, borderRadius: 14 }}
                     />
-                    <View className="flex-1 ml-4">
-                      <Text className="font-bold text-gray-800 text-lg mb-0.5" numberOfLines={1}>
+                    <View className="flex-1 ml-3">
+                      <Txt variant="rowTitle" numberOfLines={1}>
                         {item.name}
-                      </Text>
+                      </Txt>
                       {item.country ? (
-                        <Text className="text-xs text-gray-400">{item.country}</Text>
+                        <Txt variant="meta" tone="muted" numberOfLines={1}>
+                          {item.country}
+                        </Txt>
                       ) : null}
-                      <View className="flex-row items-center mt-1">
-                        <View className="bg-orange-50 px-2 py-0.5 rounded-full">
-                          <Text className="text-primary text-xs font-bold">{item.category}</Text>
+                      <View className="flex-row items-center mt-1.5">
+                        <View className="bg-v-accent-tint rounded-full px-2.5 h-[22px] justify-center">
+                          <Txt variant="badge" tone="accent">
+                            {item.category}
+                          </Txt>
                         </View>
-                        <Text className="text-gray-400 text-xs ml-2">{item.budgetLevel}</Text>
+                        <Txt variant="meta" tone="muted" className="ml-2">
+                          {item.budgetLevel}
+                        </Txt>
                       </View>
                     </View>
-                    <Ionicons name="chevron-forward" size={24} color="#D1D5DB" className="mr-2" />
-                  </TouchableOpacity>
+                    <CaretRight size={18} color={c.textFaint} />
+                  </Pressable>
                 ))}
 
-                {/* Generate option if no exact match */}
-                <TouchableOpacity
-                  className="flex-row items-center justify-center mt-2 mb-4 bg-orange-50 rounded-2xl border border-orange-100 p-4"
-                  onPress={handleGenerateAndNavigate}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isGenerating, busy: isGenerating }}
                   disabled={isGenerating}
+                  className="flex-row items-center justify-center mt-1 min-h-[56px] rounded-[20px] bg-v-accent-tint border border-v-accent px-4 active:opacity-80"
+                  onPress={handleGenerateAndNavigate}
                 >
                   {isGenerating ? (
-                    <ActivityIndicator size="small" color="#FF6B35" />
+                    <ActivityIndicator size="small" color={accent} />
                   ) : (
-                    <Ionicons name="sparkles-outline" size={18} color="#FF6B35" />
+                    <Sparkle size={18} color={accentText} weight="fill" />
                   )}
-                  <Text className="text-primary font-bold ml-2">
-                    {isGenerating ? 'KIKO génère la fiche…' : `Générer "${searchQuery}" avec KIKO`}
-                  </Text>
-                </TouchableOpacity>
+                  <Txt variant="label" tone="accent" className="ml-2 flex-shrink" numberOfLines={2}>
+                    {isGenerating
+                      ? 'KIKO génère la fiche…'
+                      : `Générer « ${searchQuery} » avec KIKO`}
+                  </Txt>
+                </Pressable>
               </>
             ) : !isSearching ? (
               <View className="py-6 items-center">
-                <Ionicons name="globe-outline" size={48} color="#D1D5DB" />
-                <Text className="text-gray-400 mt-4 mb-6 text-center">
+                <Globe size={48} color={c.textFaint} />
+                <Txt tone="muted" className="mt-4 mb-6 text-center">
                   Aucune destination trouvée dans notre base
-                </Text>
-                <TouchableOpacity
-                  className="flex-row items-center bg-primary px-6 py-3 rounded-full"
+                </Txt>
+                <Button
+                  label={isGenerating ? 'KIKO génère la fiche…' : 'Découvrir avec KIKO'}
+                  loading={isGenerating}
                   onPress={handleGenerateAndNavigate}
-                  disabled={isGenerating}
-                >
-                  {isGenerating ? (
-                    <ActivityIndicator size="small" color="white" />
-                  ) : (
-                    <Ionicons name="sparkles-outline" size={18} color="white" />
-                  )}
-                  <Text className="text-white font-bold ml-2">
-                    {isGenerating ? 'KIKO génère la fiche…' : `Découvrir "${searchQuery}" avec KIKO`}
-                  </Text>
-                </TouchableOpacity>
+                  accessibilityLabel={`Découvrir ${searchQuery} avec KIKO`}
+                  className="self-stretch"
+                />
               </View>
             ) : (
               <View className="py-20">
-                <ActivityIndicator size="large" color="#FF6B35" />
+                <ActivityIndicator size="large" color={accent} />
               </View>
             )}
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

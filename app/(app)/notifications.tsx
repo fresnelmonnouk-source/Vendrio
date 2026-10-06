@@ -1,76 +1,192 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { BellSlash, CheckFat, Files, ListChecks, Sparkle } from 'phosphor-react-native';
+import React from 'react';
+import { View, ScrollView, Pressable } from 'react-native';
+
+import { Screen, Txt, BackButton, useTheme } from '../../components/ui';
+import { fontFamily } from '../../constants/theme';
+import { useNotificationStore } from '../../stores/notificationStore';
+import type { AppNotification, NotificationType } from '../../types/notification';
+
+const DAY_MS = 86400000;
+
+// « il y a 12 min », « il y a 1 h », puis jour de la semaine / date courte.
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  if (diff < 60000) return "à l'instant";
+  if (diff < 3600000) return `il y a ${Math.floor(diff / 60000)} min`;
+  if (diff < DAY_MS) return `il y a ${Math.floor(diff / 3600000)} h`;
+  const d = new Date(iso);
+  if (diff < 7 * DAY_MS) return d.toLocaleDateString('fr-FR', { weekday: 'long' });
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+}
+
+type Group = 'today' | 'week' | 'earlier';
+const GROUP_LABEL: Record<Group, string> = {
+  today: "Aujourd'hui",
+  week: 'Cette semaine',
+  earlier: 'Plus tôt',
+};
+
+function groupOf(iso: string): Group {
+  const sent = new Date(iso);
+  const now = new Date();
+  if (sent.toDateString() === now.toDateString()) return 'today';
+  return now.getTime() - sent.getTime() < 7 * DAY_MS ? 'week' : 'earlier';
+}
+
+type IconKind = 'check' | 'sparkle' | 'list' | 'files';
+const KIND: Record<NotificationType, IconKind> = {
+  pretrip: 'list',
+  passport_alert: 'files',
+  bot_response: 'sparkle',
+  posttrip: 'check',
+  suggestion: 'sparkle',
+  system: 'files',
+};
 
 export default function NotificationsScreen() {
-  const router = useRouter();
-  const [notifications, setNotifications] = useState<any[]>([]); // En V1, les notifications sont gérées par push (Cloud Messaging) ou vides au démarrage
+  const { c, accentText, onAccent } = useTheme();
+  const notifications = useNotificationStore((s) => s.notifications);
+  const markAsRead = useNotificationStore((s) => s.markAsRead);
+  const markAllAsRead = useNotificationStore((s) => s.markAllAsRead);
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map((n: any) => ({ ...n, isRead: true })));
+  const groups = (['today', 'week', 'earlier'] as Group[])
+    .map((g) => ({ g, items: notifications.filter((n) => groupOf(n.sentAt) === g) }))
+    .filter((x) => x.items.length > 0);
+
+  const renderIcon = (n: AppNotification) => {
+    const kind = KIND[n.type] ?? 'files';
+    const unread = !n.isRead;
+    // Lues : pastille grise + icône neutre. Non lues : pastille selon le type.
+    let bg = c.border;
+    let color = c.text;
+    let weight: 'regular' | 'fill' = 'regular';
+    if (unread) {
+      if (kind === 'check') {
+        bg = '';
+        color = onAccent;
+        weight = 'fill';
+      } else {
+        color = accentText;
+        weight = kind === 'sparkle' ? 'fill' : 'regular';
+      }
+    }
+    const Icon =
+      kind === 'check'
+        ? CheckFat
+        : kind === 'sparkle'
+          ? Sparkle
+          : kind === 'list'
+            ? ListChecks
+            : Files;
+    const solid = unread && kind === 'check';
+    return (
+      <View
+        className={`w-[40px] h-[40px] rounded-full items-center justify-center ${solid ? 'bg-v-accent' : ''} ${
+          unread && !solid ? 'bg-v-accent-tint' : ''
+        }`}
+        style={!unread ? { backgroundColor: bg } : undefined}
+      >
+        <Icon size={20} color={color} weight={weight} />
+      </View>
+    );
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F7F7F5]">
-      {/* Header */}
-      <View className="px-6 py-4 flex-row items-center border-b border-gray-100 bg-white">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2">
-          <Ionicons name="arrow-back" size={24} color="#1B4F72" />
-        </TouchableOpacity>
-        <Text className="flex-1 text-xl font-bold ml-2">
+    <Screen>
+      {/* En-tête */}
+      <View
+        className="flex-row items-center"
+        style={{ paddingHorizontal: 18, paddingTop: 16, gap: 12 }}
+      >
+        <BackButton />
+        <Txt variant="pageTitle" className="flex-1" accessibilityRole="header">
           Notifications
-        </Text>
-        <TouchableOpacity onPress={markAllAsRead}>
-          <Text className="text-primary font-medium text-sm">Tout lire</Text>
-        </TouchableOpacity>
+        </Txt>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tout marquer comme lu"
+          hitSlop={12}
+          className="active:opacity-70"
+          onPress={markAllAsRead}
+        >
+          <Txt variant="chip" tone="accent">
+            Tout lire
+          </Txt>
+        </Pressable>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
-        {notifications.length > 0 ? (
-          notifications.map((notif: any) => (
-            <TouchableOpacity 
-              key={notif.id}
-              className={`px-6 py-5 border-b border-gray-50 flex-row items-start ${!notif.isRead ? 'bg-orange-50/30' : ''}`}
-            >
-              <View 
-                className="w-12 h-12 rounded-full items-center justify-center mr-4"
-                style={{ backgroundColor: `${notif.color}15` }}
-              >
-                <Ionicons name={notif.icon as any} size={24} color={notif.color} />
-              </View>
-              
-              <View className="flex-1">
-                <View className="flex-row justify-between items-start mb-1">
-                  <Text className={`text-gray-900 text-base ${!notif.isRead ? 'font-bold' : 'font-semibold'}`}>
-                    {notif.title}
-                  </Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 30,
+          gap: 8,
+        }}
+      >
+        {groups.length > 0 ? (
+          groups.map(({ g, items }, gi) => (
+            <View key={g} style={{ gap: 8, marginTop: gi > 0 ? 4 : 0 }}>
+              <Txt variant="section" tone="muted" style={{ padding: 4 }}>
+                {GROUP_LABEL[g]}
+              </Txt>
+              {items.map((notif) => (
+                <Pressable
+                  key={notif.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${notif.title}${notif.isRead ? '' : ', non lue'}`}
+                  onPress={() => markAsRead(notif.id)}
+                  className="rounded-[18px] bg-v-surface flex-row active:opacity-80"
+                  style={{
+                    padding: 14,
+                    gap: 12,
+                    borderWidth: notif.isRead ? 0 : 1,
+                    borderColor: c.accentBorderSoft,
+                  }}
+                >
+                  {renderIcon(notif)}
+
+                  <View className="flex-1">
+                    <Txt style={{ fontSize: 14, lineHeight: 19, fontFamily: fontFamily.bold }}>
+                      {notif.title}
+                    </Txt>
+                    <Txt variant="meta" tone="muted" style={{ marginTop: 2 }} numberOfLines={2}>
+                      {notif.body
+                        ? `${notif.body} · ${relativeTime(notif.sentAt)}`
+                        : relativeTime(notif.sentAt)}
+                    </Txt>
+                  </View>
+
                   {!notif.isRead && (
-                    <View className="w-2 h-2 rounded-full bg-primary mt-2" />
+                    <View
+                      className="rounded-full bg-v-accent"
+                      style={{ width: 8, height: 8, marginTop: 6 }}
+                    />
                   )}
-                </View>
-                <Text className="text-gray-500 text-sm leading-5 mb-2">
-                  {notif.message}
-                </Text>
-                <Text className="text-gray-400 text-xs">
-                  {notif.time}
-                </Text>
-              </View>
-            </TouchableOpacity>
+                </Pressable>
+              ))}
+            </View>
           ))
         ) : (
-          <View className="flex-1 items-center justify-center py-20 px-10">
-            <View className="w-24 h-24 bg-gray-50 rounded-full items-center justify-center mb-6">
-              <Ionicons name="notifications-off-outline" size={48} color="#D1D5DB" />
+          <View className="flex-1 items-center justify-center py-20 px-6">
+            <View
+              className="w-[96px] h-[96px] rounded-full items-center justify-center mb-6"
+              style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: c.outline }}
+            >
+              <BellSlash size={36} color={accentText} weight="regular" />
             </View>
-            <Text className="text-xl font-bold text-gray-800 mb-2">Aucune notification</Text>
-            <Text className="text-gray-500 text-center">
+            <Txt variant="cardTitle" className="mb-2 text-center">
+              Aucune notification
+            </Txt>
+            <Txt variant="body" tone="muted" className="text-center">
               Nous vous préviendrons dès qu'il se passera quelque chose d'intéressant !
-            </Text>
+            </Txt>
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -1,44 +1,81 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { X, ImagesSquare } from 'phosphor-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   Image,
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
-  Dimensions,
-  StatusBar,
   Modal,
   FlatList,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FloatingCta } from '../../../components/explorer/FloatingCta';
+import { PhotoBackdrop } from '../../../components/explorer/PhotoBackdrop';
+import { PhotoBackButton } from '../../../components/explorer/PhotoRoundButton';
+import { Screen, Txt, Button, IconButton, useTheme } from '../../../components/ui';
+import { colors, fontFamily } from '../../../constants/theme';
 import { explorerService, ExplorerDestination } from '../../../services/explorerService';
 import { unsplashService, UnsplashPhoto } from '../../../services/unsplashService';
 
-const { height } = Dimensions.get('window');
+const HERO_HEIGHT = 300;
 
 export default function DestinationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { c, accent } = useTheme();
   const [dest, setDest] = useState<ExplorerDestination | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [expModal, setExpModal] = useState<{ visible: boolean; title: string; photos: UnsplashPhoto[]; loading: boolean }>({
-    visible: false, title: '', photos: [], loading: false,
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [expModal, setExpModal] = useState<{
+    visible: boolean;
+    title: string;
+    photos: UnsplashPhoto[];
+    loading: boolean;
+  }>({
+    visible: false,
+    title: '',
+    photos: [],
+    loading: false,
   });
 
   const handleExpPress = async (exp: string) => {
     setExpModal({ visible: true, title: exp, photos: [], loading: true });
     const photos = await unsplashService.searchDestinationPhotos(`${dest?.name || ''} ${exp}`);
-    setExpModal(prev => ({ ...prev, photos, loading: false }));
+    setExpModal((prev) => ({ ...prev, photos, loading: false }));
   };
 
   useEffect(() => {
     loadData();
   }, [id]);
+
+  // Vignettes « Lieux » : 1re photo de chaque expérience (échec silencieux → fond neutre).
+  useEffect(() => {
+    if (!dest) return;
+    let cancelled = false;
+    Promise.all(
+      dest.experiences.slice(0, 6).map(async (exp) => {
+        const photos = await unsplashService.searchDestinationPhotos(`${dest.name} ${exp}`);
+        return [exp, photos[0]?.urls.small] as const;
+      }),
+    )
+      .then((pairs) => {
+        if (cancelled) return;
+        const next: Record<string, string> = {};
+        pairs.forEach(([k, v]) => {
+          if (v) next[k] = v;
+        });
+        setThumbs(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [dest]);
 
   const loadData = async () => {
     if (!id) return;
@@ -46,17 +83,8 @@ export default function DestinationDetailScreen() {
     const { data } = await explorerService.getDestinationById(id);
     if (data) {
       setDest(data);
-      setIsFavorite(data.isFavorite || false);
     }
     setLoading(false);
-  };
-
-  const handleToggleFavorite = async () => {
-    if (!dest) return;
-    const { success, isFavorite: newStatus } = await explorerService.toggleFavorite(dest.id);
-    if (success) {
-      setIsFavorite(newStatus || false);
-    }
   };
 
   const handlePlanTrip = () => {
@@ -64,188 +92,242 @@ export default function DestinationDetailScreen() {
     // Rediriger vers Créer avec le paramètre de destination
     router.replace({
       pathname: '/creer',
-      params: { prefilledDestination: dest.name }
+      params: { prefilledDestination: dest.name },
     } as any);
   };
 
   if (loading) {
     return (
-      <View className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator size="large" color="#FF6B35" />
-      </View>
+      <Screen>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={accent} />
+        </View>
+      </Screen>
     );
   }
 
   if (!dest) {
     return (
-      <View className="flex-1 bg-white items-center justify-center p-10">
-        <Text className="text-gray-500 text-center">Destination introuvable.</Text>
-        <TouchableOpacity className="mt-4" onPress={() => router.back()}>
-          <Text className="text-primary font-bold">Retour</Text>
-        </TouchableOpacity>
-      </View>
+      <Screen>
+        <View className="flex-1 items-center justify-center p-10">
+          <Txt tone="muted" className="text-center mb-6">
+            Destination introuvable.
+          </Txt>
+          <Button
+            label="Retour"
+            variant="outline"
+            small
+            className="px-8"
+            onPress={() => router.back()}
+          />
+        </View>
+      </Screen>
     );
   }
 
+  const month = dest.bestTime
+    ? `En ${dest.bestTime.charAt(0).toLowerCase()}${dest.bestTime.slice(1)}`
+    : 'Meilleure période';
+  const overline = (dest.continent || dest.country || dest.category || '').toUpperCase();
+
   return (
-    <View className="flex-1 bg-white">
-      <StatusBar barStyle="light-content" />
-      
-      {/* Hero Image */}
-      <View className="absolute top-0 w-full h-[60%]">
-        <Image source={{ uri: dest.imageUrl }} className="w-full h-full" />
-        <View className="absolute inset-0 bg-black/30" />
-      </View>
+    <View className="flex-1 bg-v-bg">
+      <StatusBar style="light" />
 
-      {/* Header Buttons */}
-      <SafeAreaView className="flex-row justify-between px-6 pt-2 z-10">
-        <TouchableOpacity 
-          onPress={() => router.back()}
-          className="w-10 h-10 rounded-full bg-white/20 items-center justify-center"
-        >
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        
-        <TouchableOpacity 
-          onPress={handleToggleFavorite}
-          className="w-10 h-10 rounded-full bg-white/20 items-center justify-center"
-        >
-          <Ionicons 
-            name={isFavorite ? "heart" : "heart-outline"} 
-            size={24} 
-            color={isFavorite ? "#FF6B35" : "white"} 
-          />
-        </TouchableOpacity>
-      </SafeAreaView>
-
-      <ScrollView 
-        className="flex-1" 
+      <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: height * 0.4 }}
+        contentContainerStyle={{ paddingBottom: 110 }}
       >
-        <View className="bg-white rounded-t-[40px] px-8 pt-10 pb-32">
-          {/* Title and Category */}
-          <View className="flex-row justify-between items-start mb-6">
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-primary uppercase tracking-widest mb-1">
-                {dest.category}
-              </Text>
-              <Text className="text-[32px] font-bold text-gray-900 leading-tight" style={{ fontFamily: 'PlayfairDisplay_700Bold' }}>
-                {dest.name}
-              </Text>
-              {(dest.country || dest.continent) ? (
-                <View className="flex-row items-center mt-1.5">
-                  <Ionicons name="location-outline" size={13} color="#9CA3AF" />
-                  <Text className="text-gray-400 text-xs ml-1">
-                    {[dest.country, dest.continent].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <View className="bg-orange-50 px-3 py-1 rounded-full border border-orange-100">
-              <Text className="text-primary font-bold">{dest.budgetLevel}</Text>
-            </View>
-          </View>
-
-          {/* Intro description */}
-          <Text className="text-gray-600 text-lg leading-relaxed mb-8 font-body">
-            {dest.description}
-          </Text>
-
-          {/* Stats Badges */}
-          <View className="flex-row justify-between mb-10">
-            <View className="items-center bg-gray-50 rounded-2xl p-4 w-[30%]">
-              <Ionicons name="calendar-outline" size={20} color="#FF6B35" className="mb-2" />
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Meilleur moment</Text>
-              <Text className="text-xs font-bold text-gray-800 text-center">{dest.bestTime}</Text>
-            </View>
-            <View className="items-center bg-gray-50 rounded-2xl p-4 w-[30%]">
-              <Ionicons name="time-outline" size={20} color="#FF6B35" className="mb-2" />
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Durée idéale</Text>
-              <Text className="text-xs font-bold text-gray-800 text-center">{dest.duration}</Text>
-            </View>
-            <View className="items-center bg-gray-50 rounded-2xl p-4 w-[30%]">
-              <Ionicons name="star-outline" size={20} color="#FF6B35" className="mb-2" />
-              <Text className="text-[10px] text-gray-400 font-bold uppercase mb-1">Note globale</Text>
-              <Text className="text-xs font-bold text-gray-800 text-center">4.9/5</Text>
-            </View>
-          </View>
-
-          {/* Top Experiences */}
-          <View className="mb-8">
-            <View className="flex-row justify-between items-center mb-6">
-              <Text className="text-xl font-bold text-gray-900">Top Expériences</Text>
-              <View className="flex-row items-center bg-orange-50 px-3 py-1.5 rounded-full border border-orange-100">
-                <Ionicons name="camera-outline" size={14} color="#FF6B35" />
-                <Text className="text-primary text-xs font-bold ml-1">Appuyez pour les photos</Text>
-              </View>
-            </View>
-            {dest.experiences.map((exp, index) => (
-              <TouchableOpacity
-                key={index}
-                onPress={() => handleExpPress(exp)}
-                activeOpacity={0.75}
-                className="flex-row items-center mb-4 bg-gray-50 p-4 rounded-2xl border border-gray-100"
+        {/* Hero */}
+        <PhotoBackdrop uri={dest.imageUrl} scrim="both" style={{ height: HERO_HEIGHT }}>
+          <View className="flex-1 justify-end" style={{ paddingHorizontal: 22, paddingBottom: 8 }}>
+            {overline ? (
+              <Txt
+                tone="accent"
+                numberOfLines={1}
+                style={{
+                  fontSize: 12,
+                  lineHeight: 16,
+                  fontFamily: fontFamily.bold,
+                  letterSpacing: 1.44,
+                }}
               >
-                <View className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mr-4">
-                  <Text className="text-primary font-bold text-lg">{index + 1}</Text>
-                </View>
-                <Text className="flex-1 text-gray-700 font-medium text-base">{exp}</Text>
-                <Ionicons name="images-outline" size={20} color="#FF6B35" />
-              </TouchableOpacity>
-            ))}
+                {overline}
+              </Txt>
+            ) : null}
+            <Txt
+              accessibilityRole="header"
+              numberOfLines={2}
+              style={{
+                fontSize: 38,
+                lineHeight: 42,
+                fontFamily: fontFamily.extrabold,
+                letterSpacing: -1.14,
+                color: colors.dark.text,
+              }}
+            >
+              {dest.name}
+            </Txt>
           </View>
+        </PhotoBackdrop>
+
+        {/* Carte synthèse */}
+        <View
+          className="bg-v-surface border border-v-border rounded-[22px]"
+          style={{
+            marginTop: 8,
+            marginHorizontal: 16,
+            paddingVertical: 16,
+            paddingHorizontal: 18,
+            gap: 10,
+          }}
+        >
+          <View className="flex-row justify-between items-center">
+            <Txt
+              style={{ fontSize: 15, lineHeight: 20, fontFamily: fontFamily.extrabold }}
+              className="flex-1 mr-3"
+            >
+              {month}
+            </Txt>
+            {dest.duration ? (
+              <Txt style={{ fontSize: 13, lineHeight: 18 }} tone="muted">
+                {dest.duration}
+              </Txt>
+            ) : null}
+          </View>
+          <Txt variant="bodySm" tone="strong" style={{ lineHeight: 21 }}>
+            {dest.description}
+          </Txt>
         </View>
+
+        {/* Lieux */}
+        {dest.experiences.length > 0 ? (
+          <>
+            <Txt
+              variant="section"
+              tone="muted"
+              style={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: 10 }}
+            >
+              Lieux
+            </Txt>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
+            >
+              {dest.experiences.map((exp, index) => (
+                <Pressable
+                  key={index}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${exp}, voir les photos`}
+                  onPress={() => handleExpPress(exp)}
+                  className="active:opacity-80"
+                  style={{ width: 130 }}
+                >
+                  <View
+                    className="bg-v-surface overflow-hidden"
+                    style={{ width: 130, height: 96, borderRadius: 16 }}
+                  >
+                    {thumbs[exp] ? (
+                      <Image
+                        source={{ uri: thumbs[exp] }}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no"
+                        style={{ width: 130, height: 96, resizeMode: 'cover' }}
+                      />
+                    ) : null}
+                  </View>
+                  <Txt
+                    style={{
+                      fontSize: 14,
+                      lineHeight: 19,
+                      fontFamily: fontFamily.bold,
+                      marginTop: 6,
+                    }}
+                    numberOfLines={2}
+                  >
+                    {exp}
+                  </Txt>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
       </ScrollView>
 
-      {/* Modal photos expérience */}
+      {/* Retour sur photo */}
+      <View pointerEvents="box-none" className="absolute" style={{ top: insets.top + 8, left: 18 }}>
+        <PhotoBackButton />
+      </View>
+
+      {/* Modal photos expérience (couleurs en dur : le Modal est hors de l'arbre de variables CSS) */}
       <Modal
         visible={expModal.visible}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setExpModal(prev => ({ ...prev, visible: false }))}
+        onRequestClose={() => setExpModal((prev) => ({ ...prev, visible: false }))}
       >
-        <View className="flex-1 bg-white">
-          {/* Header modal */}
-          <View className="flex-row items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100">
-            <Text className="text-lg font-bold text-gray-900 flex-1 mr-4" numberOfLines={2}>
+        <View style={{ flex: 1, backgroundColor: c.bg }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingTop: 20,
+              paddingBottom: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: c.border,
+            }}
+          >
+            <Txt variant="pageTitle" className="flex-1 mr-4" numberOfLines={2}>
               {expModal.title}
-            </Text>
-            <TouchableOpacity
-              onPress={() => setExpModal(prev => ({ ...prev, visible: false }))}
-              className="w-9 h-9 rounded-full bg-gray-100 items-center justify-center"
+            </Txt>
+            <IconButton
+              accessibilityLabel="Fermer"
+              onPress={() => setExpModal((prev) => ({ ...prev, visible: false }))}
             >
-              <Ionicons name="close" size={20} color="#374151" />
-            </TouchableOpacity>
+              <X size={20} color={c.text} />
+            </IconButton>
           </View>
 
           {expModal.loading ? (
             <View className="flex-1 items-center justify-center">
-              <ActivityIndicator size="large" color="#FF6B35" />
-              <Text className="text-gray-400 mt-3">Chargement des photos…</Text>
+              <ActivityIndicator size="large" color={accent} />
+              <Txt tone="muted" className="mt-3">
+                Chargement des photos…
+              </Txt>
             </View>
           ) : expModal.photos.length === 0 ? (
             <View className="flex-1 items-center justify-center px-10">
-              <Ionicons name="images-outline" size={56} color="#D1D5DB" />
-              <Text className="text-gray-400 mt-4 text-center">Aucune photo disponible pour cette expérience</Text>
+              <ImagesSquare size={56} color={c.textFaint} />
+              <Txt tone="muted" className="mt-4 text-center">
+                Aucune photo disponible pour cette expérience
+              </Txt>
             </View>
           ) : (
             <FlatList
               data={expModal.photos}
-              keyExtractor={item => item.id}
+              keyExtractor={(item) => item.id}
               numColumns={2}
               contentContainerStyle={{ padding: 12 }}
               columnWrapperStyle={{ gap: 8, marginBottom: 8 }}
               renderItem={({ item }) => (
-                <View className="flex-1">
+                <View style={{ flex: 1 }}>
                   <Image
                     source={{ uri: item.urls.regular }}
-                    style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }}
-                    className="bg-gray-200"
+                    accessibilityLabel={`Photo de ${expModal.title}, par ${item.user.name}`}
+                    style={{
+                      width: '100%',
+                      aspectRatio: 1,
+                      borderRadius: 16,
+                      backgroundColor: c.surface,
+                      resizeMode: 'cover',
+                    }}
                   />
-                  <Text className="text-gray-400 text-[10px] mt-1 ml-1" numberOfLines={1}>
+                  <Txt variant="meta" tone="faint" className="mt-1 ml-1" numberOfLines={1}>
                     © {item.user.name}
-                  </Text>
+                  </Txt>
                 </View>
               )}
             />
@@ -253,19 +335,7 @@ export default function DestinationDetailScreen() {
         </View>
       </Modal>
 
-      {/* Footer CTA */}
-      <View
-        className="absolute bottom-0 w-full px-8 pb-10 pt-5 border-t border-gray-100"
-        style={{ backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
-      >
-        <TouchableOpacity 
-          className="bg-primary h-16 rounded-full flex-row items-center justify-center shadow-lg shadow-primary/30"
-          onPress={handlePlanTrip}
-        >
-          <Text className="text-white font-bold text-lg mr-2">Planifier ce voyage avec KIKO</Text>
-          <Ionicons name="arrow-forward" size={20} color="white" />
-        </TouchableOpacity>
-      </View>
+      <FloatingCta label="Créer mon carnet avec KIKO" onPress={handlePlanTrip} />
     </View>
   );
 }
