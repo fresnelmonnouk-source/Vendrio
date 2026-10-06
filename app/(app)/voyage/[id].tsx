@@ -1,36 +1,42 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Alert, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, Pressable, Image, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import {
+  CalendarBlank, Clock, Users, Wallet, ShieldCheck, CloudCheck, Airplane, CaretRight,
+  FileText, ListChecks, Ticket, ChatCircleDots, IdentificationCard, FirstAidKit, Phone,
+  UploadSimple, ChartBar, ChartPie, Check,
+} from 'phosphor-react-native';
+import type { Icon } from 'phosphor-react-native';
 import { supabase } from '../../../services/supabase';
 import { Voyage } from '../../../types/voyage';
 import { passportService } from '../../../services/passportService';
 import { PassportData } from '../../../types/passport';
+import { Screen, Txt, Button, BackButton, useTheme } from '../../../components/ui';
+import { CheckRow } from '../../../components/trip/CheckRow';
+import { Chip } from '../../../components/trip/Chip';
+import { diffDays, fmtDay as fmt, fmtRange, onPhoto, plural } from '../../../components/trip/format';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1488085061387-422e29b40080?q=80&w=800&auto=format&fit=crop';
 
-const STATUS_LABELS: Record<string, { label: string; bg: string }> = {
-  draft:     { label: 'Brouillon',        bg: '#6B7280' },
-  preparing: { label: 'En préparation',   bg: '#FF6B35' },
-  active:    { label: 'En cours',          bg: '#10B981' },
-  completed: { label: 'Terminé',           bg: '#3B82F6' },
-  cancelled: { label: 'Annulé',            bg: '#EF4444' },
+const STATUS_LABELS: Record<string, string> = {
+  draft: 'Brouillon',
+  preparing: 'En préparation',
+  active: 'En cours',
+  completed: 'Terminé',
+  cancelled: 'Annulé',
 };
 
 const VOYAGE_TYPE_LABELS: Record<string, string> = {
   solo: 'Solo', couple: 'Couple', family: 'Famille', friends: 'Amis',
 };
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-const diffDays = (a: string, b: string) => Math.ceil((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
-
 type Tab = 'vue_ensemble' | 'itineraire' | 'budget' | 'docs';
 
 export default function VoyageDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { accent, accentText, c } = useTheme();
 
   const [activeTab, setActiveTab] = useState<Tab>('vue_ensemble');
   const [voyage, setVoyage] = useState<Voyage | null>(null);
@@ -81,439 +87,414 @@ export default function VoyageDetailScreen() {
     load();
   }, [id]);
 
+  const daysUntil = voyage ? diffDays(new Date().toISOString(), voyage.startDate) : 0;
+
+  // ── Sous-composants de présentation ─────────────────────────────
+
+  const InfoTile = ({ icon: IconCmp, label, value, tint }: { icon: Icon; label: string; value: string; tint?: string }) => (
+    <View
+      accessible
+      accessibilityLabel={`${label} : ${value}`}
+      className="w-[48.5%] mb-3 rounded-[20px] border border-v-border bg-v-surface p-4"
+    >
+      <IconCmp size={22} color={tint ?? accent} weight="regular" />
+      <Txt variant="meta" tone="muted" className="mt-3">
+        {label}
+      </Txt>
+      <Txt variant="rowTitle" className="mt-0.5">
+        {value}
+      </Txt>
+    </View>
+  );
+
+  const QuickAction = ({
+    icon: IconCmp, label, onPress, badge,
+  }: { icon: Icon; label: string; onPress: () => void; badge?: number }) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${label}, ${badge} non lus` : label}
+      onPress={onPress}
+      className="flex-1 min-h-[88px] rounded-[20px] border border-v-border bg-v-surface items-center justify-center px-1 active:opacity-80"
+    >
+      <View>
+        <IconCmp size={22} color={accent} weight="regular" />
+        {badge ? (
+          <View className="absolute -top-2 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-v-accent items-center justify-center">
+            <Txt variant="badge" tone="onaccent">
+              {badge}
+            </Txt>
+          </View>
+        ) : null}
+      </View>
+      <Txt variant="label" className="mt-2 text-center" numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+
+  const LinkCard = ({
+    icon: IconCmp, title, subtitle, onPress, trailing,
+  }: { icon: Icon; title: string; subtitle: string; onPress: () => void; trailing?: React.ReactNode }) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${subtitle}`}
+      onPress={onPress}
+      className="mb-3 min-h-[72px] flex-row items-center rounded-[20px] border border-v-border bg-v-surface p-4 active:opacity-80"
+    >
+      <View className="w-[44px] h-[44px] rounded-[14px] bg-v-accent-tint items-center justify-center mr-4">
+        <IconCmp size={22} color={accent} weight="regular" />
+      </View>
+      <View className="flex-1">
+        <View className="flex-row items-center">
+          <Txt variant="rowTitle">{title}</Txt>
+          {trailing}
+        </View>
+        <Txt variant="bodySm" tone="muted" className="mt-0.5">
+          {subtitle}
+        </Txt>
+      </View>
+      <CaretRight size={18} color={c.textFaint} weight="regular" />
+    </Pressable>
+  );
+
   const renderTabVueEnsemble = () => (
-    <View className="px-6 py-4">
-      {/* Grille 2x3 Infos */}
-      <View className="flex-row flex-wrap justify-between mb-8">
-        <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <View className="mb-4">
-            <Ionicons name="calendar-outline" size={20} color="#FF6B35" />
-          </View>
-          <Text className="text-gray-500 text-xs font-medium">Dates</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">
-            {voyage ? `${fmt(voyage.startDate)} - ${fmt(voyage.endDate)}` : '—'}
-          </Text>
-        </View>
-        <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <View className="mb-4">
-            <Ionicons name="time-outline" size={20} color="#FF6B35" />
-          </View>
-          <Text className="text-gray-500 text-xs font-medium">Durée</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">
-            {voyage ? `${diffDays(voyage.startDate, voyage.endDate)} jours` : '—'}
-          </Text>
-        </View>
-        <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <View className="mb-4">
-            <Ionicons name="people-outline" size={20} color="#FF6B35" />
-          </View>
-          <Text className="text-gray-500 text-xs font-medium">Voyageurs</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">
-            {voyage ? `${voyage.travelerCount} (${VOYAGE_TYPE_LABELS[voyage.voyageType] ?? voyage.voyageType})` : '—'}
-          </Text>
-        </View>
-        <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-4">
-          <View className="mb-4">
-            <Ionicons name="wallet-outline" size={20} color="#FF6B35" />
-          </View>
-          <Text className="text-gray-500 text-xs font-medium">Budget Est.</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">
-            {budgetTotal > 0 ? `${budgetTotal.toLocaleString('fr-FR')} €` : '—'}
-          </Text>
-        </View>
-        <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-          <View className="mb-4">
-            <Ionicons name="shield-checkmark-outline" size={20} color="#10B981" />
-          </View>
-          <Text className="text-gray-500 text-xs font-medium">Assurance</Text>
-          <Text className="text-gray-800 font-bold mt-1 text-sm">Chapka ✓</Text>
-        </View>
-        <View className="w-[48%] bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex-row items-center">
-          <Ionicons name="cloud-offline-outline" size={20} color="#10B981" />
-          <View className="ml-2 flex-1">
-            <Text className="text-green-600 font-bold text-xs">Hors ligne ✓</Text>
-          </View>
-        </View>
+    <View className="px-4 pt-4">
+      {/* Raccourcis (maquette) */}
+      <View className="flex-row mb-5" style={{ gap: 8 }}>
+        <QuickAction icon={FileText} label="Documents" onPress={() => setActiveTab('docs')} />
+        <QuickAction
+          icon={ListChecks}
+          label="Checklist"
+          badge={pretripUnread}
+          onPress={() => router.push(`/pretrip/${id}`)}
+        />
+        <QuickAction
+          icon={Ticket}
+          label="Vols"
+          onPress={() => router.push({ pathname: '/vols', params: { voyageId: id } } as any)}
+        />
+        <QuickAction icon={ChatCircleDots} label="Assistance" onPress={() => router.push(`/bot-voyage/${id}`)} />
       </View>
 
-      {/* Checklist interactive */}
-      <View className="mb-8">
-        <Text className="font-bold text-gray-800 text-lg mb-4">À faire avant le départ</Text>
-        <View className="bg-white rounded-2xl border border-gray-100 p-2 shadow-sm">
-          <TouchableOpacity className="flex-row items-center p-3 border-b border-gray-50">
-            <Ionicons name="checkbox" size={24} color="#FF6B35" />
-            <Text className="text-gray-800 font-medium ml-3 line-through opacity-70">
-              Valider le programme IA
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity className="flex-row items-center p-3 border-b border-gray-50">
-            <Ionicons name="square-outline" size={24} color="#9CA3AF" />
-            <Text className="text-gray-800 font-medium ml-3">Réserver les billets d'avion</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="flex-row items-center p-3 border-b border-gray-50"
-            onPress={() => router.push(`/passeport/${id}` as any)}
-          >
-            <Ionicons name="square-outline" size={24} color="#9CA3AF" />
-            <Text className="text-gray-800 font-medium ml-3">Scanner le passeport</Text>
-            <View className="ml-auto bg-orange-100 px-2 py-1 rounded">
-              <Text className="text-primary text-xs font-bold">Important</Text>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity className="flex-row items-center p-3">
-            <Ionicons name="square-outline" size={24} color="#9CA3AF" />
-            <Text className="text-gray-800 font-medium ml-3">Uploader les vouchers hôtels</Text>
-          </TouchableOpacity>
-        </View>
+      {/* Grille d'infos */}
+      <View className="flex-row flex-wrap justify-between">
+        <InfoTile icon={CalendarBlank} label="Dates" value={voyage ? fmtRange(voyage.startDate, voyage.endDate) : '—'} />
+        <InfoTile icon={Clock} label="Durée" value={voyage ? `${diffDays(voyage.startDate, voyage.endDate)} jours` : '—'} />
+        <InfoTile
+          icon={Users}
+          label="Voyageurs"
+          value={voyage ? `${voyage.travelerCount} (${VOYAGE_TYPE_LABELS[voyage.voyageType] ?? voyage.voyageType})` : '—'}
+        />
+        <InfoTile icon={Wallet} label="Budget est." value={budgetTotal > 0 ? `${budgetTotal.toLocaleString('fr-FR')} €` : '—'} />
+        <InfoTile icon={ShieldCheck} label="Assurance" value="Chapka ✓" />
+        <InfoTile icon={CloudCheck} label="Mode hors ligne" value="Activé ✓" />
       </View>
 
-      {/* ── PreTrip Banner ── */}
-      <TouchableOpacity
-        className="mb-6 rounded-2xl overflow-hidden"
-        onPress={() => router.push(`/pretrip/${id}`)}
-        activeOpacity={0.85}
-      >
-        <LinearGradient
-          colors={['#FF6B35', '#FF8C5A']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          className="p-5"
-        >
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1">
-              <View className="flex-row items-center mb-1">
-                {pretripUnread > 0 && (
-                  <View className="bg-white/30 w-5 h-5 rounded-full items-center justify-center mr-2">
-                    <Text className="text-white font-bold text-xs">{pretripUnread}</Text>
-                  </View>
-                )}
-                <Text className="text-white/80 text-xs font-bold uppercase tracking-widest">
-                  {pretripUnread > 0 ? 'Non lus' : 'Messages'}
-                </Text>
-              </View>
-              <Text className="text-white font-bold text-lg">Messages Avant Départ</Text>
-              <Text className="text-white/80 text-sm mt-0.5">
-                J-14 à J-1 · Conseils personnalisés
-              </Text>
-            </View>
-            <View className="bg-white/20 w-12 h-12 rounded-full items-center justify-center ml-4">
-              <Ionicons name="mail" size={24} color="white" />
-            </View>
-          </View>
-        </LinearGradient>
-      </TouchableOpacity>
+      {/* Checklist */}
+      <Txt variant="section" tone="faint" className="mt-4 mb-3 px-1">
+        À faire avant le départ
+      </Txt>
+      <View style={{ gap: 8 }} className="mb-6">
+        <CheckRow label="Valider le programme IA" done />
+        <CheckRow label="Réserver les billets d'avion" done={false} />
+        <CheckRow
+          label="Scanner le passeport"
+          done={false}
+          onPress={() => router.push(`/passeport/${id}` as any)}
+          trailing={<CaretRight size={16} color={accent} weight="bold" />}
+        />
+        <CheckRow label="Uploader les vouchers hôtels" done={false} />
+      </View>
 
-      {/* ── Passeport Card ── */}
-      <TouchableOpacity
-        className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6 flex-row items-center"
+      {/* Passeport */}
+      <LinkCard
+        icon={IdentificationCard}
+        title="Passeport"
+        subtitle={
+          passport
+            ? `${passport.firstName.toUpperCase()} ${passport.lastName.toUpperCase()} · Expire ${fmt(passport.expiryDate)}`
+            : 'Non scanné — appuyez pour scanner'
+        }
         onPress={() => router.push(`/passeport/${id}`)}
-        activeOpacity={0.8}
-      >
-        <View className="bg-green-100 w-12 h-12 rounded-full items-center justify-center mr-4">
-          <Ionicons name="id-card-outline" size={24} color="#10B981" />
-        </View>
-        <View className="flex-1">
-          <View className="flex-row items-center">
-            <Text className="font-bold text-gray-800 text-base">Passeport</Text>
-            {passport?.isValid && (
-              <View className="bg-green-100 px-2 py-0.5 rounded-full ml-2">
-                <Text className="text-green-700 font-bold text-xs">Valide ✓</Text>
-              </View>
-            )}
-          </View>
-          <Text className="text-gray-500 text-sm mt-0.5">
-            {passport
-              ? `${passport.firstName.toUpperCase()} ${passport.lastName.toUpperCase()} · Expire ${fmt(passport.expiryDate)}`
-              : 'Non scanné — appuyez pour scanner'}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
-      </TouchableOpacity>
+        trailing={
+          passport?.isValid ? (
+            <View className="ml-2 px-2 py-0.5 rounded-full bg-v-accent-tint">
+              <Txt variant="badge" tone="accent">
+                Valide
+              </Txt>
+            </View>
+          ) : null
+        }
+      />
 
-      {/* ── Bot Voyage ── */}
-      <TouchableOpacity
-        className="bg-white rounded-2xl border border-orange-100 shadow-sm p-4 mb-6 flex-row items-center"
-        onPress={() => router.push(`/bot-voyage/${id}`)}
-        activeOpacity={0.8}
-      >
-        <View className="bg-orange-100 w-12 h-12 rounded-full items-center justify-center mr-4">
-          <Ionicons name="chatbubble-ellipses" size={22} color="#FF6B35" />
+      {/* Vols */}
+      <View className="flex-row items-center justify-between mt-3 mb-3">
+        <Txt variant="section" tone="faint" className="px-1">
+          Vos vols
+        </Txt>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Réserver un vol"
+          className="min-h-[44px] justify-center active:opacity-70"
+          onPress={() => router.push({ pathname: '/vols', params: { voyageId: id } } as any)}
+        >
+          <Txt variant="label" tone="accent">
+            Réserver +
+          </Txt>
+        </Pressable>
+      </View>
+      {flightBookings.length === 0 ? (
+        <View className="rounded-[20px] border border-dashed border-v-outline min-h-[72px] flex-row items-center justify-center mb-6 px-4">
+          <Airplane size={22} color={c.textFaint} weight="regular" />
+          <Txt variant="bodySm" tone="muted" className="ml-2">
+            Aucun vol enregistré
+          </Txt>
         </View>
-        <View className="flex-1">
-          <Text className="font-bold text-gray-800 text-base">Assistant Voyage</Text>
-          <Text className="text-gray-500 text-sm mt-0.5">
-            Questions sur votre programme, transports, restaurants…
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
-      </TouchableOpacity>
-
-      {/* Infos Vols */}
-      <View className="mb-8">
-        <View className="flex-row items-center justify-between mb-4">
-          <Text className="font-bold text-gray-800 text-lg">Vos Vols</Text>
-          <TouchableOpacity onPress={() => router.push({ pathname: '/vols', params: { voyageId: id } } as any)}>
-            <Text className="text-primary font-bold">Réserver +</Text>
-          </TouchableOpacity>
-        </View>
-        {flightBookings.length === 0 ? (
-          <View className="bg-white rounded-2xl border-dashed border-2 border-gray-200 p-4 flex-row justify-center items-center py-8">
-            <Ionicons name="airplane-outline" size={24} color="#9CA3AF" />
-            <Text className="text-gray-500 font-medium ml-2">Aucun vol enregistré</Text>
-          </View>
-        ) : (
-          flightBookings.map((b) => (
-            <TouchableOpacity
+      ) : (
+        <View className="mb-3">
+          {flightBookings.map((b) => (
+            <Pressable
               key={b.id}
-              className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-3 flex-row items-center"
+              accessibilityRole="button"
+              accessibilityLabel={`Vol ${b.origin} vers ${b.destination}, confirmé`}
+              className="mb-3 min-h-[72px] flex-row items-center rounded-[20px] border border-v-border bg-v-surface p-4 active:opacity-80"
               onPress={() => router.push({ pathname: '/ticket', params: { bookingId: b.id } } as any)}
             >
-              <View className="bg-orange-100 w-10 h-10 rounded-full items-center justify-center mr-3">
-                <Ionicons name="airplane" size={18} color="#FF6B35" />
+              <View className="w-[44px] h-[44px] rounded-[14px] bg-v-accent-tint items-center justify-center mr-4">
+                <Airplane size={22} color={accent} weight="fill" />
               </View>
               <View className="flex-1">
-                <Text className="font-bold text-gray-800">{b.origin} → {b.destination}</Text>
-                <Text className="text-gray-500 text-xs mt-0.5">
-                  {b.departureAt ? new Date(b.departureAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                  {' · '}{b.totalAmount} {b.currency}
-                </Text>
+                <Txt variant="rowTitle">
+                  {b.origin} → {b.destination}
+                </Txt>
+                <Txt variant="bodySm" tone="muted" className="mt-0.5">
+                  {b.departureAt
+                    ? new Date(b.departureAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : '—'}
+                  {' · '}
+                  {b.totalAmount} {b.currency}
+                </Txt>
               </View>
-              <View className="bg-green-100 px-2 py-1 rounded-full">
-                <Text className="text-green-700 font-bold text-xs">Confirmé ✓</Text>
-              </View>
-            </TouchableOpacity>
-          ))
-        )}
-      </View>
-
-      {/* Contacts Urgence */}
-      <View className="mb-6">
-        <Text className="font-bold text-gray-800 text-lg mb-4">Contacts d'urgence</Text>
-        <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex-row items-center justify-between">
-          <View className="flex-row items-center">
-            <View className="bg-red-100 w-10 h-10 rounded-full items-center justify-center mr-3">
-              <Ionicons name="medkit" size={20} color="#EF4444" />
-            </View>
-            <View>
-              <Text className="font-bold text-gray-800">Urgences {voyage?.destination ?? ''}</Text>
-              <Text className="text-gray-500 text-sm">Ambulance : 119</Text>
-            </View>
-          </View>
-          <TouchableOpacity className="bg-red-50 p-2 rounded-full">
-            <Ionicons name="call" size={20} color="#EF4444" />
-          </TouchableOpacity>
+              <Txt variant="label" tone="accent">
+                Confirmé
+              </Txt>
+            </Pressable>
+          ))}
         </View>
+      )}
+
+      {/* Contacts d'urgence */}
+      <Txt variant="section" tone="faint" className="mb-3 px-1">
+        Contacts d'urgence
+      </Txt>
+      <View className="mb-6 min-h-[72px] flex-row items-center rounded-[20px] border border-v-border bg-v-surface p-4">
+        <View className="w-[44px] h-[44px] rounded-[14px] bg-v-danger-bg items-center justify-center mr-4">
+          <FirstAidKit size={22} color={c.dangerText} weight="regular" />
+        </View>
+        <View className="flex-1">
+          <Txt variant="rowTitle">Urgences {voyage?.destination ?? ''}</Txt>
+          <Txt variant="bodySm" tone="muted">
+            Ambulance : 119
+          </Txt>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Appeler les urgences"
+          className="w-[44px] h-[44px] rounded-full bg-v-danger-bg items-center justify-center active:opacity-70"
+        >
+          <Phone size={20} color={c.dangerText} weight="fill" />
+        </Pressable>
       </View>
     </View>
   );
 
   const renderTabDocs = () => (
-    <View className="px-6 py-4">
-      <View className="bg-green-50 p-4 rounded-xl border border-green-200 mb-6 flex-row items-center">
-        <Ionicons name="checkmark-circle" size={24} color="#10B981" />
+    <View className="px-4 pt-4">
+      <View className="flex-row items-center rounded-[16px] border border-v-accent bg-v-accent-tint px-4 py-3 mb-5">
+        <CloudCheck size={22} color={accent} weight="regular" />
         <View className="ml-3 flex-1">
-          <Text className="text-green-800 font-bold">Mode hors ligne activé</Text>
-          <Text className="text-green-700 text-xs mt-1">
+          <Txt variant="rowTitle">Mode hors ligne activé</Txt>
+          <Txt variant="meta" tone="muted" className="mt-0.5">
             Ces documents sont accessibles sans connexion internet.
-          </Text>
+          </Txt>
         </View>
       </View>
 
-      <TouchableOpacity
-        className="border-2 border-dashed border-gray-300 rounded-2xl p-6 items-center justify-center mb-6 bg-gray-50"
-        onPress={() =>
-          Alert.alert("L'upload de documents sera disponible dans la prochaine version.")
-        }
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Uploader un document. Billets, réservations, visas, PDF ou images"
+        className="rounded-[20px] border border-dashed border-v-outline p-6 items-center justify-center mb-6 active:opacity-80"
+        onPress={() => Alert.alert("L'upload de documents sera disponible dans la prochaine version.")}
       >
-        <View className="bg-white p-3 rounded-full mb-3 shadow-sm">
-          <Ionicons name="cloud-upload-outline" size={28} color="#FF6B35" />
+        <View className="w-[48px] h-[48px] rounded-full bg-v-accent-tint items-center justify-center mb-3">
+          <UploadSimple size={24} color={accent} weight="regular" />
         </View>
-        <Text className="text-gray-800 font-bold">Uploader un document</Text>
-        <Text className="text-gray-500 text-sm mt-1">
+        <Txt variant="rowTitle">Uploader un document</Txt>
+        <Txt variant="bodySm" tone="muted" className="mt-1 text-center">
           Billets, réservations, visas (PDF ou images)
-        </Text>
-      </TouchableOpacity>
+        </Txt>
+      </Pressable>
 
-      <Text className="font-bold text-gray-800 text-lg mb-4">Vos documents</Text>
-
-      <View className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-4">
-        <TouchableOpacity className="flex-row items-center p-4 border-b border-gray-50">
-          <View className="bg-orange-100 p-3 rounded-xl mr-4">
-            <Ionicons name="document-text" size={24} color="#FF6B35" />
-          </View>
-          <View className="flex-1">
-            <Text className="font-bold text-gray-800">Programme TravelFlow</Text>
-            <Text className="text-gray-500 text-xs mt-1">Généré le 12 Avril • PDF</Text>
-          </View>
-          <Ionicons name="cloud-done" size={20} color="#10B981" />
-        </TouchableOpacity>
-      </View>
+      <Txt variant="section" tone="faint" className="mb-3 px-1">
+        Vos documents
+      </Txt>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Programme TravelFlow, généré le 12 avril, PDF, disponible hors ligne"
+        className="mb-4 min-h-[72px] flex-row items-center rounded-[20px] border border-v-border bg-v-surface p-4 active:opacity-80"
+      >
+        <View className="w-[44px] h-[44px] rounded-[14px] bg-v-accent-tint items-center justify-center mr-4">
+          <FileText size={22} color={accent} weight="regular" />
+        </View>
+        <View className="flex-1">
+          <Txt variant="rowTitle">Programme TravelFlow</Txt>
+          <Txt variant="meta" tone="muted" className="mt-0.5">
+            Généré le 12 Avril • PDF
+          </Txt>
+        </View>
+        <CloudCheck size={20} color={accent} weight="fill" />
+      </Pressable>
     </View>
   );
 
-  return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {/* Header Immersif */}
-      <View className="h-64 relative bg-gray-900">
-        <Image
-          source={{ uri: voyage?.imageUrl || FALLBACK_IMAGE }}
-          className="w-full h-full absolute opacity-70"
-          resizeMode="cover"
-        />
-        <LinearGradient
-          colors={['rgba(0,0,0,0.5)', 'transparent', 'rgba(0,0,0,0.8)']}
-          className="absolute inset-0"
-        />
-        <SafeAreaView className="flex-1 justify-between p-6">
-          <TouchableOpacity
-            className="w-10 h-10 bg-white/20 rounded-full items-center justify-center backdrop-blur-md"
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={24} color="white" />
-          </TouchableOpacity>
-          <View>
-            <View className="flex-row items-center mb-2">
-              {voyage && diffDays(new Date().toISOString(), voyage.startDate) > 0 && (
-                <View className="bg-white/20 px-2 py-1 rounded backdrop-blur-md flex-row items-center">
-                  <Ionicons name="time" size={14} color="white" />
-                  <Text className="text-white font-bold ml-1 text-xs">J-{diffDays(new Date().toISOString(), voyage.startDate)}</Text>
-                </View>
-              )}
-              {voyage && (
-                <View className="px-2 py-1 rounded ml-2" style={{ backgroundColor: STATUS_LABELS[voyage.status]?.bg ?? '#6B7280' }}>
-                  <Text className="text-white font-bold text-xs">{STATUS_LABELS[voyage.status]?.label ?? voyage.status}</Text>
-                </View>
-              )}
-            </View>
-            <Text className="font-bold text-white text-3xl mb-1">{voyage?.title ?? '...'}</Text>
-            <Text className="text-gray-200 font-medium">{voyage?.destination ?? ''}</Text>
+  const renderTabBudget = () => (
+    <View className="px-4 pt-4">
+      {loadingVoyage ? (
+        <ActivityIndicator color={accent} className="mt-10" />
+      ) : budgetTotal > 0 ? (
+        <>
+          <View className="bg-v-accent-tint rounded-[24px] p-6 mb-4 items-center border border-v-accent">
+            <Txt variant="bodySm" tone="muted" className="mb-1">
+              Budget total estimé
+            </Txt>
+            <Txt variant="h1Hero">{budgetTotal} €</Txt>
+            {voyage ? (
+              <Txt variant="bodySm" tone="muted" className="mt-1">
+                {voyage.destination}
+              </Txt>
+            ) : null}
           </View>
-        </SafeAreaView>
-      </View>
-
-      {/* Barre de progression 4 étapes */}
-      <View className="bg-white px-6 py-4 border-b border-gray-100 flex-row justify-between items-center relative">
-        {/* Ligne de fond */}
-        <View className="absolute top-8 left-10 right-10 h-1 bg-gray-100 -z-10" />
-
-        {/* Étapes */}
-        <View className="items-center z-10 w-1/4">
-          <View className="w-8 h-8 rounded-full bg-green-500 items-center justify-center mb-1">
-            <Ionicons name="checkmark" size={16} color="white" />
-          </View>
-          <Text className="text-xs font-bold text-gray-800">Programme</Text>
-        </View>
-        <View className="items-center z-10 w-1/4">
-          <View className={`w-8 h-8 rounded-full items-center justify-center mb-1 ${flightBookings.length > 0 ? 'bg-green-500' : 'bg-primary'}`}>
-            {flightBookings.length > 0
-              ? <Ionicons name="checkmark" size={16} color="white" />
-              : <Text className="text-white font-bold text-xs">2</Text>}
-          </View>
-          <Text className={`text-xs font-bold ${flightBookings.length > 0 ? 'text-green-600' : 'text-primary'}`}>Réservations</Text>
-        </View>
-        <View className="items-center z-10 w-1/4">
-          <View className="w-8 h-8 rounded-full bg-white border-2 border-gray-200 items-center justify-center mb-1">
-            <Text className="text-gray-400 font-bold text-xs">3</Text>
-          </View>
-          <Text className="text-xs font-medium text-gray-400">Documents</Text>
-        </View>
-        <View className="items-center z-10 w-1/4">
-          <View className="w-8 h-8 rounded-full bg-white border-2 border-gray-200 items-center justify-center mb-1">
-            <Text className="text-gray-400 font-bold text-xs">4</Text>
-          </View>
-          <Text className="text-xs font-medium text-gray-400">Voyage</Text>
-        </View>
-      </View>
-
-      {/* Custom Tabs */}
-      <View className="flex-row border-b border-gray-100 bg-white shadow-sm z-10">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
-          <TouchableOpacity
-            className={`px-6 py-4 items-center border-b-2 ${activeTab === 'vue_ensemble' ? 'border-primary' : 'border-transparent'}`}
-            onPress={() => setActiveTab('vue_ensemble')}
-          >
-            <Text
-              className={`font-bold ${activeTab === 'vue_ensemble' ? 'text-primary' : 'text-gray-500'}`}
-            >
-              Vue d'ensemble
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className={`px-6 py-4 items-center border-b-2 ${activeTab === 'itineraire' ? 'border-primary' : 'border-transparent'}`}
+          <LinkCard
+            icon={ChartBar}
+            title="Détail par jour"
+            subtitle="Budget jour par jour et activités"
             onPress={() => router.push(`/programme/${programmeId ?? id}` as any)}
-          >
-            <Text className="font-bold text-gray-500">Itinéraire</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className={`px-6 py-4 items-center border-b-2 ${activeTab === 'budget' ? 'border-primary' : 'border-transparent'}`}
-            onPress={() => setActiveTab('budget')}
-          >
-            <Text
-              className={`font-bold ${activeTab === 'budget' ? 'text-primary' : 'text-gray-500'}`}
-            >
-              Budget
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className={`px-6 py-4 items-center border-b-2 ${activeTab === 'docs' ? 'border-primary' : 'border-transparent'}`}
-            onPress={() => setActiveTab('docs')}
-          >
-            <Text
-              className={`font-bold ${activeTab === 'docs' ? 'text-primary' : 'text-gray-500'}`}
-            >
-              Docs
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </View>
+          />
+        </>
+      ) : (
+        <View className="items-center py-14">
+          <ChartPie size={48} color={c.textFaint} weight="regular" />
+          <Txt variant="body" tone="muted" className="mt-4 mb-6 text-center">
+            Aucun programme généré pour ce voyage.
+          </Txt>
+          <Button label="Créer un itinéraire" className="px-8" onPress={() => router.push('/creer' as any)} />
+        </View>
+      )}
+    </View>
+  );
 
-      {/* Content */}
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {activeTab === 'vue_ensemble' && renderTabVueEnsemble()}
-        {activeTab === 'budget' && (
-          <View className="p-6">
-            {loadingVoyage ? (
-              <ActivityIndicator color="#FF6B35" className="mt-10" />
-            ) : budgetTotal > 0 ? (
-              <>
-                <View className="bg-orange-50 rounded-3xl p-6 mb-5 items-center border border-orange-100">
-                  <Text className="text-gray-500 font-medium mb-1">Budget total estimé</Text>
-                  <Text className="text-4xl font-bold text-gray-900">{budgetTotal} €</Text>
-                  {voyage && (
-                    <Text className="text-gray-400 text-sm mt-1">{voyage.destination}</Text>
-                  )}
-                </View>
-                <TouchableOpacity
-                  className="bg-white border border-gray-100 rounded-2xl p-4 flex-row items-center shadow-sm"
-                  onPress={() => router.push(`/programme/${programmeId ?? id}` as any)}
-                >
-                  <Ionicons name="bar-chart-outline" size={22} color="#FF6B35" />
-                  <View className="ml-3 flex-1">
-                    <Text className="font-bold text-gray-800">Détail par jour</Text>
-                    <Text className="text-gray-500 text-sm">Budget jour par jour et activités</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
-                </TouchableOpacity>
-              </>
-            ) : (
-              <View className="items-center py-16">
-                <Ionicons name="pie-chart-outline" size={48} color="#D1D5DB" />
-                <Text className="text-gray-400 mt-4 text-center font-medium">
-                  Aucun programme généré pour ce voyage.
-                </Text>
-                <TouchableOpacity
-                  className="mt-6 bg-primary px-6 py-3 rounded-full"
-                  onPress={() => router.push('/creer' as any)}
-                >
-                  <Text className="text-white font-bold">Créer un itinéraire</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+  const tabs: { key: Tab; label: string; onPress: () => void }[] = [
+    { key: 'vue_ensemble', label: "Vue d'ensemble", onPress: () => setActiveTab('vue_ensemble') },
+    { key: 'itineraire', label: 'Itinéraire', onPress: () => router.push(`/programme/${programmeId ?? id}` as any) },
+    { key: 'budget', label: 'Budget', onPress: () => setActiveTab('budget') },
+    { key: 'docs', label: 'Docs', onPress: () => setActiveTab('docs') },
+  ];
+
+  const step2Done = flightBookings.length > 0;
+  const steps: { label: string; state: 'done' | 'current' | 'todo' }[] = [
+    { label: 'Programme', state: 'done' },
+    { label: 'Réservations', state: step2Done ? 'done' : 'current' },
+    { label: 'Documents', state: 'todo' },
+    { label: 'Voyage', state: 'todo' },
+  ];
+
+  return (
+    <Screen>
+      <ScrollView showsVerticalScrollIndicator={false} stickyHeaderIndices={[2]}>
+        {/* Hero immersif */}
+        <View style={{ height: 248 }}>
+          <Image
+            source={{ uri: voyage?.imageUrl || FALLBACK_IMAGE }}
+            style={{ width: '100%', height: 248, resizeMode: 'cover' }}
+          />
+          <LinearGradient
+            colors={['rgba(14,15,18,0.45)', 'rgba(14,15,18,0.05)', 'rgba(14,15,18,0.92)']}
+            style={StyleSheet.absoluteFill}
+          />
+          <View className="absolute left-4 top-3">
+            <BackButton />
           </View>
-        )}
+          <View className="absolute left-4 right-4 bottom-4">
+            <View className="flex-row items-center flex-wrap mb-1">
+              {voyage && daysUntil > 0 ? (
+                <Txt variant="section" className="mr-3" style={{ color: accent }}>
+                  Départ dans {plural(daysUntil, 'jour', 'jours')}
+                </Txt>
+              ) : null}
+              {voyage ? (
+                <View className="px-2 py-1 rounded-full" style={{ backgroundColor: onPhoto.scrim }}>
+                  <Txt variant="badge" style={{ color: onPhoto.text }}>
+                    {STATUS_LABELS[voyage.status] ?? voyage.status}
+                  </Txt>
+                </View>
+              ) : null}
+            </View>
+            <Txt variant="h1" accessibilityRole="header" numberOfLines={2} style={{ color: onPhoto.text }}>
+              {voyage?.title ?? '...'}
+            </Txt>
+            <Txt variant="body" style={{ color: onPhoto.sub }}>
+              {voyage?.destination ?? ''}
+            </Txt>
+          </View>
+        </View>
+
+        {/* Progression en 4 étapes */}
+        <View className="flex-row px-4 pt-4 pb-1">
+          {steps.map((s, i) => (
+            <View
+              key={s.label}
+              accessible
+              accessibilityLabel={`Étape ${i + 1} sur 4 : ${s.label}, ${s.state === 'done' ? 'terminée' : s.state === 'current' ? 'en cours' : 'à venir'}`}
+              className="flex-1 items-center"
+            >
+              <View
+                className={`w-[28px] h-[28px] rounded-full items-center justify-center mb-1 ${
+                  s.state === 'done' ? 'bg-v-accent' : s.state === 'current' ? 'bg-v-accent-tint border border-v-accent' : 'border border-v-outline'
+                }`}
+              >
+                {s.state === 'done' ? (
+                  <Check size={14} color="#0E0F12" weight="bold" />
+                ) : (
+                  <Txt variant="badge" tone={s.state === 'current' ? 'accent' : 'faint'}>
+                    {i + 1}
+                  </Txt>
+                )}
+              </View>
+              <Txt variant="meta" tone={s.state === 'todo' ? 'faint' : 'text'} numberOfLines={1}>
+                {s.label}
+              </Txt>
+            </View>
+          ))}
+        </View>
+
+        {/* Onglets (collants) */}
+        <View className="bg-v-bg">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}
+          >
+            {tabs.map((t) => (
+              <Chip key={t.key} label={t.label} selected={activeTab === t.key} onPress={t.onPress} />
+            ))}
+          </ScrollView>
+        </View>
+
+        {activeTab === 'vue_ensemble' && renderTabVueEnsemble()}
+        {activeTab === 'budget' && renderTabBudget()}
         {activeTab === 'docs' && renderTabDocs()}
         <View className="h-12" />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

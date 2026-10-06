@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View, Text, ScrollView, TouchableOpacity, TextInput,
-  ActivityIndicator, KeyboardAvoidingView, Platform, Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, Pressable, Alert, Platform, KeyboardAvoidingView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { PlusCircle, X, Check } from 'phosphor-react-native';
 import { supabase } from '../../../services/supabase';
 import { useAuthStore } from '../../../stores/authStore';
 import { NpsScore, ReviewDraft, BestSeason } from '../../../types/review';
 import { Voyage } from '../../../types/voyage';
+import { Screen, Txt, Button, Input, BackButton, IconButton, StepBar, useTheme } from '../../../components/ui';
+import { StarRating } from '../../../components/trip/StarRating';
+import { TextArea } from '../../../components/trip/TextArea';
+import { Chip } from '../../../components/trip/Chip';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -40,7 +39,7 @@ const NPS_LABEL = (s: number) => {
   if (s <= 7) return 'Correct';
   if (s <= 8) return 'Bien';
   if (s === 9) return 'Excellent !';
-  return 'Exceptionnel ! 🎉';
+  return 'Exceptionnel !';
 };
 
 const SEASONS: { key: BestSeason; label: string; icon: string }[] = [
@@ -76,45 +75,50 @@ const INITIAL_DRAFT = (voyageId: string): ReviewDraft => ({
 
 // ─── Sub-components ───────────────────────────────────────────
 
-const StarRating = ({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) => (
-  <View className="mb-5">
-    <Text className="text-gray-700 font-semibold mb-2">{label}</Text>
-    <View className="flex-row">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <TouchableOpacity key={star} onPress={() => onChange(star)} className="mr-2">
-          <Ionicons name={star <= value ? 'star' : 'star-outline'} size={32}
-            color={star <= value ? '#FF6B35' : '#D1D5DB'} />
-        </TouchableOpacity>
-      ))}
-    </View>
-  </View>
-);
-
 const TagInput = ({
   label, values, onChange, placeholder, max = 3,
-}: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; max?: number }) => (
-  <View className="mb-5">
-    <Text className="text-gray-700 font-semibold mb-2">{label}</Text>
-    {values.map((v, i) => (
-      <View key={i} className="flex-row items-center mb-2">
-        <View className="w-6 h-6 rounded-full bg-primary/10 items-center justify-center mr-2">
-          <Text className="text-primary font-bold text-xs">{i + 1}</Text>
-        </View>
-        <TextInput
+}: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; max?: number }) => {
+  const { accent } = useTheme();
+  return (
+    <View className="mb-3">
+      <Txt variant="label" tone="muted" className="mb-2 ml-1">{label}</Txt>
+      {values.map((v, i) => (
+        <Input
+          key={i}
           value={v}
           onChangeText={(t) => { const next = [...values]; next[i] = t; onChange(next); }}
           placeholder={placeholder}
-          placeholderTextColor="#9CA3AF"
-          className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-800"
+          accessibilityLabel={`${label}, ${i + 1}`}
         />
-      </View>
-    ))}
-    {values.length < max && (
-      <TouchableOpacity onPress={() => onChange([...values, ''])} className="flex-row items-center mt-1">
-        <Ionicons name="add-circle-outline" size={20} color="#FF6B35" />
-        <Text className="text-primary font-medium ml-1 text-sm">Ajouter</Text>
-      </TouchableOpacity>
-    )}
+      ))}
+      {values.length < max && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Ajouter : ${label}`}
+          onPress={() => onChange([...values, ''])}
+          className="flex-row items-center min-h-[44px] -mt-2 active:opacity-70"
+        >
+          <PlusCircle size={22} color={accent} weight="regular" />
+          <Txt variant="label" tone="accent" className="ml-2">Ajouter</Txt>
+        </Pressable>
+      )}
+    </View>
+  );
+};
+
+// Zone d'actions en bas d'étape : bouton principal + « Passer » optionnel.
+const Actions = ({ onNext, skip = true, disabled = false }: { onNext: () => void; skip?: boolean; disabled?: boolean }) => (
+  <View className="mt-4">
+    <Button label="Continuer" disabled={disabled} onPress={onNext} />
+    {skip ? <Button label="Passer" variant="ghost" small onPress={onNext} className="mt-2" /> : null}
+  </View>
+);
+
+// Titre + sous-titre d'étape (h2 26, ton « text »).
+const StepHeading = ({ title, subtitle, center }: { title: string; subtitle?: string; center?: boolean }) => (
+  <View className="mb-6">
+    <Txt variant="h2" accessibilityRole="header" className={center ? 'text-center mb-2' : 'mb-2'}>{title}</Txt>
+    {subtitle ? <Txt variant="body" tone="muted" className={center ? 'text-center' : ''}>{subtitle}</Txt> : null}
   </View>
 );
 
@@ -124,6 +128,7 @@ export default function PosttripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { profile } = useAuthStore();
+  const { accent, c, onAccent } = useTheme();
 
   const [voyage, setVoyage] = useState<Voyage | null>(null);
   const [step, setStep] = useState<Step>('nps');
@@ -239,93 +244,87 @@ export default function PosttripScreen() {
   // ── Steps ─────────────────────────────────────────────────────
 
   const renderNps = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-2 text-center">
-        Comment s'est passé votre voyage {voyage ? `à ${voyage.destination}` : ''} ?
-      </Text>
-      <Text className="text-gray-500 text-center mb-8">De 1 (décevant) à 10 (exceptionnel)</Text>
+    <View className="px-5 py-6">
+      <StepHeading
+        center
+        title={`Comment s'est passé votre voyage ${voyage ? `à ${voyage.destination}` : ''} ?`}
+        subtitle="De 1 (décevant) à 10 (exceptionnel)"
+      />
 
-      {draft.npsScore && (
-        <View className="items-center mb-8">
-          <Text style={{ fontSize: 64 }}>{NPS_EMOJI[draft.npsScore]}</Text>
-          <Text className="text-primary font-bold text-xl mt-2">{NPS_LABEL(draft.npsScore)}</Text>
+      {draft.npsScore ? (
+        <View className="items-center mb-6" accessibilityLiveRegion="polite">
+          <Txt style={{ fontSize: 64, lineHeight: 76 }}>{NPS_EMOJI[draft.npsScore]}</Txt>
+          <Txt variant="cardTitle" tone="accent" className="mt-1">{NPS_LABEL(draft.npsScore)}</Txt>
         </View>
-      )}
+      ) : null}
 
-      <View className="flex-row flex-wrap justify-center gap-3 mb-4">
+      <View className="flex-row flex-wrap justify-center mb-3" style={{ gap: 10 }}>
         {([1,2,3,4,5,6,7,8,9,10] as NpsScore[]).map((score) => {
           const sel = draft.npsScore === score;
-          const bg = score <= 4 ? (sel ? '#EF4444' : '#FEE2E2')
-                   : score <= 7 ? (sel ? '#F59E0B' : '#FEF3C7')
-                   : (sel ? '#10B981' : '#D1FAE5');
           return (
-            <TouchableOpacity key={score} onPress={() => upd({ npsScore: score })}
-              style={{ backgroundColor: bg, borderWidth: sel ? 0 : 1, borderColor: '#E5E7EB' }}
-              className="w-14 h-14 rounded-2xl items-center justify-center">
-              <Text className="font-bold text-xl" style={{ color: sel ? 'white' : '#374151' }}>{score}</Text>
-            </TouchableOpacity>
+            <Pressable
+              key={score}
+              accessibilityRole="button"
+              accessibilityLabel={`Note ${score} sur 10`}
+              accessibilityState={{ selected: sel }}
+              onPress={() => upd({ npsScore: score })}
+              className={`w-[52px] h-[52px] rounded-[16px] items-center justify-center border active:opacity-80 ${
+                sel ? 'bg-v-accent border-v-accent' : 'bg-v-surface border-v-border'
+              }`}
+            >
+              <Txt variant="cardTitle" tone={sel ? 'onaccent' : 'text'}>{score}</Txt>
+            </Pressable>
           );
         })}
       </View>
 
-      <View className="flex-row justify-between px-4 mb-10">
-        <Text className="text-red-400 text-xs font-medium">Décevant</Text>
-        <Text className="text-green-500 text-xs font-medium">Exceptionnel !</Text>
+      <View className="flex-row justify-between px-2 mb-8">
+        <Txt variant="meta" tone="faint">Décevant</Txt>
+        <Txt variant="meta" tone="faint">Exceptionnel !</Txt>
       </View>
 
-      <TouchableOpacity onPress={goNext} disabled={!draft.npsScore}
-        className={`rounded-2xl py-4 items-center ${draft.npsScore ? 'bg-primary' : 'bg-gray-200'}`}>
-        <Text className={`font-bold text-base ${draft.npsScore ? 'text-white' : 'text-gray-400'}`}>Continuer →</Text>
-      </TouchableOpacity>
+      <Button label="Continuer" disabled={!draft.npsScore} onPress={goNext} />
     </View>
   );
 
   const renderBudget = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-1">Budget réel</Text>
-      <Text className="text-gray-500 mb-8">Combien avez-vous vraiment dépensé ? Ces données aident les futurs voyageurs à mieux planifier.</Text>
+    <View className="px-5 py-6">
+      <StepHeading
+        title="Budget réel"
+        subtitle="Combien avez-vous vraiment dépensé ? Ces données aident les futurs voyageurs à mieux planifier."
+      />
 
       {draft.budgetEstime != null && draft.budgetEstime > 0 && (
-        <View className="bg-orange-50 border border-orange-100 rounded-xl p-4 mb-6 flex-row items-center">
-          <Ionicons name="information-circle-outline" size={20} color="#FF6B35" />
-          <Text className="text-gray-600 text-sm ml-2">Budget estimé : <Text className="font-bold text-primary">{draft.budgetEstime.toLocaleString('fr-FR')} {draft.budgetCurrency}</Text></Text>
+        <View className="bg-v-accent-tint border border-v-accent rounded-[16px] px-4 py-3 mb-5">
+          <Txt variant="bodySm">
+            Budget estimé : <Txt variant="label" tone="accent">{draft.budgetEstime.toLocaleString('fr-FR')} {draft.budgetCurrency}</Txt>
+          </Txt>
         </View>
       )}
 
-      <View className="mb-5">
-        <Text className="text-gray-700 font-semibold mb-2">Budget total dépensé ({draft.budgetCurrency})</Text>
-        <TextInput
-          value={draft.budgetReel?.toString() ?? ''}
-          onChangeText={(t) => upd({ budgetReel: t ? parseFloat(t.replace(',', '.')) : null })}
-          keyboardType="decimal-pad"
-          placeholder="Ex : 2800"
-          placeholderTextColor="#9CA3AF"
-          className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-800 text-lg font-bold"
-        />
-        {draft.budgetReel && draft.durationDays && (
-          <Text className="text-gray-400 text-xs mt-1">
-            ≈ {Math.round(draft.budgetReel / draft.durationDays)} {draft.budgetCurrency} / jour
-          </Text>
-        )}
-      </View>
+      <Input
+        label={`Budget total dépensé (${draft.budgetCurrency})`}
+        value={draft.budgetReel?.toString() ?? ''}
+        onChangeText={(t) => upd({ budgetReel: t ? parseFloat(t.replace(',', '.')) : null })}
+        keyboardType="decimal-pad"
+        placeholder="Ex : 2800"
+      />
+      {draft.budgetReel && draft.durationDays ? (
+        <Txt variant="meta" tone="faint" className="-mt-2 mb-2 ml-1">
+          ≈ {Math.round(draft.budgetReel / draft.durationDays)} {draft.budgetCurrency} / jour
+        </Txt>
+      ) : null}
 
-      <TouchableOpacity onPress={goNext}
-        className="bg-primary rounded-2xl py-4 items-center mt-4">
-        <Text className="text-white font-bold text-base">Continuer →</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={goNext} className="py-3 items-center mt-2">
-        <Text className="text-gray-400 font-medium">Passer</Text>
-      </TouchableOpacity>
+      <Actions onNext={goNext} />
     </View>
   );
 
   const renderTopsFlops = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-1">Tops & Flops</Text>
-      <Text className="text-gray-500 mb-8">Vos vraies découvertes pour aider les prochains voyageurs.</Text>
+    <View className="px-5 py-6">
+      <StepHeading title="Tops & Flops" subtitle="Vos vraies découvertes pour aider les prochains voyageurs." />
 
       <TagInput
-        label="🏆 Incontournables (top 3)"
+        label="Incontournables (top 3)"
         values={draft.topPlaces}
         onChange={(v) => upd({ topPlaces: v })}
         placeholder="Ex : Marché Nishiki, Mont Fuji…"
@@ -333,7 +332,7 @@ export default function PosttripScreen() {
       />
 
       <TagInput
-        label="👎 Mauvaises surprises"
+        label="Mauvaises surprises"
         values={draft.flops}
         onChange={(v) => upd({ flops: v })}
         placeholder="Ex : Trop touristique en août…"
@@ -341,27 +340,20 @@ export default function PosttripScreen() {
       />
 
       <TagInput
-        label="💎 Coups de cœur cachés"
+        label="Coups de cœur cachés"
         values={draft.hiddenGems}
         onChange={(v) => upd({ hiddenGems: v })}
         placeholder="Ex : Village de Shirakawa-go…"
         max={3}
       />
 
-      <TouchableOpacity onPress={goNext}
-        className="bg-primary rounded-2xl py-4 items-center mt-2">
-        <Text className="text-white font-bold text-base">Continuer →</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={goNext} className="py-3 items-center mt-1">
-        <Text className="text-gray-400 font-medium">Passer</Text>
-      </TouchableOpacity>
+      <Actions onNext={goNext} />
     </View>
   );
 
   const renderRatings = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-1">Évaluations</Text>
-      <Text className="text-gray-500 mb-8">Notez les différents aspects de votre voyage.</Text>
+    <View className="px-5 py-6">
+      <StepHeading title="Notez vos partenaires" subtitle="Notez les différents aspects de votre voyage." />
 
       <StarRating label="Programme IA Vendrio" value={draft.ratings.programme ?? 0}
         onChange={(v) => upd({ ratings: { ...draft.ratings, programme: v as any } })} />
@@ -374,199 +366,154 @@ export default function PosttripScreen() {
       <StarRating label="Rapport qualité / prix" value={draft.ratings.rapport_qualite ?? 0}
         onChange={(v) => upd({ ratings: { ...draft.ratings, rapport_qualite: v as any } })} />
 
-      <TouchableOpacity onPress={goNext}
-        className="bg-primary rounded-2xl py-4 items-center mt-4">
-        <Text className="text-white font-bold text-base">Continuer →</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={goNext} className="py-3 items-center mt-1">
-        <Text className="text-gray-400 font-medium">Passer</Text>
-      </TouchableOpacity>
+      <Actions onNext={goNext} />
     </View>
   );
 
   const renderConseils = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-1">Conseils pratiques</Text>
-      <Text className="text-gray-500 mb-8">Vos recommandations pour les futurs voyageurs.</Text>
+    <View className="px-5 py-6">
+      <StepHeading title="Conseils pratiques" subtitle="Vos recommandations pour les futurs voyageurs." />
 
-      <Text className="text-gray-700 font-semibold mb-3">Meilleure saison pour y aller</Text>
-      <View className="flex-row flex-wrap mb-6">
+      <Txt variant="label" tone="muted" className="mb-2 ml-1">Meilleure saison pour y aller</Txt>
+      <View className="flex-row flex-wrap mb-5" style={{ gap: 8 }}>
         {SEASONS.map(({ key, label, icon }) => (
-          <TouchableOpacity key={key} onPress={() => upd({ bestSeason: key })}
-            className={`mr-2 mb-2 px-4 py-2 rounded-full border flex-row items-center ${
-              draft.bestSeason === key ? 'bg-primary border-primary' : 'bg-white border-gray-200'
-            }`}>
-            <Text className="mr-1">{icon}</Text>
-            <Text className={`font-medium text-sm ${draft.bestSeason === key ? 'text-white' : 'text-gray-600'}`}>{label}</Text>
-          </TouchableOpacity>
+          <Chip key={key} label={`${icon} ${label}`} accessibilityLabel={label} selected={draft.bestSeason === key}
+            onPress={() => upd({ bestSeason: key })} />
         ))}
       </View>
 
-      <Text className="text-gray-700 font-semibold mb-3">Retourneriez-vous ?</Text>
-      <View className="flex-row mb-6">
-        {[{ v: true, label: 'Oui, sans hésiter !', color: '#10B981' }, { v: false, label: 'Non', color: '#EF4444' }].map(({ v, label, color }) => (
-          <TouchableOpacity key={String(v)} onPress={() => upd({ wouldReturn: v })}
-            className={`flex-1 mr-2 py-3 rounded-xl border items-center ${
-              draft.wouldReturn === v ? 'border-0' : 'border-gray-200 bg-white'
-            }`}
-            style={draft.wouldReturn === v ? { backgroundColor: color } : {}}>
-            <Text className={`font-bold ${draft.wouldReturn === v ? 'text-white' : 'text-gray-600'}`}>{label}</Text>
-          </TouchableOpacity>
+      <Txt variant="label" tone="muted" className="mb-2 ml-1">Retourneriez-vous ?</Txt>
+      <View className="flex-row mb-5" style={{ gap: 8 }}>
+        {[{ v: true, label: 'Oui, sans hésiter !' }, { v: false, label: 'Non' }].map(({ v, label }) => (
+          <Chip key={String(v)} label={label} className="flex-1" selected={draft.wouldReturn === v}
+            onPress={() => upd({ wouldReturn: v })} />
         ))}
       </View>
 
-      <Text className="text-gray-700 font-semibold mb-2">Conseils pratiques libres</Text>
-      <TextInput
-        multiline
-        numberOfLines={4}
+      <TextArea
+        label="Conseils pratiques libres"
         value={draft.practicalTips}
         onChangeText={(t) => upd({ practicalTips: t })}
         placeholder="Budget, transports, applications utiles, éviter les arnaques…"
-        placeholderTextColor="#9CA3AF"
-        className="bg-white border border-gray-200 rounded-2xl p-4 text-gray-800 mb-6"
-        style={{ minHeight: 100, textAlignVertical: 'top' }}
+        minHeight={100}
       />
 
-      <TouchableOpacity onPress={goNext}
-        className="bg-primary rounded-2xl py-4 items-center">
-        <Text className="text-white font-bold text-base">Continuer →</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={goNext} className="py-3 items-center mt-1">
-        <Text className="text-gray-400 font-medium">Passer</Text>
-      </TouchableOpacity>
+      <Actions onNext={goNext} />
     </View>
   );
 
   const renderTestimonial = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-2">Votre témoignage</Text>
-      <Text className="text-gray-500 mb-6">Racontez votre voyage. KODY peut le reformuler pour vous ✨</Text>
+    <View className="px-5 py-6">
+      <StepHeading title="Votre témoignage" subtitle="Racontez votre voyage. KODY peut le reformuler pour vous." />
 
-      <View className="bg-white border border-gray-200 rounded-2xl p-4 mb-2 shadow-sm">
-        <TextInput multiline numberOfLines={6}
-          placeholder="Décrivez votre expérience, vos moments préférés, ce qui vous a surpris…"
-          placeholderTextColor="#9CA3AF"
-          value={draft.testimonial}
-          onChangeText={(t) => upd({ testimonial: t })}
-          className="text-gray-800 text-sm leading-relaxed"
-          style={{ minHeight: 140, textAlignVertical: 'top' }}
-        />
-      </View>
-      <Text className="text-gray-400 text-xs text-right mb-6">{draft.testimonial.length} / 500</Text>
+      <TextArea
+        accessibilityLabel="Votre témoignage"
+        placeholder="Décrivez votre expérience, vos moments préférés, ce qui vous a surpris…"
+        value={draft.testimonial}
+        onChangeText={(t) => upd({ testimonial: t })}
+        minHeight={140}
+      />
+      <Txt variant="meta" tone="faint" className="text-right mb-5">{draft.testimonial.length} / 500</Txt>
 
       {draft.testimonial.length >= 20 && (
-        <TouchableOpacity onPress={handleReformulate}
-          className="bg-purple-600 rounded-2xl py-4 items-center mb-3" disabled={isReformulating}>
-          {isReformulating
-            ? <ActivityIndicator color="white" />
-            : <View className="flex-row items-center">
-                <Ionicons name="sparkles" size={18} color="white" />
-                <Text className="text-white font-bold text-base ml-2">Reformuler avec KODY</Text>
-              </View>
-          }
-        </TouchableOpacity>
+        <Button
+          label="Reformuler avec KODY"
+          variant="outline"
+          loading={isReformulating}
+          onPress={handleReformulate}
+          className="mb-3"
+        />
       )}
 
-      <TouchableOpacity onPress={handleSubmit}
-        disabled={isSaving}
-        className={`rounded-2xl py-4 items-center ${draft.testimonial.length >= 10 || isSaving ? 'bg-primary' : 'bg-gray-200'}`}>
-        {isSaving
-          ? <ActivityIndicator color="white" />
-          : <Text className={`font-bold text-base ${draft.testimonial.length >= 10 ? 'text-white' : 'text-gray-400'}`}>
-              Publier sans reformulation
-            </Text>
-        }
-      </TouchableOpacity>
-      <TouchableOpacity onPress={handleSubmit} disabled={isSaving} className="py-3 items-center mt-1">
-        <Text className="text-gray-400 font-medium">Passer et terminer</Text>
-      </TouchableOpacity>
+      <Button label="Publier sans reformulation" loading={isSaving} onPress={handleSubmit} />
+      <Button label="Passer et terminer" variant="ghost" small disabled={isSaving} onPress={handleSubmit} className="mt-2" />
     </View>
   );
 
   const renderAiReformulate = () => (
-    <View className="px-6 py-8">
-      <Text className="font-bold text-gray-800 text-2xl mb-2">Résultat IA ✨</Text>
-      <Text className="text-gray-500 mb-6">Choisissez la version à publier</Text>
+    <View className="px-5 py-6">
+      <StepHeading title="Résultat IA" subtitle="Choisissez la version à publier" />
 
-      <TouchableOpacity onPress={() => setUseAi(true)}
-        className={`bg-white rounded-2xl p-5 mb-4 border-2 ${useAi ? 'border-purple-500' : 'border-gray-100'} shadow-sm`}>
-        <View className="flex-row items-center mb-3">
-          <View className="bg-purple-100 px-3 py-1 rounded-full flex-row items-center">
-            <Ionicons name="sparkles" size={12} color="#7C3AED" />
-            <Text className="text-purple-700 font-bold text-xs ml-1">Version KODY</Text>
-          </View>
-          {useAi && <Ionicons name="checkmark-circle" size={20} color="#7C3AED" style={{ marginLeft: 'auto' }} />}
-        </View>
-        <Text className="text-gray-700 leading-relaxed text-sm">{aiText}</Text>
-      </TouchableOpacity>
+      {[
+        { ai: true, tag: 'Version KODY', text: aiText },
+        { ai: false, tag: 'Ma version', text: draft.testimonial },
+      ].map(({ ai, tag, text }) => {
+        const selected = useAi === ai;
+        return (
+          <Pressable
+            key={tag}
+            accessibilityRole="radio"
+            accessibilityLabel={`${tag} : ${text}`}
+            accessibilityState={{ selected }}
+            onPress={() => setUseAi(ai)}
+            className={`rounded-[20px] p-5 mb-4 border-2 active:opacity-90 ${
+              selected ? 'border-v-accent bg-v-accent-tint' : 'border-v-border bg-v-surface'
+            }`}
+          >
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="bg-v-border px-3 py-1 rounded-full">
+                <Txt variant="badge" tone={selected ? 'accent' : 'muted'}>{tag}</Txt>
+              </View>
+              {selected ? (
+                <View className="w-[22px] h-[22px] rounded-full bg-v-accent items-center justify-center">
+                  <Check size={13} color={onAccent} weight="bold" />
+                </View>
+              ) : null}
+            </View>
+            <Txt variant="bodySm">{text}</Txt>
+          </Pressable>
+        );
+      })}
 
-      <TouchableOpacity onPress={() => setUseAi(false)}
-        className={`bg-white rounded-2xl p-5 mb-8 border-2 ${!useAi ? 'border-primary' : 'border-gray-100'} shadow-sm`}>
-        <View className="flex-row items-center mb-3">
-          <View className="bg-orange-100 px-3 py-1 rounded-full">
-            <Text className="text-primary font-bold text-xs">Ma version</Text>
-          </View>
-          {!useAi && <Ionicons name="checkmark-circle" size={20} color="#FF6B35" style={{ marginLeft: 'auto' }} />}
-        </View>
-        <Text className="text-gray-700 leading-relaxed text-sm">{draft.testimonial}</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity onPress={handleSubmit} disabled={isSaving}
-        className="bg-primary rounded-2xl py-4 items-center">
-        {isSaving
-          ? <ActivityIndicator color="white" />
-          : <Text className="text-white font-bold text-base">Publier ce témoignage</Text>
-        }
-      </TouchableOpacity>
+      <Button label="Publier ce témoignage" loading={isSaving} onPress={handleSubmit} className="mt-2" />
     </View>
   );
 
   const renderDone = () => (
-    <View className="flex-1 items-center justify-center px-6 py-10">
-      <Text style={{ fontSize: 80 }} className="mb-6">🌍</Text>
-      <Text className="font-bold text-gray-800 text-3xl text-center mb-4">
+    <View className="flex-1 items-center justify-center px-5 py-10">
+      <View className="w-[96px] h-[96px] rounded-full bg-v-accent-tint items-center justify-center mb-6">
+        <Check size={44} color={accent} weight="bold" />
+      </View>
+      <Txt variant="h1" accessibilityRole="header" className="text-center mb-3">
         Merci {profile?.firstName ?? ''} !
-      </Text>
-      <Text className="text-gray-500 text-center text-base leading-relaxed mb-10">
+      </Txt>
+      <Txt variant="bodyLg" tone="muted" className="text-center mb-8">
         Votre avis est publié et aidera d'autres voyageurs à préparer leur aventure à {voyage?.destination ?? 'votre destination'}.
-      </Text>
+      </Txt>
 
-      <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 w-full mb-8">
+      <View className="bg-v-surface rounded-[20px] border border-v-border p-5 w-full mb-8">
         <View className="flex-row items-center justify-between mb-4">
-          <Text className="font-bold text-gray-800">Votre avis</Text>
-          <View className="bg-green-100 px-3 py-1 rounded-full">
-            <Text className="text-green-700 font-bold text-sm">Publié ✓</Text>
+          <Txt variant="rowTitle">Votre avis</Txt>
+          <View className="bg-v-accent-tint px-3 py-1 rounded-full">
+            <Txt variant="badge" tone="accent">Publié</Txt>
           </View>
         </View>
         <View className="flex-row items-center">
-          <View className="bg-primary w-14 h-14 rounded-full items-center justify-center mr-4">
-            <Text className="text-white font-bold text-2xl">{draft.npsScore}</Text>
+          <View className="bg-v-accent w-[56px] h-[56px] rounded-full items-center justify-center mr-4">
+            <Txt variant="otp" tone="onaccent">{draft.npsScore}</Txt>
           </View>
           <View className="flex-1">
-            <Text className="font-bold text-gray-800 text-base">{NPS_LABEL(draft.npsScore ?? 0)}</Text>
-            <Text className="text-gray-500 text-sm">{voyage?.title ?? voyage?.destination}</Text>
+            <Txt variant="rowTitle">{NPS_LABEL(draft.npsScore ?? 0)}</Txt>
+            <Txt variant="bodySm" tone="muted">{voyage?.title ?? voyage?.destination}</Txt>
           </View>
         </View>
-        {draft.budgetReel && draft.durationDays && (
-          <View className="mt-4 pt-4 border-t border-gray-50 flex-row justify-between">
-            <Text className="text-gray-500 text-sm">Budget réel</Text>
-            <Text className="font-bold text-gray-800">{draft.budgetReel.toLocaleString('fr-FR')} {draft.budgetCurrency}</Text>
+        {draft.budgetReel && draft.durationDays ? (
+          <View className="mt-4 pt-4 border-t border-v-border flex-row justify-between">
+            <Txt variant="bodySm" tone="muted">Budget réel</Txt>
+            <Txt variant="rowTitle">{draft.budgetReel.toLocaleString('fr-FR')} {draft.budgetCurrency}</Txt>
           </View>
-        )}
+        ) : null}
         {draft.wouldReturn !== null && (
           <View className="mt-2 flex-row justify-between">
-            <Text className="text-gray-500 text-sm">Retour ?</Text>
-            <Text className={`font-bold ${draft.wouldReturn ? 'text-green-600' : 'text-red-500'}`}>
+            <Txt variant="bodySm" tone="muted">Retour ?</Txt>
+            <Txt variant="rowTitle" tone={draft.wouldReturn ? 'accent' : 'danger'}>
               {draft.wouldReturn ? 'Oui !' : 'Non'}
-            </Text>
+            </Txt>
           </View>
         )}
       </View>
 
-      <TouchableOpacity onPress={() => router.replace('/accueil')}
-        className="bg-primary rounded-2xl py-4 px-12 items-center shadow-md w-full">
-        <Text className="text-white font-bold text-base">Retour à l'accueil</Text>
-      </TouchableOpacity>
+      <Button label="Retour à l'accueil" className="w-full" onPress={() => router.replace('/accueil')} />
     </View>
   );
 
@@ -582,32 +529,36 @@ export default function PosttripScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <LinearGradient colors={['#FF6B35', '#FF8C5A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-        className="px-6 pt-4 pb-5">
-        <View className="flex-row items-center justify-between mb-4">
-          <TouchableOpacity onPress={goBack}
-            className="w-9 h-9 bg-white/20 rounded-full items-center justify-center">
-            <Ionicons name={step === 'done' ? 'close' : 'arrow-back'} size={20} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white font-bold text-base">{STEP_LABELS[step]}</Text>
-          <View className="w-9" />
-        </View>
-        {step !== 'done' && (
-          <View className="flex-row justify-center gap-2">
-            {STEPS.slice(0, -1).map((s, i) => (
-              <View key={s} className={`h-1.5 rounded-full ${i <= stepIndex ? 'bg-white' : 'bg-white/30'}`}
-                style={{ width: i <= stepIndex ? 24 : 8 }} />
-            ))}
-          </View>
+    <Screen>
+      <View className="px-4 pt-4 pb-2 flex-row items-center">
+        {step === 'done' ? (
+          <IconButton accessibilityLabel="Fermer" onPress={goBack}>
+            <X size={20} color={c.text} weight="regular" />
+          </IconButton>
+        ) : (
+          <BackButton onPress={goBack} />
         )}
-      </LinearGradient>
+        {step !== 'done' ? (
+          <View
+            accessible
+            accessibilityLabel={`Étape ${stepIndex + 1} sur ${STEPS.length - 1} : ${STEP_LABELS[step]}`}
+            className="flex-1"
+          >
+            <StepBar step={stepIndex + 1} total={STEPS.length - 1} />
+          </View>
+        ) : null}
+      </View>
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ flexGrow: 1 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           {RENDER[step]()}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }

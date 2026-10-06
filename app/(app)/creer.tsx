@@ -1,16 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { View, ScrollView, TextInput, ActivityIndicator, Pressable } from 'react-native';
+import { X, Sparkle, MapPin, PaperPlaneRight } from 'phosphor-react-native';
+import { Screen, Txt, Button, IconButton, useTheme } from '../../components/ui';
+import { ChatBubble } from '../../components/planning/ChatBubble';
+import { OptionChip } from '../../components/planning/OptionChip';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { claudeService } from '../../services/claude';
 import { googlePlacesService, PlaceSuggestion } from '../../services/googlePlacesService';
@@ -90,6 +83,7 @@ interface ChatMessage {
 
 export default function CreerScreen() {
   const router = useRouter();
+  const { c, accent, onAccent } = useTheme();
   const { prefilledDestination } = useLocalSearchParams<{ prefilledDestination: string }>();
   const scrollViewRef = useRef<ScrollView>(null);
   const setProgramme = useProgrammeStore(s => s.setProgramme);
@@ -254,15 +248,9 @@ export default function CreerScreen() {
 
     if (question.type === 'single' || question.type === 'text') {
       return (
-        <View className="flex-row flex-wrap px-6 mt-2 mb-6">
+        <View className="flex-row flex-wrap px-4 pt-2">
           {question.options?.map((opt) => (
-            <TouchableOpacity
-              key={opt}
-              className="mr-2 mb-2 bg-orange-50 px-4 py-2.5 rounded-full border border-orange-200"
-              onPress={() => handleAnswer(opt)}
-            >
-              <Text className="text-primary font-medium">{opt}</Text>
-            </TouchableOpacity>
+            <OptionChip key={opt} label={opt} onPress={() => handleAnswer(opt)} />
           ))}
         </View>
       );
@@ -270,39 +258,33 @@ export default function CreerScreen() {
 
     if (question.type === 'multi') {
       return (
-        <View className="px-6 mt-2 mb-6">
-          <View className="flex-row flex-wrap mb-4">
-            {question.options?.map((opt) => {
-              const isSelected = multiSelection.includes(opt);
-              return (
-                <TouchableOpacity
-                  key={opt}
-                  className={`mr-2 mb-2 px-4 py-2.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-gray-50 border-gray-200'}`}
-                  onPress={() => {
-                    if (opt === 'Aucune') {
-                      setMultiSelection(['Aucune']);
-                    } else {
-                      const newSel = multiSelection.includes(opt)
-                        ? multiSelection.filter((i) => i !== opt)
-                        : [...multiSelection.filter((i) => i !== 'Aucune'), opt];
-                      setMultiSelection(newSel);
-                    }
-                  }}
-                >
-                  <Text className={`font-medium ${isSelected ? 'text-white' : 'text-gray-700'}`}>
-                    {opt}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        <View className="px-4 pt-2">
+          <View className="flex-row flex-wrap">
+            {question.options?.map((opt) => (
+              <OptionChip
+                key={opt}
+                label={opt}
+                selected={multiSelection.includes(opt)}
+                onPress={() => {
+                  if (opt === 'Aucune') {
+                    setMultiSelection(['Aucune']);
+                  } else {
+                    const newSel = multiSelection.includes(opt)
+                      ? multiSelection.filter((i) => i !== opt)
+                      : [...multiSelection.filter((i) => i !== 'Aucune'), opt];
+                    setMultiSelection(newSel);
+                  }
+                }}
+              />
+            ))}
           </View>
           {multiSelection.length > 0 && (
-            <TouchableOpacity
-              className="bg-primary py-3 rounded-full items-center"
+            <Button
+              label={`Valider (${multiSelection.length})`}
+              small
               onPress={() => handleAnswer(multiSelection)}
-            >
-              <Text className="text-white font-bold">Valider ({multiSelection.length})</Text>
-            </TouchableOpacity>
+              className="mt-1 mb-1"
+            />
           )}
         </View>
       );
@@ -311,123 +293,126 @@ export default function CreerScreen() {
     return null;
   };
 
+  const canSend = !!inputText.trim();
+  const submitText = () => {
+    if (inputText.trim()) {
+      handleAnswer(inputText.trim());
+    }
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
+    <Screen keyboard>
+      {/* En-tête : fermer + KIKO · étape n sur N (maquette 27) */}
+      <View className="px-4 pt-3 pb-3 flex-row items-center">
+        <IconButton accessibilityLabel="Fermer le brief" onPress={() => router.back()}>
+          <X size={20} color={c.text} weight="regular" />
+        </IconButton>
+        <View
+          className="ml-3 w-[44px] h-[44px] rounded-full items-center justify-center bg-v-accent-tint"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Sparkle size={20} color={accent} weight="fill" />
+        </View>
+        <View className="flex-1 ml-3">
+          <Txt variant="pageTitle" numberOfLines={1}>
+            Nouveau carnet
+          </Txt>
+          <Txt variant="meta" tone="muted">
+            KIKO · étape {currentStep} sur {QUESTIONS.length}
+          </Txt>
+        </View>
+      </View>
+      <View
+        className="mx-4 h-[4px] rounded-full bg-v-outline overflow-hidden"
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel="Progression du brief"
+        accessibilityValue={{ min: 0, max: QUESTIONS.length, now: currentStep }}
       >
-        {/* Header avec progression */}
-        <View className="px-6 py-4 flex-row items-center border-b border-gray-100 bg-white z-10">
-          <View className="flex-1">
-            <Text className="font-bold text-gray-800 text-lg mb-2">Brief IA</Text>
-            <View className="h-1 bg-gray-100 rounded-full overflow-hidden">
-              <View
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${(currentStep / QUESTIONS.length) * 100}%` }}
-              />
+        <View
+          className="h-full rounded-full bg-v-accent"
+          style={{ width: `${(currentStep / QUESTIONS.length) * 100}%` }}
+        />
+      </View>
+
+      {/* Zone de chat */}
+      <ScrollView
+        ref={scrollViewRef}
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {messages.map((msg, index) => (
+          <ChatBubble
+            key={`${msg.id}-${index}`}
+            text={msg.text}
+            isBot={msg.isBot}
+            busy={msg.isBot && index === messages.length - 1 && isGenerating}
+          />
+        ))}
+      </ScrollView>
+
+      {/* Zone d'interaction (puces et saisie) */}
+      <View className="border-t border-v-border pt-2">
+        {/* Suggestions de lieux */}
+        {suggestions.length > 0 && (
+          <View className="px-4 mb-2">
+            <View className="bg-v-surface border border-v-border rounded-[20px] overflow-hidden">
+              {suggestions.map((item, idx) => (
+                <Pressable
+                  key={item.place_id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.main_text}, ${item.secondary_text}`}
+                  className={`min-h-[56px] px-4 py-3 flex-row items-center active:opacity-70 ${idx === suggestions.length - 1 ? '' : 'border-b border-v-border'}`}
+                  onPress={() => handleAnswer(item.description)}
+                >
+                  <MapPin size={20} color={accent} weight="regular" />
+                  <View className="ml-3 flex-1">
+                    <Txt variant="rowTitle">{item.main_text}</Txt>
+                    <Txt variant="meta" tone="muted">
+                      {item.secondary_text}
+                    </Txt>
+                  </View>
+                </Pressable>
+              ))}
             </View>
           </View>
-          <TouchableOpacity className="ml-auto p-2" onPress={() => router.back()}>
-            <Ionicons name="close" size={28} color="#9CA3AF" />
-          </TouchableOpacity>
-        </View>
+        )}
 
-        {/* Zone de chat */}
-        <ScrollView
-          ref={scrollViewRef}
-          className="flex-1 bg-gray-50"
-          contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
-          showsVerticalScrollIndicator={false}
-        >
-          {messages.map((msg, index) => (
-            <View
-              key={`${msg.id}-${index}`}
-              className={`mb-6 max-w-[85%] ${msg.isBot ? 'self-start' : 'self-end'}`}
+        {renderOptions()}
+
+        {/* Saisie libre */}
+        {!isGenerating && (
+          <View className="px-4 pb-4 pt-2 flex-row items-center">
+            <View className="flex-1 h-[52px] rounded-full bg-v-surface border border-v-border flex-row items-center px-5">
+              <TextInput
+                className="flex-1 text-v-text"
+                style={{ fontFamily: 'Manrope_400Regular', fontSize: 15, paddingVertical: 0 }}
+                placeholder="Tapez votre réponse..."
+                placeholderTextColor={c.textFaint}
+                accessibilityLabel="Votre réponse"
+                value={inputText}
+                onChangeText={setInputText}
+                returnKeyType="send"
+                onSubmitEditing={submitText}
+              />
+              {isSearchingPlaces && <ActivityIndicator size="small" color={accent} />}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Envoyer la réponse"
+              accessibilityState={{ disabled: !canSend }}
+              disabled={!canSend}
+              onPress={submitText}
+              className={`ml-3 w-[52px] h-[52px] rounded-full items-center justify-center ${canSend ? 'bg-v-accent active:opacity-80' : 'bg-v-outline'}`}
             >
-              {msg.isBot && index === messages.length - 1 && isGenerating ? (
-                <View className="bg-white p-4 rounded-2xl rounded-tl-sm border border-gray-100 shadow-sm flex-row items-center">
-                  <View className="mr-3">
-                    <ActivityIndicator color="#FF6B35" />
-                  </View>
-                  <Text className="text-gray-800 leading-6">{msg.text}</Text>
-                </View>
-              ) : (
-                <View
-                  className={`p-4 rounded-2xl ${msg.isBot ? 'bg-white rounded-tl-sm border border-gray-100 shadow-sm' : 'bg-primary rounded-tr-sm'}`}
-                >
-                  <Text
-                    className={`${msg.isBot ? 'text-gray-800' : 'text-white font-medium'} leading-6`}
-                  >
-                    {msg.text}
-                  </Text>
-                </View>
-              )}
-            </View>
-          ))}
-        </ScrollView>
-
-        {/* Zone d'interaction (Chips et Input) */}
-        <View className="bg-white border-t border-gray-100 pt-2">
-          {/* Suggestions de lieux */}
-          {suggestions.length > 0 && (
-            <View className="px-6 mb-2">
-              <View className="bg-white border border-gray-100 rounded-2xl shadow-lg overflow-hidden">
-                {suggestions.map((item, idx) => (
-                  <TouchableOpacity
-                    key={item.place_id}
-                    className={`p-4 flex-row items-center border-b border-gray-50 ${idx === suggestions.length - 1 ? 'border-b-0' : ''}`}
-                    onPress={() => handleAnswer(item.description)}
-                  >
-                    <Ionicons name="location-outline" size={20} color="#FF6B35" />
-                    <View className="ml-3">
-                      <Text className="font-bold text-gray-800">{item.main_text}</Text>
-                      <Text className="text-xs text-gray-500">{item.secondary_text}</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-          )}
-
-          {renderOptions()}
-
-          {/* Input manuel */}
-          {!isGenerating && (
-            <View className="px-6 pb-6 pt-2 flex-row items-center">
-              <View className="flex-1 bg-gray-100 rounded-full flex-row items-center px-4 py-2 border border-gray-200">
-                <TextInput
-                  className="flex-1 text-base py-2 text-gray-800"
-                  placeholder="Tapez votre réponse..."
-                  placeholderTextColor="#9CA3AF"
-                  value={inputText}
-                  onChangeText={setInputText}
-                  onSubmitEditing={() => {
-                    if (inputText.trim()) {
-                      handleAnswer(inputText.trim());
-                    }
-                  }}
-                />
-                {isSearchingPlaces && <ActivityIndicator size="small" color="#FF6B35" className="mr-2" />}
-                <TouchableOpacity className="ml-2">
-                  <Ionicons name="mic" size={20} color="#9CA3AF" />
-                </TouchableOpacity>
-              </View>
-              <TouchableOpacity
-                className={`ml-3 w-12 h-12 rounded-full items-center justify-center ${inputText.trim() ? 'bg-primary' : 'bg-gray-200'}`}
-                disabled={!inputText.trim()}
-                onPress={() => {
-                  if (inputText.trim()) {
-                    handleAnswer(inputText.trim());
-                  }
-                }}
-              >
-                <Ionicons name="send" size={18} color="white" />
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+              <PaperPlaneRight size={20} color={canSend ? onAccent : c.textFaint} weight="fill" />
+            </Pressable>
+          </View>
+        )}
+      </View>
+    </Screen>
   );
 }

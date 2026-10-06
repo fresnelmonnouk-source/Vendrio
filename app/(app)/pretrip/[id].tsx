@@ -3,13 +3,17 @@
 // Écran PreTrip : messages J-14 à J-1, checklist départ
 // ─────────────────────────────────────────────────────────────
 
-import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useState } from 'react';
+import { View, ScrollView, Pressable } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import {
+  ListChecks, CloudSun, Suitcase, Bus, FirstAidKit, Wallet, Globe, RocketLaunch, CheckCircle,
+} from 'phosphor-react-native';
+import type { Icon } from 'phosphor-react-native';
 import { PretripMessage, PretripCategory } from '../../../types/notification';
+import { Screen, Txt, BackButton, useTheme } from '../../../components/ui';
+import { CheckRow } from '../../../components/trip/CheckRow';
+import { Segmented } from '../../../components/trip/Segmented';
 
 // En V1, les messages PreTrip sont générés par n8n ou vides au démarrage
 const MOCK_PRETRIP_MESSAGES: PretripMessage[] = [];
@@ -23,59 +27,53 @@ const DEFAULT_CHECKLIST: ChecklistItem[] = [
 
 // ─── Category Config ──────────────────────────────────────────
 
-const CATEGORY_CONFIG: Record<
-  PretripCategory,
-  { icon: string; color: string; bg: string; label: string }
-> = {
-  checklist: { icon: 'checkbox', color: '#FF6B35', bg: '#FFF3EE', label: 'Checklist' },
-  meteo: { icon: 'partly-sunny', color: '#F59E0B', bg: '#FFFBEB', label: 'Météo' },
-  packing: { icon: 'bag', color: '#8B5CF6', bg: '#F5F3FF', label: 'Bagages' },
-  transport: { icon: 'bus', color: '#3B82F6', bg: '#EEF2FF', label: 'Transport' },
-  sante: { icon: 'medkit', color: '#EF4444', bg: '#FEF2F2', label: 'Santé' },
-  argent: { icon: 'wallet', color: '#10B981', bg: '#ECFDF5', label: 'Argent' },
-  culture: { icon: 'globe', color: '#0891B2', bg: '#ECFEFF', label: 'Culture' },
-  motivation: { icon: 'rocket', color: '#FF6B35', bg: '#FFF3EE', label: 'Motivation' },
+const CATEGORY_CONFIG: Record<PretripCategory, { icon: Icon; label: string }> = {
+  checklist: { icon: ListChecks, label: 'Checklist' },
+  meteo: { icon: CloudSun, label: 'Météo' },
+  packing: { icon: Suitcase, label: 'Bagages' },
+  transport: { icon: Bus, label: 'Transport' },
+  sante: { icon: FirstAidKit, label: 'Santé' },
+  argent: { icon: Wallet, label: 'Argent' },
+  culture: { icon: Globe, label: 'Culture' },
+  motivation: { icon: RocketLaunch, label: 'Motivation' },
 };
 
 // ─── Sub-components ───────────────────────────────────────────
 
 const MessageCard = ({ message, onPress }: { message: PretripMessage; onPress: () => void }) => {
+  const { accent } = useTheme();
   const config = CATEGORY_CONFIG[message.category] ?? CATEGORY_CONFIG.checklist;
+  const CatIcon = config.icon;
   const jLabel = `J-${message.daysBeforeDeparture}`;
 
   return (
-    <TouchableOpacity
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${message.title}, ${jLabel}, ${config.label}${message.isRead ? '' : ', non lu'}`}
       onPress={onPress}
-      className={`bg-white rounded-2xl p-4 mb-3 border ${message.isRead ? 'border-gray-100' : 'border-orange-200'} shadow-sm`}
-      activeOpacity={0.8}
+      className={`bg-v-surface rounded-[20px] p-4 mb-3 border active:opacity-80 ${message.isRead ? 'border-v-border' : 'border-v-accent'}`}
     >
-      {/* Badge J-X + Non lu */}
+      {/* Badge J-X + catégorie + non lu */}
       <View className="flex-row items-center justify-between mb-3">
-        <View className="flex-row items-center gap-2">
-          <View className="bg-gray-100 px-2 py-1 rounded-full">
-            <Text className="text-gray-600 font-bold text-xs">{jLabel}</Text>
+        <View className="flex-row items-center" style={{ gap: 8 }}>
+          <View className="bg-v-border px-2 py-1 rounded-full">
+            <Txt variant="badge" tone="muted">{jLabel}</Txt>
           </View>
-          <View
-            style={{ backgroundColor: config.bg }}
-            className="px-2 py-1 rounded-full flex-row items-center"
-          >
-            <Ionicons name={config.icon as any} size={12} color={config.color} />
-            <Text style={{ color: config.color }} className="font-bold text-xs ml-1">
+          <View className="bg-v-accent-tint px-2 py-1 rounded-full flex-row items-center">
+            <CatIcon size={12} color={accent} weight="bold" />
+            <Txt variant="badge" tone="accent" className="ml-1">
               {config.label}
-            </Text>
+            </Txt>
           </View>
         </View>
-        {!message.isRead && <View className="w-2.5 h-2.5 rounded-full bg-primary" />}
+        {!message.isRead && <View className="w-[10px] h-[10px] rounded-full bg-v-accent" />}
       </View>
 
-      {/* Titre */}
-      <Text className="font-bold text-gray-800 text-base mb-1.5">{message.title}</Text>
-
-      {/* Contenu tronqué */}
-      <Text className="text-gray-500 text-sm leading-relaxed" numberOfLines={2}>
+      <Txt variant="rowTitle" className="mb-1">{message.title}</Txt>
+      <Txt variant="bodySm" tone="muted" numberOfLines={2}>
         {message.content}
-      </Text>
-    </TouchableOpacity>
+      </Txt>
+    </Pressable>
   );
 };
 
@@ -100,17 +98,17 @@ const DEPARTURE_CHECKLIST: ChecklistItem[] = [
 ];
 
 const CHECKLIST_CATEGORY_LABELS: Record<string, string> = {
-  docs: '📋 Documents & argent',
-  digital: '📱 Digital',
-  packing: '🧳 Bagages',
-  health: '💊 Santé',
+  docs: 'Documents & argent',
+  digital: 'Digital',
+  packing: 'Bagages',
+  health: 'Santé',
 };
 
 // ─── Screen ───────────────────────────────────────────────────
 
 export default function PretripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const { accent } = useTheme();
 
   const [messages, setMessages] = useState<PretripMessage[]>(MOCK_PRETRIP_MESSAGES);
   const [checklist, setChecklist] = useState<ChecklistItem[]>(DEFAULT_CHECKLIST);
@@ -141,95 +139,66 @@ export default function PretripScreen() {
     {},
   );
 
+  const stats = [
+    { value: String(unreadCount), label: 'Non lus' },
+    { value: String(messages.length), label: 'Messages' },
+    { value: `${progress} %`, label: 'Checklist' },
+  ];
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <Screen>
       {/* ── Header ── */}
-      <LinearGradient
-        colors={['#FF6B35', '#FF8C5A']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        className="px-6 pt-4 pb-6"
-      >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-10 h-10 bg-white/20 rounded-full items-center justify-center mb-4"
-        >
-          <Ionicons name="arrow-back" size={22} color="white" />
-        </TouchableOpacity>
-
-        <Text className="text-white font-bold text-2xl mb-1">Avant le départ</Text>
-        <Text className="text-white/80 font-medium">Japon Authentique · J-23</Text>
-
-        {/* Stats bar */}
-        <View className="flex-row mt-4 gap-3">
-          <View className="flex-1 bg-white/20 rounded-xl p-3 items-center">
-            <Text className="text-white font-bold text-xl">{unreadCount}</Text>
-            <Text className="text-white/80 text-xs font-medium">Non lus</Text>
-          </View>
-          <View className="flex-1 bg-white/20 rounded-xl p-3 items-center">
-            <Text className="text-white font-bold text-xl">{messages.length}</Text>
-            <Text className="text-white/80 text-xs font-medium">Messages</Text>
-          </View>
-          <View className="flex-1 bg-white/20 rounded-xl p-3 items-center">
-            <Text className="text-white font-bold text-xl">{progress}%</Text>
-            <Text className="text-white/80 text-xs font-medium">Checklist</Text>
+      <View className="px-4 pt-4 pb-3">
+        <View className="flex-row items-center">
+          <BackButton />
+          <View className="ml-4 flex-1">
+            <Txt variant="pageTitle" accessibilityRole="header">
+              Avant le départ
+            </Txt>
+            <Txt variant="bodySm" tone="muted">
+              Japon Authentique · J-23
+            </Txt>
           </View>
         </View>
-      </LinearGradient>
 
-      {/* ── Tabs ── */}
-      <View className="flex-row bg-white shadow-sm">
-        <TouchableOpacity
-          className={`flex-1 py-4 items-center border-b-2 ${activeTab === 'messages' ? 'border-primary' : 'border-transparent'}`}
-          onPress={() => setActiveTab('messages')}
-        >
-          <View className="flex-row items-center gap-2">
-            <Ionicons
-              name="mail"
-              size={18}
-              color={activeTab === 'messages' ? '#FF6B35' : '#9CA3AF'}
-            />
-            <Text
-              className={`font-bold ${activeTab === 'messages' ? 'text-primary' : 'text-gray-400'}`}
+        {/* Stats */}
+        <View className="flex-row mt-4" style={{ gap: 8 }}>
+          {stats.map((s) => (
+            <View
+              key={s.label}
+              accessible
+              accessibilityLabel={`${s.label} : ${s.value}`}
+              className="flex-1 bg-v-surface border border-v-border rounded-[16px] px-3 py-3"
             >
-              Messages
-            </Text>
-            {unreadCount > 0 && (
-              <View className="bg-primary w-5 h-5 rounded-full items-center justify-center">
-                <Text className="text-white font-bold text-xs">{unreadCount}</Text>
-              </View>
-            )}
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className={`flex-1 py-4 items-center border-b-2 ${activeTab === 'checklist' ? 'border-primary' : 'border-transparent'}`}
-          onPress={() => setActiveTab('checklist')}
-        >
-          <View className="flex-row items-center gap-2">
-            <Ionicons
-              name="checkbox"
-              size={18}
-              color={activeTab === 'checklist' ? '#FF6B35' : '#9CA3AF'}
-            />
-            <Text
-              className={`font-bold ${activeTab === 'checklist' ? 'text-primary' : 'text-gray-400'}`}
-            >
-              Checklist
-            </Text>
-          </View>
-        </TouchableOpacity>
+              <Txt variant="cardTitle">{s.value}</Txt>
+              <Txt variant="meta" tone="muted">
+                {s.label}
+              </Txt>
+            </View>
+          ))}
+        </View>
+
+        <Segmented
+          className="mt-4"
+          items={[
+            { key: 'messages', label: 'Messages', badge: unreadCount || undefined },
+            { key: 'checklist', label: 'Checklist' },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
       </View>
 
       {/* ── Content ── */}
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {activeTab === 'messages' ? (
-          <View className="px-4 pt-4 pb-12">
+          <View className="px-4 pt-2 pb-12">
             {unreadCount === 0 && (
-              <View className="bg-green-50 border border-green-200 rounded-xl p-4 mb-4 flex-row items-center">
-                <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                <Text className="text-green-700 font-medium ml-2 flex-1">
+              <View className="bg-v-accent-tint border border-v-accent rounded-[16px] px-4 py-3 mb-4 flex-row items-center">
+                <CheckCircle size={20} color={accent} weight="fill" />
+                <Txt variant="label" className="ml-2 flex-1">
                   Tous les messages lus. Vous êtes prêt !
-                </Text>
+                </Txt>
               </View>
             )}
 
@@ -238,61 +207,53 @@ export default function PretripScreen() {
                 <MessageCard message={msg} onPress={() => handleMessagePress(msg.id)} />
                 {/* Message expanded */}
                 {expandedMessage === msg.id && (
-                  <View className="bg-orange-50 border border-orange-100 rounded-2xl p-4 mb-3 -mt-1">
-                    <Text className="text-gray-700 leading-relaxed text-sm">{msg.content}</Text>
+                  <View className="bg-v-accent-tint border border-v-border rounded-[20px] p-4 mb-3 -mt-1">
+                    <Txt variant="bodySm">{msg.content}</Txt>
                   </View>
                 )}
               </View>
             ))}
           </View>
         ) : (
-          <View className="px-4 pt-4 pb-12">
+          <View className="px-4 pt-2 pb-12">
             {/* Progress bar */}
-            <View className="bg-white rounded-2xl p-4 mb-4 shadow-sm border border-gray-100">
+            <View className="bg-v-surface rounded-[20px] p-4 mb-5 border border-v-border">
               <View className="flex-row items-center justify-between mb-3">
-                <Text className="font-bold text-gray-800">Progression</Text>
-                <Text className="font-bold text-primary">
-                  {doneCount}/{checklist.length}
-                </Text>
+                <Txt variant="rowTitle">
+                  {doneCount} sur {checklist.length} terminées
+                </Txt>
+                <Txt variant="label" tone="accent">
+                  {progress} %
+                </Txt>
               </View>
-              <View className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                <View
-                  className="h-full bg-primary rounded-full"
-                  style={{ width: `${progress}%` }}
-                />
+              <View
+                accessibilityRole="progressbar"
+                accessibilityValue={{ min: 0, max: 100, now: progress }}
+                className="h-[8px] bg-v-outline rounded-full overflow-hidden"
+              >
+                <View className="h-full bg-v-accent rounded-full" style={{ width: `${progress}%` }} />
               </View>
               {progress === 100 && (
-                <Text className="text-green-600 font-bold text-center mt-3">
-                  🎉 Tout est prêt pour le décollage !
-                </Text>
+                <Txt variant="label" tone="accent" className="text-center mt-3">
+                  Tout est prêt pour le décollage !
+                </Txt>
               )}
             </View>
 
             {/* Groups */}
             {Object.entries(checklistGroups).map(([category, items]) => (
               <View key={category} className="mb-4">
-                <Text className="font-bold text-gray-600 text-xs uppercase tracking-widest mb-2 px-1">
+                <Txt variant="section" tone="faint" className="mb-3 px-1" accessibilityRole="header">
                   {CHECKLIST_CATEGORY_LABELS[category] ?? category}
-                </Text>
-                <View className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                  {items.map((item, idx) => (
-                    <TouchableOpacity
+                </Txt>
+                <View style={{ gap: 8 }}>
+                  {items.map((item) => (
+                    <CheckRow
                       key={item.id}
+                      label={item.label}
+                      done={item.isDone}
                       onPress={() => toggleChecklistItem(item.id)}
-                      className={`flex-row items-center p-4 ${idx < items.length - 1 ? 'border-b border-gray-50' : ''}`}
-                      activeOpacity={0.7}
-                    >
-                      <Ionicons
-                        name={item.isDone ? 'checkbox' : 'square-outline'}
-                        size={24}
-                        color={item.isDone ? '#FF6B35' : '#D1D5DB'}
-                      />
-                      <Text
-                        className={`ml-3 font-medium flex-1 ${item.isDone ? 'line-through text-gray-400' : 'text-gray-800'}`}
-                      >
-                        {item.label}
-                      </Text>
-                    </TouchableOpacity>
+                    />
                   ))}
                 </View>
               </View>
@@ -300,6 +261,6 @@ export default function PretripScreen() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

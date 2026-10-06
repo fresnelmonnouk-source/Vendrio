@@ -50,6 +50,7 @@ export const type = {
   pageTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.extrabold },
   cardTitle: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.extrabold },
   rowTitle: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.bold },
+  price: { fontSize: 18, lineHeight: 22, fontFamily: fontFamily.extrabold },
   bodyLg: { fontSize: 16, lineHeight: 24, fontFamily: fontFamily.regular },
   body: { fontSize: 15, lineHeight: 23, fontFamily: fontFamily.regular },
   bodySm: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.regular },

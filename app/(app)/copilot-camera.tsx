@@ -1,15 +1,21 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Pressable, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { Sparkle, X } from 'phosphor-react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useCopilotStore } from '../../stores/copilotStore';
 import { translateImageOCR } from '../../services/googleCloud';
+import { Txt, Button, IconButton, useTheme } from '../../components/ui';
+import { ScanFrame } from '../../components/copilot/ScanFrame';
+import { getLangName } from '../../components/copilot/langs';
+import { kikoSize } from '../../components/copilot/tokens';
 
 export default function CopilotCameraScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { c, accent } = useTheme();
   const { targetLanguage, sourceLanguage, botName, setTranslationResult, addToHistory } =
     useCopilotStore();
 
@@ -69,89 +75,146 @@ export default function CopilotCameraScreen() {
     setTranslationResult('', '');
   };
 
-  return (
-    <SafeAreaView className="flex-1 bg-black">
-      {/* Header */}
-      <View className="px-6 py-4 flex-row justify-between items-center bg-black">
-        <TouchableOpacity
-          onPress={handleClose}
-          className="w-10 h-10 bg-white/10 rounded-full items-center justify-center"
-        >
-          <Ionicons name="close" size={24} color="white" />
-        </TouchableOpacity>
-        <Text className="text-white font-bold text-lg tracking-wider">{`LENS ${botName}`}</Text>
-        <View className="w-10" />
-      </View>
+  const hasResult = !!localTranslatedText && !isScanning;
+  const granted = !!cameraPermission?.granted;
 
-      <View className="flex-1 px-4 pb-6">
-        {!cameraPermission?.granted ? (
-          <View className="flex-1 justify-center items-center">
-            <Text className="text-white mb-4 text-center">
-              TravelFlow AI a besoin d'accéder à la caméra pour la traduction visuelle.
-            </Text>
-            <TouchableOpacity
-              onPress={requestCameraPermission}
-              className="bg-primary px-6 py-3 rounded-full"
-            >
-              <Text className="text-white font-bold">Autoriser la caméra</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View className="flex-1 rounded-[32px] overflow-hidden bg-black relative border border-white/10">
+  return (
+    <View className="flex-1 bg-v-bg">
+      <StatusBar style="light" />
+
+      {/* Zone caméra (plein cadre au-dessus du panneau) */}
+      <View className="flex-1 bg-black">
+        {granted ? (
+          <>
             <CameraView style={{ flex: 1 }} facing="back" ref={cameraRef} />
 
-            {/* Scanning Overlay */}
+            {/* Voile pendant l'analyse */}
             {isScanning && (
-              <View className="absolute inset-0 bg-black/60 items-center justify-center z-10">
-                <Animated.View entering={FadeIn} className="items-center">
-                  <Ionicons name="scan-outline" size={80} color="#FF6B35" />
-                  <Text className="text-white mt-4 font-bold text-lg">Analyse visuelle...</Text>
-                </Animated.View>
-              </View>
+              <View
+                pointerEvents="none"
+                className="absolute inset-0"
+                style={{ backgroundColor: 'rgba(5,6,7,0.45)' }}
+              />
             )}
 
-            {/* Result Overlay */}
-            {!!localTranslatedText && !isScanning && (
-              <View className="absolute inset-0 bg-black/80 p-6 pt-10 z-20">
-                <TouchableOpacity
-                  className="absolute top-4 right-4 bg-white/20 w-10 h-10 rounded-full items-center justify-center z-30"
-                  onPress={handleClear}
-                >
-                  <Ionicons name="close" size={20} color="white" />
-                </TouchableOpacity>
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  <Text className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-2">
-                    Texte détecté
-                  </Text>
-                  <Text className="text-white text-lg font-medium mb-8">{`"${localSourceText}"`}</Text>
-
-                  <View className="h-px bg-white/20 w-full mb-8" />
-
-                  <Text className="text-primary text-xs font-bold tracking-widest uppercase mb-2">{`Traduction (${targetLanguage})`}</Text>
-                  <Text
-                    className="text-white text-3xl font-bold"
-                    style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
-                  >
-                    {localTranslatedText}
-                  </Text>
-                </ScrollView>
+            {/* Cadre de scan */}
+            {!hasResult && (
+              <View
+                pointerEvents="none"
+                style={{ position: 'absolute', left: 40, right: 40, top: '24%', height: '30%' }}
+              >
+                <ScanFrame scanning={isScanning} />
               </View>
             )}
-
-            {/* Capture Button */}
-            {!isScanning && !localTranslatedText && (
-              <View className="absolute bottom-8 left-0 right-0 items-center z-10">
-                <TouchableOpacity
-                  onPress={handleTakePicture}
-                  className="w-20 h-20 rounded-full border-4 border-white items-center justify-center shadow-lg"
-                >
-                  <View className="w-16 h-16 rounded-full bg-white/50" />
-                </TouchableOpacity>
-              </View>
-            )}
+          </>
+        ) : (
+          <View className="flex-1 justify-center items-center px-8">
+            <Txt variant="bodyLg" className="text-center mb-6" style={{ color: '#F3EFE7' }}>
+              Vendrio a besoin d'accéder à la caméra pour la traduction visuelle.
+            </Txt>
+            <Button label="Autoriser la caméra" onPress={() => requestCameraPermission()} className="self-stretch" />
           </View>
         )}
+
+        {/* En-tête : fermer + intitulé */}
+        <View
+          className="absolute left-0 right-0 flex-row items-center px-4"
+          style={{ top: insets.top + 8 }}
+        >
+          <IconButton
+            accessibilityLabel="Fermer la traduction visuelle"
+            onPress={handleClose}
+            className="bg-v-bg"
+          >
+            <X size={20} color={c.text} weight="regular" />
+          </IconButton>
+          <View className="flex-1 items-center">
+            <Txt variant="rowTitle" style={{ color: '#F3EFE7' }} accessibilityRole="header">
+              {`Texte détecté → ${getLangName(targetLanguage)}`}
+            </Txt>
+          </View>
+          <View className="w-[44px]" />
+        </View>
       </View>
-    </SafeAreaView>
+
+      {/* Panneau bas : r28 en haut, recouvre la caméra de 28 px */}
+      <View
+        className="bg-v-bg px-5 pt-5"
+        style={{
+          marginTop: -28,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          paddingBottom: Math.max(insets.bottom, 16) + 12,
+        }}
+      >
+        {hasResult ? (
+          <>
+            <View className="flex-row items-center mb-3">
+              <Sparkle size={16} color={accent} weight="fill" />
+              <Txt variant="label" tone="accent" className="ml-2 flex-1">
+                {botName}
+              </Txt>
+              <IconButton accessibilityLabel="Effacer le résultat" onPress={handleClear}>
+                <X size={18} color={c.text} weight="regular" />
+              </IconButton>
+            </View>
+            <ScrollView style={{ maxHeight: 260 }} showsVerticalScrollIndicator={false}>
+              <Txt variant="section" tone="muted" className="mb-2">
+                Texte détecté
+              </Txt>
+              <Txt variant="bodyLg" tone="muted" className="mb-4">
+                {localSourceText}
+              </Txt>
+              <View className="h-px bg-v-border mb-4" />
+              <Txt variant="section" tone="accent" className="mb-2">
+                {`Traduction · ${getLangName(targetLanguage)}`}
+              </Txt>
+              <Txt variant="h2" accessibilityLiveRegion="polite">
+                {localTranslatedText}
+              </Txt>
+            </ScrollView>
+            <Button label="Nouvelle photo" variant="outline" small onPress={handleClear} className="mt-4" />
+          </>
+        ) : (
+          <>
+            <View className="flex-row items-start mb-4" accessibilityLiveRegion="polite">
+              <Sparkle size={16} color={accent} weight="fill" style={{ marginTop: 3 }} />
+              <Txt variant="bodySm" tone="strong" className="flex-1 ml-2">
+                {isScanning
+                  ? `${botName} · Analyse visuelle en cours…`
+                  : `${botName} · Cadrez le texte à traduire, puis prenez la photo.`}
+              </Txt>
+            </View>
+            <View className="items-center">
+              {granted && !isScanning ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Prendre la photo et traduire"
+                  onPress={handleTakePicture}
+                  style={{
+                    width: kikoSize.shutterOuter,
+                    height: kikoSize.shutterOuter,
+                    borderRadius: kikoSize.shutterOuter / 2,
+                    borderWidth: 3,
+                  }}
+                  className="border-v-inverse items-center justify-center active:opacity-80"
+                >
+                  <View
+                    className="bg-v-inverse"
+                    style={{
+                      width: kikoSize.shutterInner,
+                      height: kikoSize.shutterInner,
+                      borderRadius: kikoSize.shutterInner / 2,
+                    }}
+                  />
+                </Pressable>
+              ) : (
+                <View style={{ height: kikoSize.shutterOuter }} />
+              )}
+            </View>
+          </>
+        )}
+      </View>
+    </View>
   );
 }

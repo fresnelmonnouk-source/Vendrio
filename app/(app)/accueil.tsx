@@ -1,23 +1,47 @@
 import React, { useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, Pressable, Image, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import {
+  AirplaneTilt,
+  ArrowRight,
+  ArrowUp,
+  Bed,
+  Compass,
+  Plus,
+  Receipt,
+  Scan,
+  Sparkle,
+} from 'phosphor-react-native';
 import { useVoyageStore } from '../../stores/voyageStore';
 import { useAuthStore } from '../../stores/authStore';
+import { Screen, Txt, Button, useTheme } from '../../components/ui';
+import { HomeHeader } from '../../components/home/HomeHeader';
+import { QuickTile } from '../../components/home/QuickTile';
 
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1488085061387-422e29b40080?q=80&w=800&auto=format&fit=crop';
 
+const INSPIRATIONS = [
+  {
+    id: '1',
+    title: 'Pérou',
+    img: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?q=80&w=400&auto=format&fit=crop',
+  },
+  {
+    id: '2',
+    title: 'Vietnam',
+    img: 'https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=400&auto=format&fit=crop',
+  },
+  {
+    id: '3',
+    title: 'Tanzanie',
+    img: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?q=80&w=400&auto=format&fit=crop',
+  },
+];
+
 export default function AccueilScreen() {
   const router = useRouter();
+  const { c, accent, accentText, onAccent } = useTheme();
   const { voyageActif, voyages, fetchVoyages, fetchVoyageActif, isLoading } = useVoyageStore();
   const { profile } = useAuthStore();
 
@@ -46,297 +70,283 @@ export default function AccueilScreen() {
 
   const voyagesPasses = voyages.filter((v) => v.status === 'completed');
 
+  const initial = profile?.firstName?.charAt(0)?.toUpperCase() ?? '?';
+  const firstName = profile?.firstName ? `, ${profile.firstName}` : '';
+  const goProfile = () => router.push('/profil');
+
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F7F7F5] justify-center items-center">
-        <ActivityIndicator size="large" color="#FF6B35" />
-      </SafeAreaView>
+      <Screen>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={accent} />
+        </View>
+      </Screen>
     );
   }
 
   // État avec voyage actif
   if (voyageActif) {
-    return (
-      <SafeAreaView className="flex-1 bg-[#F7F7F5]">
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
-          {/* Header Bar — White */}
-          <View className="px-6 pt-4 pb-2 flex-row justify-between items-center bg-white border-b border-gray-100">
-            <Text className="text-2xl font-bold">
-              Mon voyage
-            </Text>
-            <View className="flex-row items-center space-x-8">
-              <TouchableOpacity onPress={() => router.push('/notifications')}>
-                <Ionicons name="notifications-outline" size={24} color="black" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => router.push('/profil')}
-                className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
-              >
-                {profile?.avatarUrl ? (
-                  <Image source={{ uri: profile.avatarUrl }} className="w-full h-full" />
-                ) : (
-                  <View className="w-full h-full items-center justify-center bg-primary/10">
-                    <Text className="text-primary font-bold text-lg">
-                      {profile?.firstName?.charAt(0)?.toUpperCase() ?? '?'}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
+    const filledSegments = Math.round(progressPct / 20);
+    const fmt = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    const openVoyage = () => router.push(`/voyage/${voyageActif.id}` as any);
 
-          {/* Hero Card */}
-          <View className="px-6 py-4">
-            <TouchableOpacity
-              className="rounded-3xl overflow-hidden shadow-sm"
-              onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
-            >
+    return (
+      <Screen>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 }}
+        >
+          <HomeHeader
+            title={`Bonjour${firstName}`}
+            avatarUrl={profile?.avatarUrl}
+            initial={initial}
+            onBell={() => router.push('/notifications')}
+            onAvatar={goProfile}
+          />
+
+          {/* Demander à KIKO */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Demander à KIKO"
+            onPress={() => router.push('/copilot' as any)}
+            className="mt-5 flex-row items-center h-[56px] rounded-full bg-v-surface border border-v-border pl-4 pr-2 active:opacity-80"
+          >
+            <Sparkle size={18} color={accentText} weight="fill" />
+            <Txt variant="bodySm" tone="muted" numberOfLines={1} className="flex-1 mx-3">
+              Où voulez-vous partir ? Demandez à KIKO
+            </Txt>
+            <View className="w-[40px] h-[40px] rounded-full bg-v-accent items-center justify-center">
+              <ArrowUp size={18} color={onAccent} weight="bold" />
+            </View>
+          </Pressable>
+
+          {/* Voyage en cours */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Ouvrir le voyage ${voyageActif.title}`}
+            onPress={openVoyage}
+            className="mt-4 rounded-[28px] overflow-hidden bg-v-surface border border-v-border active:opacity-90"
+          >
+            <View style={{ height: 190 }} className="bg-v-border">
               <Image
                 source={{ uri: voyageActif.imageUrl || FALLBACK_IMG }}
-                className="w-full h-64 bg-gray-200"
+                style={{ width: '100%', height: 190, resizeMode: 'cover' }}
               />
-              <View className="absolute inset-0 w-full bg-black/40 rounded-t-3xl p-6 justify-end">
-                {daysUntil > 0 && (
-                  <View className="bg-primary/90 self-start px-3 py-1 rounded-full mb-3">
-                    <Text className="text-white font-bold text-xs">J-{daysUntil}</Text>
-                  </View>
-                )}
-                <Text
-                  className="text-white text-3xl font-bold mb-1"
+              <LinearGradient
+                colors={[`${c.surface}00`, c.surface]}
+                style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 100 }}
+              />
+              {daysUntil > 0 && (
+                <View className="absolute top-3.5 right-3.5 bg-v-accent px-3 h-[28px] rounded-full justify-center">
+                  <Txt variant="badge" tone="onaccent">
+                    J-{daysUntil}
+                  </Txt>
+                </View>
+              )}
+            </View>
+
+            <View className="px-5 pb-5 -mt-3">
+              <Txt variant="h2" numberOfLines={2}>
+                {voyageActif.title}
+              </Txt>
+              <Txt variant="bodySm" tone="muted" className="mt-1">
+                {fmt(voyageActif.startDate)} – {fmt(voyageActif.endDate)} · {voyageActif.travelerCount} voyageur
+                {voyageActif.travelerCount > 1 ? 's' : ''}
+              </Txt>
+
+              {/* Préparation : 5 segments */}
+              <View
+                className="flex-row mt-4"
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel="Préparation"
+                accessibilityValue={{ min: 0, max: 100, now: progressPct }}
+              >
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <View
+                    key={i}
+                    className={`flex-1 h-[4px] rounded-full ${i < 4 ? 'mr-1.5' : ''} ${i < filledSegments ? 'bg-v-accent' : 'bg-v-border'}`}
+                  />
+                ))}
+              </View>
+
+              <View className="flex-row items-center justify-between mt-4">
+                <Txt variant="bodySm" tone="muted" className="flex-1 mr-3" numberOfLines={1}>
+                  Préparation · <Txt variant="label">{progressPct}%</Txt>
+                </Txt>
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  className="w-[44px] h-[44px] rounded-full items-center justify-center bg-v-inverse-bg"
                 >
-                  {voyageActif.title}
-                </Text>
-                <Text className="text-gray-200 text-sm">
-                  {voyageActif.travelerCount} voyageurs ·{' '}
-                  {new Date(voyageActif.startDate).toLocaleDateString('fr-FR', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}{' '}
-                  -{' '}
-                  {new Date(voyageActif.endDate).toLocaleDateString('fr-FR', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-                </Text>
+                  <ArrowRight size={18} color={c.inverseText} weight="bold" />
+                </View>
               </View>
-            </TouchableOpacity>
-          </View>
-
-          {/* Barre progression */}
-          <View className="px-6 py-2">
-            <View className="flex-row justify-between items-center mb-2">
-              <Text className="font-semibold text-gray-800">Préparation</Text>
-              <Text className="text-primary font-bold text-sm">{progressPct}%</Text>
             </View>
-            <View className="h-2 bg-gray-100 rounded-full overflow-hidden">
-              <View className="h-full bg-primary rounded-full" style={{ width: `${progressPct}%` }} />
-            </View>
-            <TouchableOpacity
-              className="mt-4 flex-row items-center justify-between bg-gray-50 p-4 rounded-2xl"
-              onPress={() => router.push(`/voyage/${voyageActif.id}` as any)}
-            >
-              <Text className="font-medium text-gray-700">Continuer la préparation</Text>
-              <Ionicons name="arrow-forward" size={20} color="#FF6B35" />
-            </TouchableOpacity>
-          </View>
+          </Pressable>
 
-          {/* À faire maintenant */}
-          <View className="px-6 py-4">
-            <Text className="text-lg font-bold mb-3">À faire maintenant</Text>
-            <TouchableOpacity
-              className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex-row items-center"
+          {/* Accès rapides */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mt-4 -mx-4"
+            contentContainerStyle={{ paddingHorizontal: 16 }}
+          >
+            <QuickTile
+              className="w-[96px] mr-2.5"
+              icon={<AirplaneTilt size={22} color={accentText} weight="regular" />}
+              title="Vols"
+              subtitle="Réserver"
+              onPress={() => router.push('/vols' as any)}
+            />
+            <QuickTile
+              className="w-[96px] mr-2.5"
+              icon={<Bed size={22} color={accentText} weight="regular" />}
+              title="Hôtels"
+              subtitle="Réserver"
+              onPress={() => router.push('/hotels' as any)}
+            />
+            <QuickTile
+              className="w-[96px] mr-2.5"
+              icon={<Scan size={22} color={accentText} weight="regular" />}
+              title="Scanner"
+              subtitle="Passeport"
               onPress={() => router.push(`/passeport/${voyageActif.id}` as any)}
+            />
+            <QuickTile
+              className="w-[96px] mr-2.5"
+              icon={<Receipt size={22} color={accentText} weight="regular" />}
+              title="Billets"
+              subtitle="Réservations"
+              onPress={() => router.push('/mes-reservations' as any)}
+            />
+            <QuickTile
+              className="w-[96px]"
+              icon={<Plus size={22} color={accentText} weight="regular" />}
+              title="Nouveau"
+              subtitle="voyage"
+              onPress={() => router.push('/creer')}
+            />
+          </ScrollView>
+
+          {/* Idées de KIKO */}
+          <View className="mt-7 mb-3 flex-row justify-between items-center">
+            <Txt variant="section" tone="muted">
+              Idées de KIKO
+            </Txt>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="Explorer les destinations"
+              className="min-h-[44px] justify-center active:opacity-70"
+              onPress={() => router.push('/explorer')}
             >
-              <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mr-4">
-                <Ionicons name="document-text" size={20} color="#FF6B35" />
+              <Txt variant="label" tone="accent">
+                Explorer
+              </Txt>
+            </Pressable>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="-mx-4"
+            contentContainerStyle={{ paddingHorizontal: 16 }}
+          >
+            {INSPIRATIONS.map((item, index) => (
+              <View
+                key={item.id}
+                className={`w-[160px] h-[120px] rounded-[20px] overflow-hidden bg-v-surface ${index < INSPIRATIONS.length - 1 ? 'mr-3' : ''}`}
+              >
+                <Image source={{ uri: item.img }} style={{ width: 160, height: 120, resizeMode: 'cover' }} />
+                <LinearGradient
+                  colors={['rgba(5,6,7,0)', 'rgba(5,6,7,0.7)']}
+                  style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }}
+                />
+                <Txt
+                  variant="rowTitle"
+                  style={{ position: 'absolute', left: 12, bottom: 10, color: '#F3EFE7' }}
+                >
+                  {item.title}
+                </Txt>
               </View>
-              <View className="flex-1">
-                <Text className="font-bold text-gray-800 mb-1">Scanner votre passeport</Text>
-                <Text className="text-sm text-gray-600">
-                  Requis pour vérifier les règles de visa pour {voyageActif.destination}.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#FF6B35" />
-            </TouchableOpacity>
-          </View>
-
-          {/* Services Duffel */}
-          <View className="px-6 py-4">
-            <Text className="text-lg font-bold mb-3">Réserver</Text>
-            <View className="flex-row space-x-3">
-              <TouchableOpacity
-                className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100 items-center mr-3"
-                onPress={() => router.push('/vols' as any)}
-              >
-                <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mb-2">
-                  <Ionicons name="airplane" size={20} color="#3B82F6" />
-                </View>
-                <Text className="font-bold text-gray-800 text-sm">Vols</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="flex-1 bg-orange-50 rounded-2xl p-4 border border-orange-100 items-center mr-3"
-                onPress={() => router.push('/hotels' as any)}
-              >
-                <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mb-2">
-                  <Ionicons name="bed" size={20} color="#FF6B35" />
-                </View>
-                <Text className="font-bold text-gray-800 text-sm">Hôtels</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="flex-1 bg-emerald-50 rounded-2xl p-4 border border-emerald-100 items-center"
-                onPress={() => router.push('/mes-reservations' as any)}
-              >
-                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mb-2">
-                  <Ionicons name="receipt" size={20} color="#10B981" />
-                </View>
-                <Text className="font-bold text-gray-800 text-sm">Billets</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Inspirations */}
-          <View className="py-4 mb-6">
-            <View className="px-6 mb-3 flex-row justify-between items-center">
-              <Text className="text-lg font-bold">Inspirations</Text>
-              <TouchableOpacity onPress={() => router.push('/explorer')}>
-                <Text className="text-primary font-medium text-sm">Voir tout</Text>
-              </TouchableOpacity>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="pl-6">
-              {[
-                {
-                  id: '1',
-                  title: 'Pérou',
-                  img: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?q=80&w=400&auto=format&fit=crop',
-                },
-                {
-                  id: '2',
-                  title: 'Vietnam',
-                  img: 'https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=400&auto=format&fit=crop',
-                },
-                {
-                  id: '3',
-                  title: 'Tanzanie',
-                  img: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?q=80&w=400&auto=format&fit=crop',
-                },
-              ].map((item, index) => (
-                <TouchableOpacity key={item.id} className={`mr-4 ${index === 2 ? 'mr-12' : ''}`}>
-                  <Image source={{ uri: item.img }} className="w-40 h-48 rounded-2xl bg-gray-200" />
-                  <View className="absolute inset-0 w-40 bg-black/40 rounded-t-2xl p-4 justify-end">
-                    <Text className="text-white font-bold text-lg">{item.title}</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
+            ))}
+          </ScrollView>
         </ScrollView>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
-  // État vide
+  // État vide (aucun voyage)
   return (
-    <SafeAreaView className="flex-1 bg-[#F7F7F5]">
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-        <View className="px-6 pt-8 pb-4 flex-row justify-between items-center bg-white border-b border-gray-100">
-          <Text className="text-2xl font-bold">
-            Bonjour !
-          </Text>
-          <View className="flex-row items-center space-x-8">
-            <TouchableOpacity onPress={() => router.push('/notifications')}>
-              <Ionicons name="notifications-outline" size={24} color="black" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push('/profil')}
-              className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden border-2 border-primary/20"
+    <Screen>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}
+      >
+        <HomeHeader
+          title={`Bienvenue${firstName}`}
+          avatarUrl={profile?.avatarUrl}
+          initial={initial}
+          onBell={() => router.push('/notifications')}
+          onAvatar={goProfile}
+        />
+
+        <View className="flex-1 justify-center items-center py-8">
+          <View
+            className="w-[120px] h-[120px] rounded-full items-center justify-center mb-8"
+            style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: c.outline }}
+          >
+            <Compass size={40} color={accentText} weight="regular" />
+          </View>
+
+          <Txt variant="h2" className="text-center mb-3">
+            Aucun voyage pour l'instant
+          </Txt>
+          <Txt variant="body" tone="muted" className="text-center mb-8 px-4">
+            Explorez une destination ou décrivez votre envie à KIKO pour créer votre premier carnet.
+          </Txt>
+
+          <View className="w-full">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Créer avec KIKO"
+              className="h-[56px] rounded-full bg-v-accent flex-row items-center justify-center mb-3 active:opacity-80"
+              onPress={() => router.push('/creer')}
             >
-              {profile?.avatarUrl ? (
-                <Image source={{ uri: profile.avatarUrl }} className="w-full h-full" />
-              ) : (
-                <View className="w-full h-full items-center justify-center bg-primary/10">
-                  <Text className="text-primary font-bold text-lg">
-                    {profile?.firstName?.charAt(0)?.toUpperCase() ?? '?'}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
+              <Sparkle size={18} color={onAccent} weight="fill" />
+              <Txt variant="button" tone="onaccent" className="ml-2">
+                Créer avec KIKO
+              </Txt>
+            </Pressable>
+            <Button label="Explorer des destinations" variant="outline" onPress={() => router.push('/explorer')} />
           </View>
-        </View>
-
-        <View className="flex-1 justify-center items-center px-8 py-10">
-          <View className="w-48 h-48 bg-orange-50 rounded-full items-center justify-center mb-8 relative">
-            <Ionicons name="globe-outline" size={100} color="#FF6B35" opacity={0.2} />
-            <View className="absolute">
-              <Ionicons
-                name="airplane"
-                size={60}
-                color="#FF6B35"
-                style={{ transform: [{ rotate: '-45deg' }] }}
-              />
-            </View>
-          </View>
-
-          <Text
-            className="text-2xl font-bold text-center mb-3"
-          >
-            Prêt pour l'aventure ?
-          </Text>
-          <Text className="text-center text-gray-500 mb-8 leading-6">
-            Vendrio crée votre programme sur mesure en moins de 60 secondes.
-          </Text>
-
-          <View className="flex-row flex-wrap justify-center mb-10">
-            {['Japon ?', 'Bali ?', 'Pérou ?', 'Islande ?'].map((chip) => (
-              <View
-                key={chip}
-                className="mr-2 mb-2 bg-gray-100 px-4 py-2 rounded-full border border-gray-200"
-              >
-                <Text className="text-gray-600 font-medium">{chip}</Text>
-              </View>
-            ))}
-          </View>
-
-          <TouchableOpacity
-            className="w-full bg-primary py-4 rounded-full flex-row justify-center items-center mb-4 shadow-sm shadow-orange-300"
-            onPress={() => router.push('/creer')}
-          >
-            <Ionicons name="sparkles" size={20} color="white" className="mr-2" />
-            <Text className="text-white font-bold text-lg ml-2">Créer mon premier voyage</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="w-full bg-white border border-gray-200 py-4 rounded-full justify-center items-center mb-6"
-            onPress={() => router.push('/explorer')}
-          >
-            <Text className="text-gray-700 font-bold text-lg">Explorer les destinations</Text>
-          </TouchableOpacity>
 
           {/* Services rapides */}
-          <View className="w-full flex-row space-x-3 mb-4">
-            <TouchableOpacity
-              className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100 items-center mr-3"
+          <View className="w-full flex-row mt-6">
+            <QuickTile
+              className="flex-1 mr-2.5"
+              icon={<AirplaneTilt size={22} color={accentText} weight="regular" />}
+              title="Vols"
+              subtitle="Réserver"
               onPress={() => router.push('/vols' as any)}
-            >
-              <Ionicons name="airplane" size={22} color="#3B82F6" />
-              <Text className="font-bold text-gray-800 text-sm mt-2">Vols</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              className="flex-1 bg-orange-50 rounded-2xl p-4 border border-orange-100 items-center mr-3"
+            />
+            <QuickTile
+              className="flex-1 mr-2.5"
+              icon={<Bed size={22} color={accentText} weight="regular" />}
+              title="Hôtels"
+              subtitle="Réserver"
               onPress={() => router.push('/hotels' as any)}
-            >
-              <Ionicons name="bed" size={22} color="#FF6B35" />
-              <Text className="font-bold text-gray-800 text-sm mt-2">Hôtels</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              className="flex-1 bg-emerald-50 rounded-2xl p-4 border border-emerald-100 items-center"
+            />
+            <QuickTile
+              className="flex-1"
+              icon={<Receipt size={22} color={accentText} weight="regular" />}
+              title="Billets"
+              subtitle="Réservations"
               onPress={() => router.push('/mes-reservations' as any)}
-            >
-              <Ionicons name="receipt" size={22} color="#10B981" />
-              <Text className="font-bold text-gray-800 text-sm mt-2">Billets</Text>
-            </TouchableOpacity>
+            />
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

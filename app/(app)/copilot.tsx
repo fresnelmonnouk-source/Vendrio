@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  Modal,
-  Pressable,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, Modal, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  Check,
+  Clock,
+  FirstAidKit,
+  Microphone,
+  PencilSimple,
+  Scan,
+  Sparkle,
+  SpeakerHigh,
+  ArrowsLeftRight,
+  X,
+} from 'phosphor-react-native';
 import {
   AudioModule,
   AudioQuality,
@@ -20,15 +23,15 @@ import {
   type AudioRecorder,
   type RecordingOptions,
 } from 'expo-audio';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
 import { useCopilotStore } from '../../stores/copilotStore';
 import { transcribeAudio, translateText, synthesizeSpeech } from '../../services/googleCloud';
+import { Screen, Txt, BackButton, IconButton, useTheme } from '../../components/ui';
+import { ActionTile } from '../../components/copilot/ActionTile';
+import { ChatBubble } from '../../components/copilot/ChatBubble';
+import { MicButton } from '../../components/copilot/MicButton';
+import { WaveBars } from '../../components/copilot/WaveBars';
+import { ThemedModalRoot } from '../../components/copilot/ThemedModalRoot';
+import { kikoSize } from '../../components/copilot/tokens';
 
 // WAV PCM 16 kHz mono : format attendu par l'Edge Function kiko-processor (LINEAR16 / 16000 Hz)
 const RECORDING_OPTIONS: RecordingOptions = {
@@ -73,6 +76,13 @@ const getLangName = (code: string) => {
   return lang ? lang.name : code.toUpperCase();
 };
 
+// Suggestions de l'accueil KIKO : ouvrent le chat d'assistance avec la question pré-envoyée.
+const SUGGESTIONS = [
+  "Où manger du ramen ce soir ?",
+  'Comment aller à Fushimi Inari ?',
+  "Numéros d'urgence au Japon ?",
+];
+
 export default function CopilotScreen() {
   const {
     isListening,
@@ -97,27 +107,15 @@ export default function CopilotScreen() {
   } = useCopilotStore();
 
   const router = useRouter();
+  const { c, accent } = useTheme();
+  // Présentation : « home » = accueil KIKO (tuiles), « voice » = traduction vocale
+  const [view, setView] = useState<'home' | 'voice'>('home');
   const [recording, setRecording] = useState<AudioRecorder | null>(null);
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
   const recordingStartTime = React.useRef<number>(0);
   const isStopping = React.useRef<boolean>(false);
-
-  // Animation values
-  const pulseAnim = useSharedValue(1);
-
-  useEffect(() => {
-    if (isListening) {
-      pulseAnim.value = withRepeat(
-        withTiming(1.2, { duration: 800, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true,
-      );
-    } else {
-      pulseAnim.value = withTiming(1, { duration: 300 });
-    }
-  }, [isListening]);
 
   // Cleanup for audio recording
   useEffect(() => {
@@ -129,10 +127,6 @@ export default function CopilotScreen() {
       }
     };
   }, [recording]);
-
-  const animatedMicStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseAnim.value }],
-  }));
 
   async function handleStartRecording() {
     isStopping.current = false;
@@ -201,7 +195,7 @@ export default function CopilotScreen() {
       const errMsg = err.message || String(err);
       // Gestion gracieuse des erreurs de buffer ou d'état (insensible à la casse)
       if (
-        errMsg.toLowerCase().includes('no valid audio data') || 
+        errMsg.toLowerCase().includes('no valid audio data') ||
         errMsg.toLowerCase().includes('recorder does not exist') ||
         errMsg.toLowerCase().includes('already been unloaded')
       ) {
@@ -244,221 +238,331 @@ export default function CopilotScreen() {
     setLangModalVisible(false);
   };
 
+  const openVoice = () => {
+    setCopilotMode('voice');
+    setView('voice');
+  };
+
+  const openAssistant = (q?: string) => {
+    const base = '/bot-voyage/assistance';
+    router.push((q ? `${base}?q=${encodeURIComponent(q)}` : base) as any);
+  };
+
+  const currentLang = langSelectionType === 'source' ? sourceLanguage : targetLanguage;
+
+  const langPill = (type: 'source' | 'target', code: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Langue ${type === 'source' ? 'source' : 'cible'} : ${getLangName(code)}. Modifier`}
+      onPress={() => openLangModal(type)}
+      className="min-h-[44px] px-5 rounded-full bg-v-surface border border-v-border items-center justify-center active:opacity-70"
+    >
+      <Txt variant="rowTitle">{getLangName(code)}</Txt>
+    </Pressable>
+  );
+
   return (
-    <SafeAreaView className="flex-1 bg-[#1A0533]">
-      <View className="px-6 pt-6 pb-2 flex-row justify-between items-center">
-        <TouchableOpacity
-          onPress={() => {}}
-          className="w-10 h-10 bg-white/10 rounded-full items-center justify-center"
-        >
-          <Ionicons name="close" size={24} color="white" />
-        </TouchableOpacity>
-        <Text className="text-white font-bold text-lg tracking-wider">{botName} COPILOT</Text>
-        <TouchableOpacity
-          className="w-10 h-10 bg-white/10 rounded-full items-center justify-center"
-          onPress={() => setHistoryModalVisible(true)}
-        >
-          <Ionicons name="time-outline" size={20} color="white" />
-        </TouchableOpacity>
-      </View>
-
-      <View className="flex-row mx-6 mt-6 bg-white/5 rounded-full p-1 border border-white/10">
-        <TouchableOpacity
-          className="flex-1 py-2.5 rounded-full items-center bg-[#7C3AED] shadow-lg"
-          onPress={() => setCopilotMode('voice')}
-        >
-          <Text className="font-bold text-xs tracking-wider text-white">VOIX</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="flex-1 py-2.5 rounded-full items-center"
-          onPress={() => router.push('/copilot-camera')}
-        >
-          <Text className="font-bold text-xs tracking-wider text-gray-400">CAMÉRA</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View className="px-6 mt-6 flex-row justify-center items-center">
-        <TouchableOpacity
-          className="bg-white/10 px-5 py-2 rounded-full border border-white/5"
-          onPress={() => openLangModal('source')}
-        >
-          <Text className="text-white font-semibold">{getLangName(sourceLanguage)}</Text>
-        </TouchableOpacity>
-        <View className="mx-4">
-          <Ionicons name="swap-horizontal" size={20} color="#FF6B35" />
-        </View>
-        <TouchableOpacity
-          className="bg-white/10 px-5 py-2 rounded-full border border-white/5"
-          onPress={() => openLangModal('target')}
-        >
-          <Text className="text-white font-semibold">{getLangName(targetLanguage)}</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView className="flex-1 px-6 mt-6">
-        {!sourceText && !isListening && !isProcessing && (
-          <View className="flex-1 justify-center items-center mt-32">
-            <Ionicons name="mic-circle" size={100} color="rgba(255,255,255,0.1)" />
-            <Text className="text-gray-400 text-center text-lg mt-6 font-medium">
-              Maintenez le bouton enfoncé pour parler à {botName}
-            </Text>
-          </View>
-        )}
-
-        {isListening && !sourceText && (
-          <View className="flex-1 justify-center items-center mt-32">
-            <Text className="text-primary text-2xl font-bold italic">Je vous écoute...</Text>
-          </View>
-        )}
-
-        {!!sourceText && (
-          <View className="mb-8">
-            <Text className="text-gray-400 text-xs font-bold tracking-widest mb-3 uppercase">
-              VOUS DITES
-            </Text>
-            <Text
-              className="text-white text-3xl font-bold"
-              style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
-            >
-              {`"${sourceText}"`}
-            </Text>
-          </View>
-        )}
-
-        {isProcessing && (
-          <View className="flex-row items-center mt-10">
-            <View className="w-4 h-4 rounded-full bg-primary mr-3" />
-            <Text className="text-gray-300 font-bold text-lg">
-              {botName} traduit votre phrase...
-            </Text>
-          </View>
-        )}
-
-        {!!translatedText && (
-          <View className="mt-8 border-t border-white/10 pt-8 flex-1 pb-10">
-            <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-[#7C3AED] text-xs font-bold tracking-widest uppercase">{`traduction (${targetLanguage})`}</Text>
-              <TouchableOpacity className="bg-white/10 p-3 rounded-full" onPress={playTranslation}>
-                <Ionicons name="volume-high" size={20} color="white" />
-              </TouchableOpacity>
-            </View>
-            <Text
-              className="text-white text-4xl font-bold"
-              style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
-            >
-              {translatedText}
-            </Text>
-          </View>
-        )}
-      </ScrollView>
-
-      <View className="px-6 pb-12 pt-4 items-center">
-        <Animated.View style={animatedMicStyle}>
-          <TouchableOpacity
-            onPressIn={handleStartRecording}
-            onPressOut={handleStopRecording}
-            activeOpacity={0.9}
-            className={`w-28 h-28 rounded-full items-center justify-center shadow-2xl ${
-              isListening ? 'bg-primary' : 'bg-[#7C3AED]'
-            }`}
+    <Screen>
+      {view === 'home' ? (
+        <>
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
-            <Ionicons name="mic" size={48} color="white" />
-          </TouchableOpacity>
-        </Animated.View>
-        <Text
-          className={`mt-6 font-bold tracking-widest uppercase text-xs ${isListening ? 'text-primary' : 'text-gray-400'}`}
-        >
-          {isListening ? 'Enregistrement...' : 'Maintenir pour parler'}
-        </Text>
-      </View>
+            <View className="items-end">
+              <IconButton accessibilityLabel="Historique des traductions" onPress={() => setHistoryModalVisible(true)}>
+                <Clock size={20} color={c.text} weight="regular" />
+              </IconButton>
+            </View>
+
+            <View className="items-center mt-2 mb-6">
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                className="w-[84px] h-[84px] rounded-[28px] bg-v-accent-tint border items-center justify-center"
+                style={{ borderColor: 'rgba(94,211,192,0.4)' }}
+              >
+                <Sparkle size={44} color={accent} weight="fill" />
+              </View>
+              <Txt
+                variant="h1"
+                accessibilityRole="header"
+                style={{ fontSize: 26, lineHeight: 31 }}
+                className="text-center mt-6"
+              >
+                Que puis-je faire pour vous ?
+              </Txt>
+              <Txt variant="bodyLg" tone="muted" className="text-center mt-2">
+                {`Je suis ${botName}, votre assistant de voyage.`}
+              </Txt>
+            </View>
+
+            <View className="flex-row mb-3" style={{ gap: 12 }}>
+              <ActionTile
+                icon={<Microphone size={22} color={accent} weight="regular" />}
+                title="Traduction vocale"
+                subtitle={`${getLangName(sourceLanguage)} ⇄ ${getLangName(targetLanguage)}`}
+                onPress={openVoice}
+              />
+              <ActionTile
+                icon={<Scan size={22} color={accent} weight="regular" />}
+                title="Traduction visuelle"
+                subtitle="Menus, panneaux"
+                onPress={() => router.push('/copilot-camera')}
+              />
+            </View>
+            <View className="flex-row" style={{ gap: 12 }}>
+              <ActionTile
+                icon={<PencilSimple size={22} color={accent} weight="regular" />}
+                title="Nouveau carnet"
+                subtitle="Lieu, période, saison"
+                onPress={() => router.push('/creer')}
+              />
+              <ActionTile
+                icon={<FirstAidKit size={22} color={accent} weight="regular" />}
+                title="Assistance"
+                subtitle="Imprévu, urgence"
+                onPress={() => openAssistant()}
+              />
+            </View>
+
+            <Txt variant="section" tone="muted" className="mt-8 mb-3 ml-1" accessibilityRole="header">
+              Suggestions
+            </Txt>
+            {SUGGESTIONS.map((s) => (
+              <Pressable
+                key={s}
+                accessibilityRole="button"
+                accessibilityLabel={`Demander à ${botName} : ${s}`}
+                onPress={() => openAssistant(s)}
+                className="min-h-[48px] rounded-[16px] border border-v-outline px-4 py-3 mb-2 justify-center active:opacity-70"
+              >
+                <Txt variant="bodySm">{s}</Txt>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          <View className="flex-row items-center px-4 pb-3 pt-2" style={{ gap: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Poser une question à ${botName}`}
+              onPress={() => openAssistant()}
+              style={{ height: kikoSize.kikoField, borderColor: '#2A3A3A' }}
+              className="flex-1 rounded-full bg-v-surface border flex-row items-center pl-[18px] pr-2 active:opacity-80"
+            >
+              <Sparkle size={17} color={accent} weight="fill" />
+              <Txt variant="bodySm" tone="muted" className="flex-1 ml-3" numberOfLines={1}>
+                {`Demandez à ${botName}…`}
+              </Txt>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ouvrir la traduction vocale"
+              onPress={openVoice}
+              style={{ width: kikoSize.sendButton, height: kikoSize.sendButton, borderRadius: kikoSize.sendButton / 2 }}
+              className="bg-v-accent items-center justify-center active:opacity-80"
+            >
+              <Microphone size={22} color="#0E0F12" weight="regular" />
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <>
+          {/* En-tête : retour + paire de langues */}
+          <View className="flex-row items-center px-4 pt-3">
+            <BackButton onPress={() => setView('home')} />
+            <View className="flex-1 flex-row justify-center items-center" style={{ gap: 12 }}>
+              {langPill('source', sourceLanguage)}
+              <ArrowsLeftRight size={16} color={accent} weight="regular" />
+              {langPill('target', targetLanguage)}
+            </View>
+            <View className="w-[44px]" />
+          </View>
+
+          <ScrollView
+            className="flex-1 px-4 mt-6"
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {!sourceText && !isListening && !isProcessing && (
+              <View className="flex-1 justify-center items-center mt-24 px-6">
+                <Microphone size={44} color={c.textFaint} weight="regular" />
+                <Txt variant="bodyLg" tone="muted" className="text-center mt-4">
+                  {`Maintenez le bouton enfoncé pour parler à ${botName}`}
+                </Txt>
+              </View>
+            )}
+
+            {!sourceText && isListening && (
+              <View className="flex-1 justify-center items-center mt-24">
+                <Txt variant="h2" tone="accent" accessibilityLiveRegion="polite">
+                  Je vous écoute…
+                </Txt>
+              </View>
+            )}
+
+            {!!sourceText && <ChatBubble side="send" text={sourceText} />}
+
+            {isProcessing && (
+              <View accessibilityLiveRegion="polite" className="flex-row items-center mt-2">
+                <View className="w-3 h-3 rounded-full bg-v-accent mr-3" />
+                <Txt variant="label" tone="muted">
+                  {`${botName} traduit votre phrase…`}
+                </Txt>
+              </View>
+            )}
+
+            {!!translatedText && (
+              <ChatBubble
+                side="recv"
+                text={translatedText}
+                secondary={`Traduction · ${getLangName(targetLanguage)}`}
+                secondaryAccent
+                footer={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Écouter la traduction"
+                    onPress={playTranslation}
+                    hitSlop={8}
+                    className="mt-2 min-h-[44px] flex-row items-center self-start active:opacity-70"
+                  >
+                    <SpeakerHigh size={20} color={accent} weight="regular" />
+                    <Txt variant="label" tone="accent" className="ml-2">
+                      Écouter
+                    </Txt>
+                  </Pressable>
+                }
+              />
+            )}
+          </ScrollView>
+
+          {/* Micro push-to-talk */}
+          <View className="items-center pb-6 pt-2">
+            <WaveBars active={isListening} />
+            <View className="mt-2">
+              <MicButton
+                listening={isListening}
+                disabled={isProcessing}
+                onPressIn={handleStartRecording}
+                onPressOut={handleStopRecording}
+              />
+            </View>
+            <Txt
+              variant="meta"
+              tone={isListening ? 'accent' : 'muted'}
+              className="mt-1"
+              accessibilityLiveRegion="polite"
+            >
+              {isListening ? 'Enregistrement en cours…' : 'Maintenez pour parler'}
+            </Txt>
+          </View>
+        </>
+      )}
 
       {/* Language Modal */}
-      <Modal visible={langModalVisible} transparent animationType="fade">
-        <Pressable
-          className="flex-1 bg-black/60 justify-end"
-          onPress={() => setLangModalVisible(false)}
-        >
-          <View className="bg-[#1A0533] rounded-t-3xl border-t border-white/10 p-6 pb-12 w-full">
-            <Text className="text-white text-xl font-bold mb-6">
-              {`Choisir la langue ${langSelectionType === 'source' ? 'source' : 'cible'}`}
-            </Text>
-            {AVAILABLE_LANGUAGES.map((lang) => (
-              <TouchableOpacity
-                key={lang.code}
-                className="py-4 border-b border-white/5 flex-row justify-between items-center"
-                onPress={() => selectLanguage(lang.code)}
-              >
-                <Text
-                  className={`text-lg font-medium ${(langSelectionType === 'source' ? sourceLanguage : targetLanguage) === lang.code ? 'text-primary' : 'text-white'}`}
-                >
-                  {lang.name}
-                </Text>
-                {(langSelectionType === 'source' ? sourceLanguage : targetLanguage) ===
-                  lang.code && <Ionicons name="checkmark-circle" size={24} color="#FF6B35" />}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Pressable>
+      <Modal visible={langModalVisible} transparent animationType="fade" onRequestClose={() => setLangModalVisible(false)}>
+        <ThemedModalRoot>
+          <Pressable
+            accessibilityLabel="Fermer"
+            className="flex-1 justify-end"
+            style={{ backgroundColor: 'rgba(5,6,7,0.45)' }}
+            onPress={() => setLangModalVisible(false)}
+          >
+            <Pressable
+              onPress={() => {}}
+              className="bg-v-bg border-t border-v-border px-5 pt-6 pb-10 w-full"
+              style={{ borderTopLeftRadius: 28, borderTopRightRadius: 28 }}
+            >
+              <Txt variant="pageTitle" className="mb-3" accessibilityRole="header">
+                {`Choisir la langue ${langSelectionType === 'source' ? 'source' : 'cible'}`}
+              </Txt>
+              {AVAILABLE_LANGUAGES.map((lang) => {
+                const selected = currentLang === lang.code;
+                return (
+                  <Pressable
+                    key={lang.code}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className="min-h-[48px] border-b border-v-border flex-row justify-between items-center active:opacity-70"
+                    onPress={() => selectLanguage(lang.code)}
+                  >
+                    <Txt variant="bodyLg" tone={selected ? 'accent' : 'text'}>
+                      {lang.name}
+                    </Txt>
+                    {selected && <Check size={20} color={accent} weight="bold" />}
+                  </Pressable>
+                );
+              })}
+            </Pressable>
+          </Pressable>
+        </ThemedModalRoot>
       </Modal>
 
       {/* History Modal */}
-      <Modal visible={historyModalVisible} animationType="slide" presentationStyle="pageSheet">
-        <SafeAreaView className="flex-1 bg-[#1A0533]">
-          <View className="px-6 pt-6 pb-4 border-b border-white/10 flex-row justify-between items-center bg-[#1A0533]">
-            <Text className="text-white text-xl font-bold">Historique</Text>
-            <TouchableOpacity
-              onPress={() => setHistoryModalVisible(false)}
-              className="bg-white/10 p-2 rounded-full"
-            >
-              <Ionicons name="close" size={24} color="white" />
-            </TouchableOpacity>
+      <Modal
+        visible={historyModalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setHistoryModalVisible(false)}
+      >
+        <ThemedModalRoot style={{ backgroundColor: c.bg }}>
+          <View className="px-5 pt-6 pb-4 border-b border-v-border flex-row justify-between items-center">
+            <Txt variant="pageTitle" accessibilityRole="header">
+              Historique
+            </Txt>
+            <IconButton accessibilityLabel="Fermer l'historique" onPress={() => setHistoryModalVisible(false)}>
+              <X size={20} color={c.text} weight="regular" />
+            </IconButton>
           </View>
-          <ScrollView className="flex-1 px-6">
+          <ScrollView className="flex-1 px-5">
             {history.length === 0 ? (
               <View className="flex-1 justify-center items-center mt-32">
-                <Ionicons name="time-outline" size={60} color="rgba(255,255,255,0.2)" />
-                <Text className="text-gray-400 mt-4 font-medium text-center">
+                <Clock size={44} color={c.textFaint} weight="regular" />
+                <Txt variant="bodyLg" tone="muted" className="mt-4 text-center">
                   Aucune traduction enregistrée.
-                </Text>
+                </Txt>
               </View>
             ) : (
               <View className="mt-4 pb-12">
-                <View className="flex-row justify-between items-center mb-6">
-                  <Text className="text-gray-400 text-sm">{`${history.length} traductions`}</Text>
-                  <TouchableOpacity onPress={clearHistory}>
-                    <Text className="text-primary font-bold text-sm">Tout effacer</Text>
-                  </TouchableOpacity>
+                <View className="flex-row justify-between items-center mb-4">
+                  <Txt variant="bodySm" tone="muted">{`${history.length} traductions`}</Txt>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Tout effacer"
+                    onPress={clearHistory}
+                    className="min-h-[44px] justify-center active:opacity-70"
+                  >
+                    <Txt variant="label" tone="accent">
+                      Tout effacer
+                    </Txt>
+                  </Pressable>
                 </View>
                 {history.map((item) => (
-                  <View
-                    key={item.id}
-                    className="bg-white/5 rounded-2xl p-5 mb-4 border border-white/5"
-                  >
-                    <View className="flex-row justify-between items-start mb-2">
-                      <View className="bg-white/10 px-2 py-1 rounded">
-                        <Text className="text-gray-300 text-xs font-bold">{`${getLangName(item.sourceLanguage)} → ${getLangName(item.targetLanguage)}`}</Text>
+                  <View key={item.id} className="bg-v-surface rounded-[20px] p-4 mb-3 border border-v-border">
+                    <View className="flex-row justify-between items-center mb-2">
+                      <View className="bg-v-accent-tint px-2 py-1 rounded-full">
+                        <Txt variant="badge" tone="accent">{`${getLangName(item.sourceLanguage)} → ${getLangName(item.targetLanguage)}`}</Txt>
                       </View>
-                      <Text className="text-gray-500 text-xs">
+                      <Txt variant="meta" tone="faint">
                         {new Date(item.timestamp).toLocaleTimeString('fr-FR', {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
-                      </Text>
+                      </Txt>
                     </View>
-                    <Text className="text-white text-lg font-medium mt-1">{`"${item.sourceText}"`}</Text>
-                    <Text
-                      className="text-primary text-xl font-bold mt-2"
-                      style={{ fontFamily: 'PlayfairDisplay_700Bold' }}
-                    >
+                    <Txt variant="body" tone="muted">{item.sourceText}</Txt>
+                    <Txt variant="cardTitle" className="mt-2">
                       {item.translatedText}
-                    </Text>
+                    </Txt>
                   </View>
                 ))}
               </View>
             )}
           </ScrollView>
-        </SafeAreaView>
+        </ThemedModalRoot>
       </Modal>
-    </SafeAreaView>
+    </Screen>
   );
 }

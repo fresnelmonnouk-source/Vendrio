@@ -1,11 +1,18 @@
 import { corsHeaders } from "../_shared/cors.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  requireUser, serviceClient, errorResponse, readJsonBody, bodyErrorResponse, str,
+} from "../_shared/auth.ts";
+
+// SÉCURITÉ (audit E-1) : JWT obligatoire (getUser) ; `userId` du corps IGNORÉ (identité = JWT) ;
+// quota par utilisateur AUTHENTIFIÉ ; image bornée ; clé Google en en-tête (pas dans l'URL) ;
+// aucune erreur brute de Google renvoyée au client.
 
 const GOOGLE_CLOUD_API_KEY = Deno.env.get('GOOGLE_CLOUD_API_KEY');
-const SUPABASE_URL         = Deno.env.get('SUPABASE_URL')!;
-const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const MAX_SCANS_PER_DAY = 20; // Augmenté pour les phases de test (5 -> 20)
+const MAX_SCANS_PER_DAY   = 20; // Augmenté pour les phases de test (5 -> 20)
+const MAX_IMAGE_B64_CHARS = 5_600_000; // ~4 Mo décodés
+const MAX_BODY_BYTES      = 6_000_000;
+const DATE_RE             = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─────────────────────────────────────────────────────────────
 // Parseur MRZ (Machine Readable Zone) — Format TD3 (passeport)
@@ -153,33 +160,47 @@ Deno.serve(async (req: Request) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  const supabaseUser = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  if (req.method !== 'POST') return errorResponse(405, 'Méthode non autorisée.');
+
+  // 1. Authentification AVANT toute lecture du corps ; l'identité vient du JWT.
+  const auth = await requireUser(req);
+  if (auth instanceof Response) return auth;
+  const userId = auth.user.id;
+
+  // Client service_role : réservé aux journaux de scan / unicité, toujours filtré sur le userId du JWT.
+  const supabaseUser = serviceClient();
 
   try {
-    const { image_base64, destination, date_retour, owner_type, companion_id, consent_declared, userId } = await req.json();
-
-    if (!userId) {
-      return new Response(JSON.stringify({ error: 'Utilisateur non authentifié.' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 401,
-      });
-    }
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
+    const image_base64 = typeof body.image_base64 === 'string' ? body.image_base64 : '';
+    const date_retour = DATE_RE.test(str(body.date_retour, 10)) ? str(body.date_retour, 10) : null;
+    const owner_type = str(body.owner_type, 30) || 'self';
+    const consent_declared = body.consent_declared === true;
+    // `userId`, `companion_id`, `destination` du corps : jamais utilisés pour l'identité ni l'autorisation.
 
     if (!GOOGLE_CLOUD_API_KEY) {
       console.error('[verify-passport] Erreur : GOOGLE_CLOUD_API_KEY non configurée.');
-      throw new Error("Clé API Google Cloud Vision (GOOGLE_CLOUD_API_KEY) manquante dans les variables d'environnement de la fonction.");
+      return errorResponse(500, 'Service indisponible.', 'SERVER_MISCONFIGURED');
     }
     if (!image_base64) {
-      console.error('[verify-passport] Erreur : image_base64 manquante.');
-      throw new Error("Aucune image (base64) fournie.");
+      return errorResponse(400, 'Aucune image fournie.', 'BAD_REQUEST');
+    }
+    if (image_base64.length > MAX_IMAGE_B64_CHARS) {
+      return errorResponse(413, 'Image trop volumineuse (4 Mo maximum).', 'PAYLOAD_TOO_LARGE');
     }
 
-    // ── 2. Rate limiting : max 5 scans/24h par compte ───────
-    const { count: scanCount } = await supabaseUser
+    // ── 2. Rate limiting : max MAX_SCANS_PER_DAY scans/24h par compte authentifié ───────
+    const { count: scanCount, error: countErr } = await supabaseUser
       .from('passport_scan_logs')
       .select('*', { count: 'exact', head: true })
       .eq('userId', userId)
       .gte('scannedAt', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+
+    if (countErr) {
+      // Fail-closed : sans compteur fiable on ne lance pas un appel Vision facturé.
+      console.error('[verify-passport] lecture quota:', countErr.message);
+      return errorResponse(500, 'Une erreur est survenue.', 'INTERNAL');
+    }
 
     if ((scanCount ?? 0) >= MAX_SCANS_PER_DAY) {
       return new Response(JSON.stringify({
@@ -192,11 +213,11 @@ Deno.serve(async (req: Request) => {
     }
 
     // Log de la tentative (avant l'appel Vision pour compter même les échecs)
-    await supabaseUser.from('passport_scan_logs').insert({
+    const { data: logRow } = await supabaseUser.from('passport_scan_logs').insert({
       userId,
       success: false, // Mis à jour après si succès
       scannedAt: new Date().toISOString(),
-    });
+    }).select('id').single();
 
     // ── 3. Appel Google Cloud Vision API (OCR) ───────────────
     const visionAbort = new AbortController();
@@ -205,10 +226,10 @@ Deno.serve(async (req: Request) => {
     let visionResponse: Response;
     try {
       visionResponse = await fetch(
-        `https://vision.googleapis.com/v1/images:annotate?key=${GOOGLE_CLOUD_API_KEY}`,
+        'https://vision.googleapis.com/v1/images:annotate',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': GOOGLE_CLOUD_API_KEY },
           signal: visionAbort.signal,
           body: JSON.stringify({
             requests: [{
@@ -220,20 +241,21 @@ Deno.serve(async (req: Request) => {
       );
     } catch (fetchErr: any) {
       clearTimeout(visionTimeout);
-      if (fetchErr.name === 'AbortError') throw new Error('Google Vision API : délai dépassé (25s). Réessayez.');
-      throw fetchErr;
+      if (fetchErr.name === 'AbortError') return errorResponse(504, 'Délai dépassé. Réessayez.', 'TIMEOUT');
+      console.error('[verify-passport] fetch Vision:', fetchErr?.message);
+      return errorResponse(502, "Le service d'analyse est indisponible. Réessayez.", 'UPSTREAM_ERROR');
     } finally {
       clearTimeout(visionTimeout);
     }
 
     if (!visionResponse.ok) {
       const errText = await visionResponse.text();
-      console.error(`[verify-passport] Erreur Google Vision API:`, errText);
-      throw new Error(`Erreur Google Vision API : ${errText}`);
+      console.error(`[verify-passport] Erreur Google Vision API (${visionResponse.status}):`, errText.slice(0, 300));
+      return errorResponse(502, "Le service d'analyse est indisponible. Réessayez.", 'UPSTREAM_ERROR');
     }
 
     const visionData = await visionResponse.json();
-    const ocrText: string = visionData.responses[0]?.fullTextAnnotation?.text ?? '';
+    const ocrText: string = visionData.responses?.[0]?.fullTextAnnotation?.text ?? '';
 
     // ── 4. Extraction et parsing MRZ ─────────────────────────
     const mrzLines = extractMrzLines(ocrText);
@@ -272,7 +294,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // ── 6. Comparaison nom/profil (uniquement pour ownerType='self') ──
-    const ownerType = owner_type ?? 'self';
+    const ownerType = owner_type;
     if (ownerType === 'self') {
       const { data: profile } = await supabaseUser
         .from('profiles')
@@ -307,18 +329,12 @@ Deno.serve(async (req: Request) => {
     }
 
     // ── 8. Succès — mettre à jour le log ─────────────────────
-    const { data: lastLog } = await supabaseUser
-      .from('passport_scan_logs')
-      .select('id')
-      .eq('userId', userId)
-      .order('scannedAt', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (lastLog?.id) {
+    if (logRow?.id) {
       await supabaseUser
         .from('passport_scan_logs')
         .update({ success: true })
-        .eq('id', lastLog.id);
+        .eq('id', logRow.id)
+        .eq('userId', userId);
     }
 
     return new Response(JSON.stringify({
@@ -340,10 +356,9 @@ Deno.serve(async (req: Request) => {
     });
 
   } catch (error: any) {
-    console.error('Erreur verify-passport:', error.message);
-    return new Response(JSON.stringify({ error: error.message }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400,
-    });
+    const bodyErr = bodyErrorResponse(error);
+    if (bodyErr) return bodyErr;
+    console.error('[verify-passport]', error?.message ?? error);
+    return errorResponse(500, 'Une erreur est survenue. Réessayez.', 'INTERNAL');
   }
 });
