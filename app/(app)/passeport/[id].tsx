@@ -1,96 +1,123 @@
 // ─────────────────────────────────────────────────────────────
-// app/(app)/passeport/[id].tsx — TravelFlow AI V1.0
-// Écran Scan & Vérification Passeport
+// app/(app)/passeport/[id].tsx — Vendrio
+// Scan & vérification du passeport : « Scanner un document » (caméra) puis « Passeport détecté ».
 // ─────────────────────────────────────────────────────────────
 
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { passportService } from '../../../services/passportService';
-import { PassportData, PassportAlert } from '../../../types/passport';
-import { supabase } from '../../../services/supabase';
+import * as ImagePicker from 'expo-image-picker';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  CheckCircle,
+  CheckFat,
+  CloudSlash,
+  Globe,
+  IdentificationCard,
+  Images,
+  Info,
+  Lightning,
+  ShieldCheck,
+  WarningCircle,
+  X,
+  XCircle,
+} from 'phosphor-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, ScrollView, Image, Pressable, ActivityIndicator, Alert } from 'react-native';
 
-// ─── Alert Card Component ─────────────────────────────────────
+import { ScanFrame, ScanVeil } from '../../../components/copilot/ScanFrame';
+import { camera, kikoSize } from '../../../components/copilot/tokens';
+import { KikoNote } from '../../../components/planning/KikoNote';
+import { ListCard, Row } from '../../../components/profil/List';
+import { Screen, Txt, Button, BackButton, useTheme } from '../../../components/ui';
+import { passportService } from '../../../services/passportService';
+import { supabase } from '../../../services/supabase';
+import { useCopilotStore } from '../../../stores/copilotStore';
+import { PassportData, PassportAlert } from '../../../types/passport';
+
+// ─── Helpers de format ────────────────────────────────────────
+
+const validDate = (iso?: string) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+const fmtFull = (iso?: string) => {
+  const d = validDate(iso);
+  return d
+    ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : '—';
+};
+const fmtMonth = (iso?: string) => {
+  const d = validDate(iso);
+  return d ? `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '—';
+};
+const fmtLong = (iso?: string) => {
+  const d = validDate(iso);
+  return d
+    ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+    : '—';
+};
+
+// ─── Alerte (thème) ───────────────────────────────────────────
 
 const AlertCard = ({ alert }: { alert: PassportAlert }) => {
-  const SEVERITY_CONFIG = {
-    critical: {
-      bg: '#FEF2F2',
-      border: '#FECACA',
-      icon: 'close-circle',
-      color: '#EF4444',
-      label: 'Critique',
-    },
-    warning: {
-      bg: '#FFFBEB',
-      border: '#FDE68A',
-      icon: 'warning',
-      color: '#F59E0B',
-      label: 'Attention',
-    },
-    info: {
-      bg: '#EFF6FF',
-      border: '#BFDBFE',
-      icon: 'information-circle',
-      color: '#3B82F6',
-      label: 'Info',
-    },
-  };
-
-  const config = SEVERITY_CONFIG[alert.severity];
-
+  const { c, accentText } = useTheme();
+  const cfg = {
+    critical: { bg: c.dangerBg, fg: c.dangerText, label: 'Critique', Icon: XCircle },
+    warning: { bg: c.warningBg, fg: c.warningText, label: 'Attention', Icon: WarningCircle },
+    info: { bg: c.surface, fg: accentText, label: 'Info', Icon: Info },
+  }[alert.severity];
   return (
     <View
-      style={{ backgroundColor: config.bg, borderColor: config.border }}
-      className="rounded-2xl p-4 mb-3 border"
+      accessibilityRole="alert"
+      className="flex-row items-start border border-v-border"
+      style={{ backgroundColor: cfg.bg, borderRadius: 16, padding: 14, gap: 12 }}
     >
-      <View className="flex-row items-start">
-        <Ionicons name={config.icon as any} size={20} color={config.color} />
-        <View className="ml-3 flex-1">
-          <Text style={{ color: config.color }} className="font-bold text-sm mb-1">
-            {config.label}
-          </Text>
-          <Text className="text-gray-700 text-sm leading-relaxed">{alert.message}</Text>
-          {alert.actionLabel && (
-            <TouchableOpacity className="mt-2">
-              <Text style={{ color: config.color }} className="font-bold text-sm underline">
-                {alert.actionLabel} →
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
+      <cfg.Icon size={20} color={cfg.fg} weight="regular" />
+      <View className="flex-1">
+        <Txt variant="rowTitle" style={{ color: cfg.fg }} className="mb-0.5">
+          {cfg.label}
+        </Txt>
+        <Txt variant="bodySm" tone="strong">
+          {alert.message}
+        </Txt>
+        {alert.actionLabel ? (
+          <Txt variant="label" style={{ color: cfg.fg }} className="mt-1">
+            {alert.actionLabel}
+          </Txt>
+        ) : null}
       </View>
     </View>
   );
 };
 
-// ─── Info Row Component ───────────────────────────────────────
+// ─── Ligne de donnée ──────────────────────────────────────────
 
-const InfoRow = ({
+const DataRow = ({
   label,
   value,
-  highlight,
+  last,
+  icon,
 }: {
   label: string;
   value: string;
-  highlight?: boolean;
+  last?: boolean;
+  icon?: React.ReactNode;
 }) => (
-  <View className="flex-row items-center justify-between py-3 border-b border-gray-50">
-    <Text className="text-gray-500 font-medium text-sm">{label}</Text>
-    <Text className={`font-bold text-sm ${highlight ? 'text-green-600' : 'text-gray-800'}`}>
-      {value}
-    </Text>
+  <View
+    accessible
+    accessibilityLabel={`${label} : ${value}`}
+    className={`flex-row items-center justify-between ${last ? '' : 'border-b border-v-border'}`}
+    style={{ paddingVertical: 12, gap: 12 }}
+  >
+    <Txt variant="bodySm" tone="muted">
+      {label}
+    </Txt>
+    <View className="flex-row items-center" style={{ gap: 6 }}>
+      <Txt variant="bodySm" style={{ fontFamily: 'Manrope_700Bold' }} numberOfLines={1}>
+        {value}
+      </Txt>
+      {icon}
+    </View>
   </View>
 );
 
@@ -101,6 +128,8 @@ type ScreenState = 'loading' | 'has_passport' | 'no_passport' | 'scanning' | 'ca
 export default function PasseportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { c, accent, accentText, onAccent } = useTheme();
+  const botName = useCopilotStore((s) => s.botName);
 
   const cameraRef = useRef<CameraView>(null);
   const [screenState, setScreenState] = useState<ScreenState>('loading');
@@ -109,6 +138,8 @@ export default function PasseportScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [voyageDestination, setVoyageDestination] = useState('');
   const [voyageReturnDate, setVoyageReturnDate] = useState('2030-01-01');
+  const [torch, setTorch] = useState(false);
+  const [area, setArea] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
     const loadVoyage = async () => {
@@ -160,25 +191,17 @@ export default function PasseportScreen() {
     setScreenState('camera_open');
   };
 
-  const handleTakePhoto = async () => {
-    if (!cameraRef.current) {
-      setError('Caméra non disponible. Réessayez.');
-      return;
-    }
+  // Analyse une image (base64) : timer de sécurité indépendant de la chaîne async
+  const runScan = async (base64: string) => {
     setScreenState('scanning');
-
-    // Timer de sécurité indépendant de la chaîne async
     const safetyTimer = setTimeout(() => {
       setError('Délai dépassé (60s). Vérifiez votre connexion et réessayez.');
       setScreenState('no_passport');
     }, 60_000);
 
     try {
-      const photo = await cameraRef.current.takePictureAsync({ base64: true, quality: 0.15 });
-      if (!photo.base64) throw new Error('Capture échouée — image vide.');
-
       const result = await passportService.scanPassport(
-        photo.base64,
+        base64,
         id ?? '',
         voyageDestination,
         voyageReturnDate,
@@ -198,6 +221,38 @@ export default function PasseportScreen() {
     }
   };
 
+  const handleTakePhoto = async () => {
+    if (!cameraRef.current) {
+      setError('Caméra non disponible. Réessayez.');
+      return;
+    }
+    try {
+      const photo = await cameraRef.current.takePictureAsync({ base64: true, quality: 0.15 });
+      if (!photo.base64) throw new Error('Capture échouée — image vide.');
+      await runScan(photo.base64);
+    } catch {
+      setError("Erreur lors du scan. Vérifiez la qualité de l'image.");
+      setScreenState('no_passport');
+    }
+  };
+
+  const handlePickFromGallery = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') return;
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        base64: true,
+        quality: 0.15,
+      });
+      const b64 = picked.canceled ? null : picked.assets[0]?.base64;
+      if (b64) await runScan(b64);
+    } catch {
+      setError("Impossible de lire l'image choisie.");
+      setScreenState('no_passport');
+    }
+  };
+
   const handleRescan = () => {
     Alert.alert(
       'Re-scanner le passeport',
@@ -209,315 +264,366 @@ export default function PasseportScreen() {
     );
   };
 
-  // ── Loading ──
+  // ── Loading / analyse ──
   if (screenState === 'loading' || screenState === 'scanning') {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center px-8">
-        <ActivityIndicator size="large" color="#FF6B35" />
-        <Text className="text-gray-600 font-medium mt-4 text-center">
-          {screenState === 'scanning' ? 'Analyse du passeport en cours…' : 'Chargement…'}
-        </Text>
-        {screenState === 'scanning' && (
-          <>
-            <Text className="text-gray-400 text-sm mt-2 text-center">
-              Vérification de la validité et des règles visa
-            </Text>
-            <TouchableOpacity
-              className="mt-8 px-6 py-3 border border-gray-300 rounded-full"
-              onPress={() => { setError('Scan annulé.'); setScreenState('no_passport'); }}
-            >
-              <Text className="text-gray-500 font-medium">Annuler</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </SafeAreaView>
+      <Screen>
+        <View className="flex-1 items-center justify-center px-8" accessibilityLiveRegion="polite">
+          <ActivityIndicator size="large" color={accent} />
+          <Txt variant="rowTitle" tone="muted" className="mt-4 text-center">
+            {screenState === 'scanning' ? 'Analyse du passeport en cours…' : 'Chargement…'}
+          </Txt>
+          {screenState === 'scanning' && (
+            <>
+              <Txt variant="bodySm" tone="faint" className="mt-2 text-center">
+                Vérification de la validité et des règles visa
+              </Txt>
+              <Button
+                label="Annuler"
+                variant="outline"
+                small
+                className="mt-8 px-8"
+                onPress={() => {
+                  setError('Scan annulé.');
+                  setScreenState('no_passport');
+                }}
+              />
+            </>
+          )}
+        </View>
+      </Screen>
     );
   }
 
-  // ── Camera Open ──
+  // ── Scanner un document (caméra) ──
   if (screenState === 'camera_open') {
     return (
-      <SafeAreaView className="flex-1 bg-black">
-        <View className="absolute top-10 left-6 z-10">
-          <TouchableOpacity
-            onPress={() => setScreenState('no_passport')}
-            className="w-10 h-10 bg-black/50 rounded-full items-center justify-center"
-          >
-            <Ionicons name="close" size={24} color="white" />
-          </TouchableOpacity>
-        </View>
-        <View style={{ flex: 1 }}>
+      <View className="flex-1 bg-v-bg">
+        <View
+          className="flex-1 overflow-hidden"
+          style={{ backgroundColor: camera.scan }}
+          onLayout={(e) =>
+            setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+          }
+        >
           <CameraView
             ref={cameraRef}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
             facing="back"
+            enableTorch={torch}
           />
-          <View className="flex-1 justify-center items-center">
-            {/* Zone Photo (Haut) */}
-            <View style={{ height: 248 }} className="w-11/12 border-2 border-white/40 rounded-3xl bg-black/20 mb-3 items-center justify-center">
-              <Ionicons name="person-outline" size={14} color="rgba(255,255,255,0.3)" />
-              <Text className="text-white/40 text-xs font-bold mt-2 uppercase tracking-wider">Zone photo</Text>
-            </View>
+          {area.w > 0 ? (
+            <ScanVeil
+              width={area.w}
+              height={area.h}
+              left={24}
+              top={176}
+              frameWidth={area.w - 48}
+              frameHeight={258}
+              color={c.scrim}
+            />
+          ) : null}
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 24, right: 24, top: 176, height: 258 }}
+          >
+            <ScanFrame scanning showLine borderWidth={3} />
+          </View>
 
-            {/* Zone MRZ (Bas) */}
-            <View style={{ height: 75 }} className="w-11/12 border-2 border-primary/60 rounded-2xl bg-black/10 items-center justify-center">
-              <Text className="text-primary/60 text-xs font-bold uppercase tracking-wider">Zone MRZ</Text>
-            </View>
-            
-            <Text className="text-white text-center font-bold mt-4 px-6 py-2.5 bg-black/60 rounded-2xl text-sm">
-              Alignez le visage (haut) et la zone MRZ (bas)
-            </Text>
-          </View>
-          <View className="absolute bottom-12 w-full items-center">
-            <TouchableOpacity
-              onPress={handleTakePhoto}
-              className="w-20 h-20 bg-white rounded-full items-center justify-center"
-            >
-              <View className="w-16 h-16 bg-white border-4 border-black/10 rounded-full" />
-            </TouchableOpacity>
-            <Text className="text-white text-xs font-bold mt-4 bg-black/40 px-3 py-1 rounded">
-              Appuyez pour scanner
-            </Text>
-          </View>
+          <Txt
+            variant="rowTitle"
+            className="absolute left-0 right-0 text-center px-10"
+            style={{ top: 456, color: camera.onCamera, lineHeight: 21 }}
+            accessibilityLiveRegion="polite"
+          >
+            Placez la page photo du passeport dans le cadre
+          </Txt>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fermer le scan"
+            onPress={() => setScreenState(passport ? 'has_passport' : 'no_passport')}
+            hitSlop={2}
+            className="absolute items-center justify-center active:opacity-70"
+            style={{
+              top: 56,
+              left: 18,
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: camera.chromeStrong,
+            }}
+          >
+            <X size={18} color={camera.onCamera} weight="regular" />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={torch ? 'Éteindre le flash' : 'Allumer le flash'}
+            accessibilityState={{ selected: torch }}
+            onPress={() => setTorch((t) => !t)}
+            hitSlop={2}
+            className="absolute items-center justify-center active:opacity-70"
+            style={{
+              top: 56,
+              right: 18,
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: torch ? accent : camera.chromeStrong,
+            }}
+          >
+            <Lightning
+              size={18}
+              color={torch ? onAccent : camera.onCamera}
+              weight={torch ? 'fill' : 'regular'}
+            />
+          </Pressable>
         </View>
-      </SafeAreaView>
+
+        <View
+          className="bg-v-bg flex-row items-center justify-around"
+          style={{ paddingTop: 20, paddingBottom: 40 }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Choisir une image dans la galerie"
+            onPress={handlePickFromGallery}
+            className="bg-v-surface items-center justify-center active:opacity-70"
+            style={{
+              width: kikoSize.roundAction,
+              height: kikoSize.roundAction,
+              borderRadius: kikoSize.roundAction / 2,
+            }}
+          >
+            <Images size={20} color={c.text} weight="regular" />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Scanner le passeport"
+            onPress={handleTakePhoto}
+            style={{
+              width: kikoSize.shutterOuter,
+              height: kikoSize.shutterOuter,
+              borderRadius: kikoSize.shutterOuter / 2,
+              borderWidth: 4,
+            }}
+            className="border-v-inverse items-center justify-center active:opacity-80"
+          >
+            <View
+              className="bg-v-inverse"
+              style={{
+                width: kikoSize.shutterInner,
+                height: kikoSize.shutterInner,
+                borderRadius: kikoSize.shutterInner / 2,
+              }}
+            />
+          </Pressable>
+          <View style={{ width: kikoSize.roundAction, height: kikoSize.roundAction }} />
+        </View>
+      </View>
     );
   }
 
-  // ── No passport ──
+  // ── Aucun passeport ──
   if (screenState === 'no_passport') {
+    const benefits = [
+      { Icon: ShieldCheck, text: 'Vérification automatique de la validité' },
+      { Icon: WarningCircle, text: 'Alertes si renouvellement nécessaire' },
+      { Icon: Globe, text: 'Règles visa selon votre nationalité' },
+      { Icon: CloudSlash, text: 'Accès hors ligne à vos données' },
+    ];
     return (
-      <SafeAreaView className="flex-1 bg-gray-50">
-        {/* Header */}
-        <View className="bg-white px-6 pt-4 pb-6 border-b border-gray-100">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center mb-4"
-          >
-            <Ionicons name="arrow-back" size={22} color="#374151" />
-          </TouchableOpacity>
-          <Text className="font-bold text-gray-800 text-2xl">Mon Passeport</Text>
-          <Text className="text-gray-500 font-medium mt-1">{voyageDestination || '—'}</Text>
+      <Screen>
+        <View className="flex-row items-center px-[18px] pt-2" style={{ gap: 12 }}>
+          <BackButton />
+          <View className="flex-1">
+            <Txt variant="pageTitle" accessibilityRole="header">
+              Mon passeport
+            </Txt>
+            {voyageDestination ? (
+              <Txt variant="label" tone="muted">
+                {voyageDestination}
+              </Txt>
+            ) : null}
+          </View>
         </View>
 
-        <ScrollView className="flex-1 px-6 pt-8" showsVerticalScrollIndicator={false}>
-          {/* Illustration */}
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}
+          showsVerticalScrollIndicator={false}
+        >
           <View className="items-center mb-8">
-            <View className="w-28 h-28 bg-orange-100 rounded-full items-center justify-center mb-6">
-              <Ionicons name="id-card-outline" size={56} color="#FF6B35" />
+            <View
+              className="items-center justify-center bg-v-accent-tint mb-6"
+              style={{ width: 88, height: 88, borderRadius: 28 }}
+            >
+              <IdentificationCard size={40} color={accent} weight="regular" />
             </View>
-            <Text className="font-bold text-gray-800 text-xl text-center mb-2">
+            <Txt variant="cardTitle" className="text-center mb-2">
               Aucun passeport enregistré
-            </Text>
-            <Text className="text-gray-500 text-center leading-relaxed px-4">
+            </Txt>
+            <Txt variant="body" tone="muted" className="text-center px-4">
               Scannez votre passeport pour vérifier sa validité et les règles visa pour votre
               destination.
-            </Text>
+            </Txt>
           </View>
 
-          {/* Error message */}
-          {error && (
-            <View className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
-              <View className="flex-row items-center">
-                <Ionicons name="alert-circle" size={20} color="#EF4444" />
-                <Text className="text-red-700 font-medium ml-2 flex-1">{error}</Text>
-              </View>
+          {error ? (
+            <View
+              accessibilityRole="alert"
+              className="flex-row items-center mb-6"
+              style={{ backgroundColor: c.dangerBg, borderRadius: 16, padding: 14, gap: 12 }}
+            >
+              <WarningCircle size={20} color={c.dangerText} weight="regular" />
+              <Txt variant="bodySm" tone="danger" className="flex-1">
+                {error}
+              </Txt>
             </View>
-          )}
+          ) : null}
 
-          {/* Benefits */}
-          <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
-            <Text className="font-bold text-gray-800 mb-4">Pourquoi scanner ?</Text>
-            {[
-              { icon: 'shield-checkmark', text: 'Vérification automatique de la validité' },
-              { icon: 'alert-circle', text: 'Alertes si renouvellement nécessaire' },
-              { icon: 'globe', text: 'Règles visa selon votre nationalité' },
-              { icon: 'cloud-offline', text: 'Accès hors ligne à vos données' },
-            ].map((item, idx) => (
-              <View key={idx} className="flex-row items-center mb-3 last:mb-0">
-                <View className="w-8 h-8 bg-orange-50 rounded-full items-center justify-center mr-3">
-                  <Ionicons name={item.icon as any} size={16} color="#FF6B35" />
+          <ListCard round={20} className="p-4">
+            <Txt variant="rowTitle" className="mb-3">
+              Pourquoi scanner ?
+            </Txt>
+            <View style={{ gap: 12 }}>
+              {benefits.map(({ Icon, text }) => (
+                <View key={text} className="flex-row items-center" style={{ gap: 12 }}>
+                  <View className="w-8 h-8 rounded-full bg-v-accent-tint items-center justify-center">
+                    <Icon size={16} color={accentText} weight="regular" />
+                  </View>
+                  <Txt variant="bodySm" tone="strong" className="flex-1">
+                    {text}
+                  </Txt>
                 </View>
-                <Text className="text-gray-700 font-medium text-sm flex-1">{item.text}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* CTA Scan */}
-          <TouchableOpacity
-            onPress={handleScanPassport}
-            className="bg-primary rounded-2xl py-4 items-center shadow-md mb-12"
-            activeOpacity={0.85}
-          >
-            <View className="flex-row items-center">
-              <Ionicons name="camera" size={22} color="white" />
-              <Text className="text-white font-bold text-base ml-2">Scanner mon passeport</Text>
+              ))}
             </View>
-          </TouchableOpacity>
+          </ListCard>
         </ScrollView>
-      </SafeAreaView>
+
+        <View className="px-4 pb-6">
+          <Button label="Scanner mon passeport" onPress={handleScanPassport} />
+        </View>
+      </Screen>
     );
   }
 
-  // ── Has passport ──
-  const formatDate = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-  };
+  // ── Passeport détecté ──
+  const alerts = passport?.alerts ?? [];
+  const visaAlerts = alerts.filter((a) => a.type === 'visa_required');
+  const shownAlerts = [
+    ...alerts.filter((a) => a.severity === 'critical'),
+    ...alerts.filter((a) => a.severity !== 'critical' && a.type !== 'visa_required'),
+    ...visaAlerts.filter((a) => a.severity !== 'critical'),
+  ];
 
-  const criticalAlerts = passport?.alerts.filter((a) => a.severity === 'critical') ?? [];
-  const otherAlerts = passport?.alerts.filter((a) => a.severity !== 'critical') ?? [];
+  const dest = voyageDestination || 'cette destination';
+  const validity = passport?.isExpirySufficient
+    ? 'Valide plus de 6 mois après le retour.'
+    : 'Expire trop tôt : renouvelez votre passeport avant le départ.';
+  const visa = passport?.visaRequired
+    ? `Visa requis pour ${dest}${passport.visaType ? ` (${passport.visaType})` : ''}.`
+    : `Pas de visa requis pour ${dest}.`;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={
-          passport?.isValid && passport?.isExpirySufficient
-            ? ['#059669', '#10B981']
-            : ['#DC2626', '#EF4444']
-        }
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        className="px-6 pt-4 pb-6"
+    <Screen>
+      <View className="flex-row items-center px-[18px] pt-2" style={{ gap: 12 }}>
+        <BackButton />
+        <View className="flex-1">
+          <Txt variant="pageTitle" accessibilityRole="header">
+            Passeport détecté
+          </Txt>
+          <Txt variant="label" tone="muted" style={{ fontFamily: 'Manrope_400Regular' }}>
+            {`Vérifiez les informations lues par ${botName}`}
+          </Txt>
+        </View>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 24,
+          gap: 12,
+        }}
+        showsVerticalScrollIndicator={false}
       >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-10 h-10 bg-white/20 rounded-full items-center justify-center mb-4"
+        {/* Aperçu du document */}
+        <View
+          className="bg-v-surface border border-v-border items-center justify-center overflow-hidden"
+          style={{ height: 150, borderRadius: 18 }}
         >
-          <Ionicons name="arrow-back" size={22} color="white" />
-        </TouchableOpacity>
-
-        <View className="flex-row items-center justify-between">
-          <View>
-            <Text className="text-white font-bold text-2xl">Mon Passeport</Text>
-            <Text className="text-white/80 font-medium mt-1">
-              {passport?.firstName} {passport?.lastName}
-            </Text>
-          </View>
-          {/* Valid badge */}
-          <View className="bg-white/20 rounded-xl px-4 py-2 items-center">
-            <Ionicons
-              name={passport?.isValid ? 'checkmark-circle' : 'close-circle'}
-              size={28}
-              color="white"
+          {passport?.imageUrl ? (
+            <Image
+              source={{ uri: passport.imageUrl }}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="cover"
+              accessibilityLabel="Aperçu du passeport scanné"
             />
-            <Text className="text-white font-bold text-xs mt-1">
-              {passport?.isValid && passport?.isExpirySufficient ? 'Valide' : 'À renouveler'}
-            </Text>
-          </View>
-        </View>
-      </LinearGradient>
-
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="px-4 pt-4 pb-12">
-          {/* ── Alertes ── */}
-          {criticalAlerts.length > 0 && (
-            <View className="mb-4">
-              <Text className="font-bold text-gray-800 mb-3">⚠️ Actions requises</Text>
-              {criticalAlerts.map((alert, idx) => (
-                <AlertCard key={idx} alert={alert} />
-              ))}
-            </View>
+          ) : (
+            <IdentificationCard size={48} color={c.textFaint} weight="regular" />
           )}
-
-          {/* ── Données MRZ ── */}
-          <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-4">
-            <View className="flex-row items-center mb-4">
-              <View className="w-10 h-10 bg-gray-100 rounded-full items-center justify-center mr-3">
-                <Ionicons name="id-card" size={20} color="#374151" />
-              </View>
-              <Text className="font-bold text-gray-800 text-lg">Données du passeport</Text>
+          {passport?.isValid ? (
+            <View
+              className="absolute items-center justify-center bg-v-accent"
+              style={{ top: 12, right: 12, width: 30, height: 30, borderRadius: 15 }}
+            >
+              <CheckFat size={16} color={onAccent} weight="fill" />
             </View>
-
-            <InfoRow label="Nom" value={`${passport?.firstName} ${passport?.lastName}`} />
-            <InfoRow label="Nationalité" value={passport?.nationality ?? '—'} />
-            <InfoRow label="Date de naissance" value={formatDate(passport?.birthDate ?? '')} />
-            <InfoRow label="N° passeport" value={passport?.passportNumber ?? '—'} />
-            <InfoRow
-              label="Expire le"
-              value={formatDate(passport?.expiryDate ?? '')}
-              highlight={passport?.isExpirySufficient}
-            />
-            <InfoRow
-              label="Visa requis"
-              value={passport?.visaRequired ? `Oui — ${passport.visaType}` : 'Non ✓'}
-              highlight={!passport?.visaRequired}
-            />
-          </View>
-
-          {/* ── Règles d'entrée ── */}
-          <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-4">
-            <View className="flex-row items-center mb-4">
-              <View className="w-10 h-10 bg-blue-50 rounded-full items-center justify-center mr-3">
-                <Ionicons name="globe" size={20} color="#3B82F6" />
-              </View>
-              <Text className="font-bold text-gray-800 text-lg" numberOfLines={1}>
-                Règles d'entrée — {voyageDestination || 'Destination'}
-              </Text>
-            </View>
-
-            {passport?.visaRequired ? (
-              <View className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3">
-                <View className="flex-row items-start">
-                  <Ionicons name="warning" size={20} color="#F59E0B" />
-                  <View className="ml-3 flex-1">
-                    <Text className="font-bold text-amber-800">Visa requis</Text>
-                    <Text className="text-amber-700 text-sm mt-1">
-                      Un visa {passport.visaType ? `de type « ${passport.visaType} »` : ''} est nécessaire pour entrer à {voyageDestination || 'cette destination'}.
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            ) : (
-              <View className="bg-green-50 border border-green-200 rounded-xl p-4 mb-3">
-                <View className="flex-row items-start">
-                  <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                  <View className="ml-3 flex-1">
-                    <Text className="font-bold text-green-800">Entrée sans visa</Text>
-                    <Text className="text-green-700 text-sm mt-1">
-                      Aucun visa requis pour {voyageDestination || 'cette destination'} selon votre nationalité ({passport?.nationality ?? '—'}).
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            )}
-
-            {passport?.alerts.filter(a => a.type === 'visa_required').map((a, i) => (
-              <AlertCard key={i} alert={a} />
-            ))}
-          </View>
-
-          {/* ── Autres alertes ── */}
-          {otherAlerts.length > 0 && (
-            <View className="mb-4">
-              <Text className="font-bold text-gray-800 mb-3">Informations</Text>
-              {otherAlerts.map((alert, idx) => (
-                <AlertCard key={idx} alert={alert} />
-              ))}
-            </View>
-          )}
-
-          {/* ── Scanné le / Rescan ── */}
-          <View className="bg-gray-100 rounded-2xl p-4 mb-4">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-gray-500 text-xs font-medium">Scanné le</Text>
-                <Text className="text-gray-700 font-bold text-sm">
-                  {formatDate(passport?.scannedAt ?? '')}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={handleRescan}
-                className="flex-row items-center bg-white rounded-xl px-4 py-2 shadow-sm"
-              >
-                <Ionicons name="refresh" size={16} color="#FF6B35" />
-                <Text className="text-primary font-bold text-sm ml-1">Re-scanner</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+          ) : null}
         </View>
+
+        {/* Données lues */}
+        <ListCard round={20} className="px-4">
+          <DataRow label="Nom" value={(passport?.lastName ?? '—').toUpperCase()} />
+          <DataRow label="Prénom" value={passport?.firstName ?? '—'} />
+          <DataRow label="Nationalité" value={passport?.nationality ?? '—'} />
+          <DataRow label="N° de passeport" value={passport?.passportNumber ?? '—'} />
+          <DataRow label="Date de naissance" value={fmtFull(passport?.birthDate)} />
+          <DataRow
+            label="Expiration"
+            value={fmtMonth(passport?.expiryDate)}
+            last
+            icon={
+              passport?.isExpirySufficient ? (
+                <CheckCircle size={16} color={accent} weight="fill" />
+              ) : (
+                <WarningCircle size={16} color={c.dangerText} weight="fill" />
+              )
+            }
+          />
+        </ListCard>
+
+        {/* Note KIKO */}
+        <KikoNote label={botName}>{`${validity} ${visa}`}</KikoNote>
+
+        {shownAlerts.map((a, i) => (
+          <AlertCard key={`${a.type}-${i}`} alert={a} />
+        ))}
+
+        {/* Voyage associé */}
+        {voyageDestination ? (
+          <ListCard round={18}>
+            <Row
+              label="Associer au voyage"
+              value={voyageDestination}
+              trailing="none"
+              padV={14}
+              last
+            />
+          </ListCard>
+        ) : null}
+
+        <Txt variant="meta" tone="faint" className="px-1">
+          {`Scanné le ${fmtLong(passport?.scannedAt)}`}
+        </Txt>
       </ScrollView>
-    </SafeAreaView>
+
+      <View className="px-4 pb-6" style={{ gap: 4 }}>
+        <Button label="Enregistrer dans le wallet" onPress={() => router.back()} />
+        <Button label="Re-scanner" variant="ghost" small onPress={handleRescan} />
+      </View>
+    </Screen>
   );
 }

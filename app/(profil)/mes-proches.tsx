@@ -1,95 +1,120 @@
+import { Baby, Check, Heart, Plus, ShieldCheck, Trash, UsersThree } from 'phosphor-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   ScrollView,
-  TouchableOpacity,
-  TextInput,
+  Pressable,
   Modal,
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ThemedModalRoot } from '../../components/copilot/ThemedModalRoot';
+import { Segmented } from '../../components/trip/Segmented';
+import { Screen, Txt, Button, BackButton, Input, IconButton, useTheme } from '../../components/ui';
 import { passportService, TravelCompanion } from '../../services/passportService';
 
 type Relationship = 'spouse' | 'child' | 'other';
 
-const RELATIONSHIP_CONFIG: Record<Relationship, { label: string; icon: string; color: string; bg: string; consent: string }> = {
+const RELATIONSHIP_CONFIG: Record<
+  Relationship,
+  { label: string; Icon: typeof Heart; consent: string }
+> = {
   spouse: {
-    label:   'Conjoint(e)',
-    icon:    'heart',
-    color:   '#EC4899',
-    bg:      '#FDF2F8',
-    consent: 'Je certifie avoir obtenu le consentement explicite de mon conjoint(e) pour enregistrer ses données personnelles dans cette application (RGPD).',
+    label: 'Conjoint(e)',
+    Icon: Heart,
+    consent:
+      'Je certifie avoir obtenu le consentement explicite de mon conjoint(e) pour enregistrer ses données personnelles dans cette application (RGPD).',
   },
   child: {
-    label:   'Enfant',
-    icon:    'happy',
-    color:   '#3B82F6',
-    bg:      '#EFF6FF',
-    consent: 'Je certifie être le représentant légal de cet enfant et autorise l\'enregistrement de ses informations personnelles dans cette application.',
+    label: 'Enfant',
+    Icon: Baby,
+    consent:
+      "Je certifie être le représentant légal de cet enfant et autorise l'enregistrement de ses informations personnelles dans cette application.",
   },
   other: {
-    label:   'Autre proche',
-    icon:    'people',
-    color:   '#8B5CF6',
-    bg:      '#F5F3FF',
-    consent: 'Je certifie avoir obtenu le consentement explicite de cette personne pour enregistrer ses données personnelles.',
+    label: 'Autre proche',
+    Icon: UsersThree,
+    consent:
+      'Je certifie avoir obtenu le consentement explicite de cette personne pour enregistrer ses données personnelles.',
   },
 };
 
-function CompanionCard({ companion, onDelete }: { companion: TravelCompanion; onDelete: () => void }) {
+const REL_ITEMS = (Object.keys(RELATIONSHIP_CONFIG) as Relationship[]).map((key) => ({
+  key,
+  label: RELATIONSHIP_CONFIG[key].label,
+}));
+const GENDER_ITEMS = [
+  { key: 'M' as const, label: 'M' },
+  { key: 'F' as const, label: 'F' },
+  { key: 'X' as const, label: 'X' },
+];
+
+function CompanionCard({
+  companion,
+  onDelete,
+}: {
+  companion: TravelCompanion;
+  onDelete: () => void;
+}) {
+  const { accent, c } = useTheme();
   const cfg = RELATIONSHIP_CONFIG[companion.relationship];
   return (
-    <View className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-3 flex-row items-center">
-      <View
-        className="w-12 h-12 rounded-full items-center justify-center mr-4"
-        style={{ backgroundColor: cfg.bg }}
-      >
-        <Ionicons name={cfg.icon as any} size={22} color={cfg.color} />
+    <View
+      className="bg-v-surface border border-v-border p-4 mb-3 flex-row items-center"
+      style={{ borderRadius: 20 }}
+    >
+      <View className="w-12 h-12 rounded-full bg-v-accent-tint items-center justify-center mr-4">
+        <cfg.Icon size={22} color={accent} weight="regular" />
       </View>
       <View className="flex-1">
-        <Text className="font-bold text-gray-900 text-base">
+        <Txt variant="rowTitle">
           {companion.firstName} {companion.lastName}
-        </Text>
-        <Text className="text-gray-500 text-sm mt-0.5">
+        </Txt>
+        <Txt variant="meta" tone="muted" className="mt-0.5">
           {cfg.label}
           {companion.gender ? ` · ${companion.gender}` : ''}
           {companion.dateOfBirth ? ` · né(e) le ${companion.dateOfBirth}` : ''}
-        </Text>
-        <View className="flex-row items-center mt-1">
-          <Ionicons name="shield-checkmark-outline" size={12} color="#22C55E" />
-          <Text className="text-green-600 text-xs ml-1">Consentement enregistré</Text>
+        </Txt>
+        <View className="flex-row items-center mt-1" style={{ gap: 4 }}>
+          <ShieldCheck size={12} color={accent} weight="regular" />
+          <Txt variant="meta" tone="accent">
+            Consentement enregistré
+          </Txt>
         </View>
       </View>
-      <TouchableOpacity
-        className="p-2 ml-2"
+      <IconButton
+        accessibilityLabel={`Supprimer ${companion.firstName} ${companion.lastName}`}
         onPress={onDelete}
       >
-        <Ionicons name="trash-outline" size={20} color="#9CA3AF" />
-      </TouchableOpacity>
+        <Trash size={18} color={c.textMuted} weight="regular" />
+      </IconButton>
     </View>
   );
 }
 
 export default function MesProchesScreen() {
-  const router = useRouter();
+  const { accent, accentText, c, onAccent } = useTheme();
+  const insets = useSafeAreaInsets();
   const [companions, setCompanions] = useState<TravelCompanion[]>([]);
-  const [loading, setLoading]       = useState(true);
-  const [showModal, setShowModal]   = useState(false);
-  const [saving, setSaving]         = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Formulaire
-  const [newFirst, setNewFirst]   = useState('');
-  const [newLast, setNewLast]     = useState('');
-  const [newDob, setNewDob]       = useState('');
-  const [newRel, setNewRel]       = useState<Relationship>('child');
+  const [newFirst, setNewFirst] = useState('');
+  const [newLast, setNewLast] = useState('');
+  const [newDob, setNewDob] = useState('');
+  const [newRel, setNewRel] = useState<Relationship>('child');
   const [newGender, setNewGender] = useState<'M' | 'F' | 'X'>('X');
   const [consented, setConsented] = useState(false);
 
-  useEffect(() => { loadCompanions(); }, []);
+  useEffect(() => {
+    loadCompanions();
+  }, []);
 
   const loadCompanions = async () => {
     setLoading(true);
@@ -128,11 +153,11 @@ export default function MesProchesScreen() {
     setSaving(true);
     const { data, error } = await passportService.addCompanion({
       relationship: newRel,
-      firstName:    newFirst.trim(),
-      lastName:     newLast.trim(),
-      dateOfBirth:  parseDobToIso(newDob) ?? undefined,
-      gender:       newGender,
-      consentText:  RELATIONSHIP_CONFIG[newRel].consent,
+      firstName: newFirst.trim(),
+      lastName: newLast.trim(),
+      dateOfBirth: parseDobToIso(newDob) ?? undefined,
+      gender: newGender,
+      consentText: RELATIONSHIP_CONFIG[newRel].consent,
     });
     setSaving(false);
 
@@ -157,7 +182,7 @@ export default function MesProchesScreen() {
           style: 'destructive',
           onPress: async () => {
             await passportService.removeCompanion(companion.id);
-            setCompanions((prev) => prev.filter((c) => c.id !== companion.id));
+            setCompanions((prev) => prev.filter((x) => x.id !== companion.id));
           },
         },
       ],
@@ -173,203 +198,197 @@ export default function MesProchesScreen() {
     setConsented(false);
   };
 
+  const closeModal = () => {
+    setShowModal(false);
+    resetForm();
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      {/* Header */}
-      <View className="px-6 py-4 flex-row items-center border-b border-gray-100 bg-white">
-        <TouchableOpacity onPress={() => router.back()} className="mr-4 p-1">
-          <Ionicons name="arrow-back" size={24} color="#1F2937" />
-        </TouchableOpacity>
+    <Screen>
+      <View className="flex-row items-center px-[18px] pt-2" style={{ gap: 12 }}>
+        <BackButton />
         <View className="flex-1">
-          <Text className="font-title text-xl font-bold text-gray-900">Mes Proches</Text>
-          <Text className="text-gray-500 text-sm">Gérez les profils de votre famille</Text>
+          <Txt variant="pageTitle" accessibilityRole="header">
+            Mes proches
+          </Txt>
+          <Txt variant="label" tone="muted">
+            Gérez les profils de votre famille
+          </Txt>
         </View>
-        <TouchableOpacity
-          className="bg-primary w-9 h-9 rounded-full items-center justify-center"
-          onPress={() => setShowModal(true)}
-        >
-          <Ionicons name="add" size={22} color="white" />
-        </TouchableOpacity>
+        <IconButton accessibilityLabel="Ajouter un proche" onPress={() => setShowModal(true)}>
+          <Plus size={18} color={c.text} weight="regular" />
+        </IconButton>
       </View>
 
       <ScrollView
-        className="flex-1 px-6"
-        contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 48 }}
         showsVerticalScrollIndicator={false}
       >
         {loading ? (
-          <ActivityIndicator color="#FF6B35" className="mt-16" />
+          <ActivityIndicator color={accent} className="mt-16" accessibilityLabel="Chargement" />
         ) : companions.length === 0 ? (
-          <View className="items-center mt-16 px-8">
-            <View className="w-20 h-20 bg-orange-50 rounded-full items-center justify-center mb-5">
-              <Ionicons name="people-outline" size={36} color="#FF6B35" />
+          <View className="items-center mt-16 px-4">
+            <View className="w-[88px] h-[88px] rounded-full bg-v-accent-tint items-center justify-center mb-6">
+              <UsersThree size={40} color={accent} weight="regular" />
             </View>
-            <Text className="font-title text-xl font-bold text-gray-800 mb-2 text-center">
+            <Txt variant="cardTitle" className="mb-2 text-center">
               Aucun proche ajouté
-            </Text>
-            <Text className="text-gray-500 text-center leading-6 mb-8">
-              Ajoutez votre conjoint(e) ou vos enfants pour gérer leurs documents de voyage depuis votre compte.
-            </Text>
-            <TouchableOpacity
-              className="bg-primary px-8 py-3.5 rounded-full"
-              onPress={() => setShowModal(true)}
-            >
-              <Text className="text-white font-bold text-base">Ajouter un proche</Text>
-            </TouchableOpacity>
+            </Txt>
+            <Txt variant="body" tone="muted" className="text-center mb-8">
+              Ajoutez votre conjoint(e) ou vos enfants pour gérer leurs documents de voyage depuis
+              votre compte.
+            </Txt>
+            <Button label="Ajouter un proche" className="px-8" onPress={() => setShowModal(true)} />
           </View>
         ) : (
           <>
             {/* Info RGPD */}
-            <View className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-5 flex-row">
-              <Ionicons name="shield-checkmark" size={20} color="#3B82F6" />
-              <View className="ml-3 flex-1">
-                <Text className="text-blue-800 font-bold text-sm mb-1">Vos données sont protégées</Text>
-                <Text className="text-blue-600 text-xs leading-4">
-                  Conformément au RGPD, vous pouvez supprimer les données d'un proche à tout moment. Elles ne sont jamais partagées avec des tiers.
-                </Text>
+            <View
+              className="bg-v-accent-tint border border-v-accent p-4 mb-5 flex-row"
+              style={{ borderRadius: 20, gap: 12 }}
+            >
+              <ShieldCheck size={20} color={accentText} weight="regular" />
+              <View className="flex-1">
+                <Txt variant="rowTitle" className="mb-1">
+                  Vos données sont protégées
+                </Txt>
+                <Txt
+                  variant="label"
+                  tone="strong"
+                  style={{ fontFamily: 'Manrope_400Regular', lineHeight: 19 }}
+                >
+                  Conformément au RGPD, vous pouvez supprimer les données d'un proche à tout moment.
+                  Elles ne sont jamais partagées avec des tiers.
+                </Txt>
               </View>
             </View>
 
-            {companions.map((c) => (
-              <CompanionCard key={c.id} companion={c} onDelete={() => handleDelete(c)} />
+            {companions.map((comp) => (
+              <CompanionCard key={comp.id} companion={comp} onDelete={() => handleDelete(comp)} />
             ))}
 
-            <TouchableOpacity
-              className="border-2 border-dashed border-gray-200 rounded-2xl p-4 mt-2 flex-row items-center justify-center"
+            <Button
+              label="Ajouter un autre proche"
+              variant="outline"
+              className="mt-2"
               onPress={() => setShowModal(true)}
-            >
-              <Ionicons name="add-circle-outline" size={22} color="#FF6B35" />
-              <Text className="text-primary font-bold ml-2">Ajouter un autre proche</Text>
-            </TouchableOpacity>
+            />
           </>
         )}
       </ScrollView>
 
       {/* Modal d'ajout */}
-      <Modal visible={showModal} animationType="slide" presentationStyle="pageSheet">
-        <SafeAreaView className="flex-1 bg-background">
-          <View className="px-6 py-4 flex-row items-center border-b border-gray-100">
-            <TouchableOpacity onPress={() => { setShowModal(false); resetForm(); }} className="mr-4">
-              <Text className="text-gray-500 text-base">Annuler</Text>
-            </TouchableOpacity>
-            <Text className="flex-1 font-title text-lg font-bold text-gray-900 text-center mr-12">
-              Nouveau proche
-            </Text>
-          </View>
-
-          <ScrollView
-            className="flex-1 px-6"
-            contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
-            keyboardShouldPersistTaps="handled"
+      <Modal
+        visible={showModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={closeModal}
+      >
+        <ThemedModalRoot style={{ backgroundColor: c.bg }}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            className="flex-1"
           >
-            {/* Relation */}
-            <Text className="text-gray-700 font-bold mb-3">Lien de parenté</Text>
-            <View className="flex-row space-x-2 mb-6">
-              {(Object.entries(RELATIONSHIP_CONFIG) as [Relationship, any][]).map(([key, val]) => (
-                <TouchableOpacity
-                  key={key}
-                  className={`flex-1 py-3 rounded-2xl border items-center ${newRel === key ? 'border-primary bg-orange-50' : 'border-gray-200 bg-white'}`}
-                  onPress={() => { setNewRel(key); setConsented(false); }}
-                >
-                  <Ionicons name={val.icon as any} size={20} color={newRel === key ? '#FF6B35' : '#9CA3AF'} />
-                  <Text className={`text-xs font-bold mt-1 ${newRel === key ? 'text-primary' : 'text-gray-500'}`}>
-                    {val.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View className="px-5 pt-6 pb-4 border-b border-v-border flex-row items-center justify-between">
+              <Txt variant="pageTitle" accessibilityRole="header">
+                Nouveau proche
+              </Txt>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Annuler"
+                onPress={closeModal}
+                className="min-h-[44px] justify-center active:opacity-70"
+              >
+                <Txt variant="label" tone="accent">
+                  Annuler
+                </Txt>
+              </Pressable>
             </View>
 
-            {/* Genre */}
-            <View className="mb-6">
-              <Text className="text-gray-700 font-bold mb-2">Genre *</Text>
-              <View className="flex-row bg-white border border-gray-200 rounded-2xl overflow-hidden h-[54px]">
-                {(['M', 'F', 'X'] as const).map((g) => (
-                  <TouchableOpacity
-                    key={g}
-                    className={`flex-1 items-center justify-center ${newGender === g ? 'bg-primary' : ''}`}
-                    onPress={() => setNewGender(g)}
-                  >
-                    <Text className={`font-bold ${newGender === g ? 'text-white' : 'text-gray-500'}`}>
-                      {g}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
+            <ScrollView
+              className="flex-1 px-5"
+              contentContainerStyle={{ paddingTop: 24, paddingBottom: 24 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Txt variant="label" tone="muted" className="mb-2 ml-1">
+                Lien de parenté
+              </Txt>
+              <Segmented
+                className="mb-4"
+                items={REL_ITEMS}
+                value={newRel}
+                onChange={(k) => {
+                  setNewRel(k);
+                  setConsented(false);
+                }}
+              />
 
-            {/* Prénom & Nom */}
-            <View className="flex-row space-x-3 mb-4">
-              <View className="flex-1">
-                <Text className="text-gray-700 font-bold mb-2">Prénom *</Text>
-                <TextInput
-                  className="h-[54px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900"
-                  placeholder="Emma"
-                  placeholderTextColor="#9CA3AF"
-                  value={newFirst}
-                  onChangeText={setNewFirst}
-                  autoCapitalize="words"
-                />
-              </View>
-              <View className="flex-1">
-                <Text className="text-gray-700 font-bold mb-2">Nom *</Text>
-                <TextInput
-                  className="h-[54px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900"
-                  placeholder="Chen"
-                  placeholderTextColor="#9CA3AF"
-                  value={newLast}
-                  onChangeText={setNewLast}
-                  autoCapitalize="words"
-                />
-              </View>
-            </View>
+              <Txt variant="label" tone="muted" className="mb-2 ml-1">
+                Genre
+              </Txt>
+              <Segmented
+                className="mb-4"
+                items={GENDER_ITEMS}
+                value={newGender}
+                onChange={setNewGender}
+              />
 
-            {/* Date de naissance */}
-            <View className="mb-6">
-              <Text className="text-gray-700 font-bold mb-2">
-                Date de naissance
-                <Text className="text-gray-400 font-normal"> (optionnel)</Text>
-              </Text>
-              <TextInput
-                className="h-[54px] bg-white border border-gray-200 rounded-2xl px-4 text-gray-900"
+              <Input
+                label="Prénom"
+                value={newFirst}
+                onChangeText={setNewFirst}
+                autoCapitalize="words"
+              />
+              <Input label="Nom" value={newLast} onChangeText={setNewLast} autoCapitalize="words" />
+              <Input
+                label="Date de naissance (optionnel)"
                 placeholder="JJ/MM/AAAA"
-                placeholderTextColor="#9CA3AF"
                 keyboardType="number-pad"
                 maxLength={10}
                 value={newDob}
                 onChangeText={handleDateInput}
               />
-            </View>
 
-            {/* Consentement RGPD */}
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-6">
-              <Text className="font-bold text-gray-700 mb-3 text-sm">Déclaration de consentement</Text>
-              <TouchableOpacity
-                className="flex-row items-start"
-                onPress={() => setConsented(!consented)}
+              {/* Consentement RGPD */}
+              <View
+                className="bg-v-surface border border-v-border p-4 mb-4"
+                style={{ borderRadius: 20 }}
               >
-                <View className={`w-5 h-5 rounded border-2 mr-3 mt-0.5 items-center justify-center flex-shrink-0 ${consented ? 'bg-primary border-primary' : 'border-gray-300 bg-white'}`}>
-                  {consented && <Ionicons name="checkmark" size={12} color="white" />}
-                </View>
-                <Text className="text-gray-600 text-sm leading-5 flex-1">
-                  {RELATIONSHIP_CONFIG[newRel].consent}
-                </Text>
-              </TouchableOpacity>
-            </View>
+                <Txt variant="rowTitle" className="mb-2">
+                  Déclaration de consentement
+                </Txt>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: consented }}
+                  accessibilityLabel={RELATIONSHIP_CONFIG[newRel].consent}
+                  onPress={() => setConsented(!consented)}
+                  className="flex-row items-start min-h-[44px] active:opacity-80"
+                  style={{ gap: 12 }}
+                >
+                  <View
+                    className={`w-6 h-6 rounded-md border-2 items-center justify-center mt-0.5 ${consented ? 'bg-v-accent border-v-accent' : 'border-v-outline'}`}
+                  >
+                    {consented ? <Check size={14} color={onAccent} weight="bold" /> : null}
+                  </View>
+                  <Txt variant="bodySm" tone="strong" className="flex-1">
+                    {RELATIONSHIP_CONFIG[newRel].consent}
+                  </Txt>
+                </Pressable>
+              </View>
+            </ScrollView>
 
-            <TouchableOpacity
-              className={`w-full h-[58px] rounded-full items-center justify-center shadow-sm ${(!newFirst || !newLast || !consented || saving) ? 'bg-primary/40' : 'bg-primary'}`}
-              onPress={handleAdd}
-              disabled={!newFirst || !newLast || !consented || saving}
-            >
-              {saving ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text className="text-white font-bold text-base">Ajouter {RELATIONSHIP_CONFIG[newRel].label}</Text>
-              )}
-            </TouchableOpacity>
-          </ScrollView>
-        </SafeAreaView>
+            <View className="px-5" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+              <Button
+                label={`Ajouter ${RELATIONSHIP_CONFIG[newRel].label}`}
+                loading={saving}
+                disabled={!newFirst.trim() || !newLast.trim() || !consented}
+                onPress={handleAdd}
+              />
+            </View>
+          </KeyboardAvoidingView>
+        </ThemedModalRoot>
       </Modal>
-    </SafeAreaView>
+    </Screen>
   );
 }
