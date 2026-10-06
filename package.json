@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/manrope": "^0.4.2",
     "@expo-google-fonts/playfair-display": "^0.4.2",
     "@expo/config-plugins": "~56.0.0",
     "@expo/vector-icons": "^15.0.2",
@@ -22,7 +23,7 @@
     "@sentry/react-native": "~7.11.0",
     "@supabase/supabase-js": "^2.39.3",
     "expo": "^56.0.5",
-    "expo-av": "~15.1.7",
+    "expo-audio": "~56.0.13",
     "expo-blur": "~56.0.3",
     "expo-camera": "~56.0.7",
     "expo-constants": "~56.0.16",
@@ -37,9 +38,11 @@
     "expo-splash-screen": "~56.0.10",
     "expo-status-bar": "~56.0.4",
     "mixpanel-react-native": "^3.3.0",
-    "nativewind": "^4.0.1",
+    "nativewind": "^4.2.5",
+    "phosphor-react-native": "^3.0.6",
     "react": "19.2.3",
     "react-native": "0.85.3",
+    "react-native-css-interop": "^0.2.5",
     "react-native-get-random-values": "^1.11.0",
     "react-native-reanimated": "4.3.1",
     "react-native-safe-area-context": "~5.7.0",
@@ -71,9 +74,7 @@
     "doctor": {
       "reactNativeDirectoryCheck": {
         "listUnknownPackages": false,
-        "exclude": [
-          "expo-av"
-        ]
+        "exclude": []
       }
     }
   }

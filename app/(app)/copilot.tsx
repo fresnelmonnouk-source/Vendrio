@@ -10,7 +10,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Audio } from 'expo-av';
+import {
+  AudioModule,
+  AudioQuality,
+  IOSOutputFormat,
+  createAudioPlayer,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  type AudioRecorder,
+  type RecordingOptions,
+} from 'expo-audio';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -20,6 +29,30 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useCopilotStore } from '../../stores/copilotStore';
 import { transcribeAudio, translateText, synthesizeSpeech } from '../../services/googleCloud';
+
+// WAV PCM 16 kHz mono : format attendu par l'Edge Function kiko-processor (LINEAR16 / 16000 Hz)
+const RECORDING_OPTIONS: RecordingOptions = {
+  extension: '.wav',
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 256000,
+  android: {
+    extension: '.wav',
+    outputFormat: 'default',
+    audioEncoder: 'default',
+    sampleRate: 16000,
+  },
+  ios: {
+    extension: '.wav',
+    outputFormat: IOSOutputFormat.LINEARPCM,
+    audioQuality: AudioQuality.HIGH,
+    sampleRate: 16000,
+    linearPCMBitDepth: 16,
+    linearPCMIsBigEndian: false,
+    linearPCMIsFloat: false,
+  },
+  web: { mimeType: 'audio/webm', bitsPerSecond: 128000 },
+};
 
 const AVAILABLE_LANGUAGES = [
   { code: 'fr', name: 'Français' },
@@ -64,7 +97,7 @@ export default function CopilotScreen() {
   } = useCopilotStore();
 
   const router = useRouter();
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [recording, setRecording] = useState<AudioRecorder | null>(null);
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [langSelectionType, setLangSelectionType] = useState<'source' | 'target'>('source');
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
@@ -89,12 +122,9 @@ export default function CopilotScreen() {
   // Cleanup for audio recording
   useEffect(() => {
     return () => {
-      if (recording) {
-        recording.stopAndUnloadAsync().catch((err) => {
-          // On ignore l'erreur "already unloaded" car elle est normale après un arrêt manuel réussi
-          if (!err.message?.includes('already been unloaded')) {
-            console.log('Cleanup recording error:', err);
-          }
+      if (recording?.isRecording) {
+        recording.stop().catch((err) => {
+          console.log('Cleanup recording error:', err);
         });
       }
     };
@@ -108,43 +138,24 @@ export default function CopilotScreen() {
     isStopping.current = false;
     if (recording) {
       try {
-        await recording.stopAndUnloadAsync();
+        if (recording.isRecording) await recording.stop();
         setRecording(null);
       } catch (e) {}
     }
 
     try {
-      const permission = await Audio.requestPermissionsAsync();
-      if (permission.status === 'granted') {
-        await Audio.setAudioModeAsync({
-          allowsRecordingIOS: true,
-          playsInSilentModeIOS: true,
+      const permission = await requestRecordingPermissionsAsync();
+      if (permission.granted) {
+        await setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
         });
 
-        const { recording } = await Audio.Recording.createAsync({
-          android: {
-            extension: '.wav',
-            outputFormat: Audio.AndroidOutputFormat.DEFAULT,
-            audioEncoder: Audio.AndroidAudioEncoder.DEFAULT,
-            sampleRate: 16000,
-            numberOfChannels: 1,
-            bitRate: 256000,
-          },
-          ios: {
-            extension: '.wav',
-            outputFormat: Audio.IOSOutputFormat.LINEARPCM,
-            audioQuality: Audio.IOSAudioQuality.HIGH,
-            sampleRate: 16000,
-            numberOfChannels: 1,
-            bitRate: 256000,
-            linearPCMBitDepth: 16,
-            linearPCMIsBigEndian: false,
-            linearPCMIsFloat: false,
-          },
-          web: { mimeType: 'audio/webm', bitsPerSecond: 128000 },
-        });
+        const recorder = new AudioModule.AudioRecorder(RECORDING_OPTIONS);
+        await recorder.prepareToRecordAsync();
+        recorder.record();
         recordingStartTime.current = Date.now();
-        setRecording(recording);
+        setRecording(recorder);
         startListening();
       } else {
         alert('Permission de microphone refusée');
@@ -167,8 +178,8 @@ export default function CopilotScreen() {
     }
 
     try {
-      await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
+      await recording.stop();
+      const uri = recording.uri;
       setRecording(null);
 
       if (uri) {
@@ -210,8 +221,12 @@ export default function CopilotScreen() {
     try {
       const audioUrl = await synthesizeSpeech(translatedText, targetLanguage);
       if (audioUrl) {
-        const { sound } = await Audio.Sound.createAsync({ uri: audioUrl });
-        await sound.playAsync();
+        const player = createAudioPlayer({ uri: audioUrl });
+        // Libère le lecteur natif une fois la lecture terminée
+        player.addListener('playbackStatusUpdate', (status) => {
+          if (status.didJustFinish) player.remove();
+        });
+        player.play();
       }
     } catch (err) {
       console.error('Failed to play TTS', err);
