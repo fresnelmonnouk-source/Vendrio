@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../../services/authService';
-import { Screen, Txt, Button, Input, BackButton } from '../../components/ui';
+import { Screen, Txt, Button, Input, BackButton, Alert } from '../../components/ui';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -10,22 +11,45 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setErrorMsg('Veuillez remplir tous les champs');
       return;
     }
 
     setIsLoading(true);
     setErrorMsg('');
-    const { success, error } = await authService.signInWithEmail(email, password);
-    setIsLoading(false);
+    setNeedsConfirmation(false);
+    try {
+      const { success, error, needsConfirmation } = await authService.signInWithEmail(email, password);
+      if (!success) {
+        setErrorMsg(error || 'Identifiants invalides ou erreur système.');
+        setNeedsConfirmation(!!needsConfirmation);
+      } else {
+        router.replace('/accueil');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    if (!success) {
-      setErrorMsg(error || 'Identifiants invalides ou erreur système.');
-    } else {
-      router.replace('/accueil');
+  // Compte créé mais jamais confirmé : renvoie le code et reprend l'inscription à l'étape de vérification
+  const handleResumeConfirmation = async () => {
+    const target = email.trim();
+    setIsLoading(true);
+    setErrorMsg('');
+    try {
+      const { success, error } = await authService.resendOtp(target);
+      if (!success) {
+        setErrorMsg(error || "Impossible d'envoyer le code. Veuillez réessayer.");
+        return;
+      }
+      await AsyncStorage.setItem('@vendrio_pending_email', target);
+      router.push('/register/step-3');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -49,15 +73,16 @@ export default function LoginScreen() {
           </Txt>
         </View>
 
-        {errorMsg ? (
-          <View
-            accessibilityRole="alert"
-            className="bg-v-danger-bg border border-v-danger rounded-[16px] p-4 mb-4"
-          >
-            <Txt variant="bodySm" tone="danger">
-              {errorMsg}
-            </Txt>
-          </View>
+        {errorMsg ? <Alert message={errorMsg} className="mb-4" /> : null}
+        {needsConfirmation ? (
+          <Button
+            label="Recevoir un nouveau code"
+            variant="outline"
+            small
+            loading={isLoading}
+            onPress={handleResumeConfirmation}
+            className="mb-4"
+          />
         ) : null}
 
         <Input

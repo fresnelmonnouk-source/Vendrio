@@ -9,8 +9,9 @@ import { useCopilotStore } from '../../../stores/copilotStore';
 import { supabase } from '../../../services/supabase';
 import { RELATIONSHIP_LABELS } from '../../../constants/relationships';
 import { parseDob } from '../../../utils/dateUtils';
-import { Screen, Txt, Button, BackButton, StepBar } from '../../../components/ui';
+import { Screen, Txt, Button, BackButton, StepBar, Alert } from '../../../components/ui';
 import { fontFamily } from '../../../constants/theme';
+import { applyOtpInput, OTP_LENGTH } from '../../../utils/otp';
 
 export default function RegisterStep3() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function RegisterStep3() {
   const inputs = useRef<Array<TextInput | null>>([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [emailFallback, setEmailFallback] = useState<string | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
@@ -49,51 +51,41 @@ export default function RegisterStep3() {
   };
 
   const handleChange = (text: string, index: number) => {
-    if (text.length > 1) {
-      const pastedCode = text
-        .replace(/[^0-9]/g, '')
-        .slice(0, 8)
-        .split('');
-      const newCode = [...code];
-      pastedCode.forEach((char, i) => {
-        if (i < 8) newCode[i] = char;
-      });
-      setCode(newCode);
-      if (pastedCode.length === 8) {
-        inputs.current[7]?.focus();
-      }
-      return;
-    }
-
-    const newCode = [...code];
-    newCode[index] = text;
-    setCode(newCode);
-
-    if (text !== '' && index < 7) {
-      inputs.current[index + 1]?.focus();
-    }
+    const result = applyOtpInput(code, text, index);
+    setCode(result.code);
+    setErrorMsg('');
+    if (result.focus !== null) inputs.current[result.focus]?.focus();
   };
 
   const submit = async () => {
     const fullCode = code.join('');
-    if (fullCode.length < 8) return;
+    if (fullCode.length < OTP_LENGTH || loading) return;
 
-    if (!user?.email) {
+    // L'e-mail vient du store (inscription) ou du stockage local (reprise depuis la connexion)
+    const email = user?.email || emailFallback;
+    if (!email) {
       alert('Erreur : Email manquant. Recommencez l’inscription.');
       router.replace('/register/step-1');
       return;
     }
 
     setLoading(true);
-    const { success, data, error } = await authService.verifyOtp(user.email, fullCode);
-    setLoading(false);
+    setErrorMsg('');
+    try {
+      const { success, data, error } = await authService.verifyOtp(email, fullCode);
+      if (!success) {
+        setErrorMsg(error || 'Code invalide ou expiré.');
+        return;
+      }
 
-    if (success) {
+      // Le compte est vérifié : les étapes suivantes sont « au mieux », aucune ne doit bloquer l'accès
+      const userId = data?.user?.id ?? user?.id;
+
       // 1. Récupérer le profil complet (frais du trigger Supabase)
-      if (data?.user?.id) {
-        await authService.fetchProfile(data.user.id);
-      } else if (user?.id) {
-        await authService.fetchProfile(user.id);
+      try {
+        if (userId) await authService.fetchProfile(userId);
+      } catch (err: any) {
+        console.warn('[RegisterStep3] fetchProfile:', err?.message);
       }
 
       // 2. Appliquer le nom du compagnon choisi lors de l'onboarding
@@ -106,14 +98,19 @@ export default function RegisterStep3() {
         // Nom du compagnon non trouvé — valeur par défaut conservée
       }
 
-      // 2. Envoi de l'email de bienvenue (transactionnel)
-      await emailService.sendWelcomeEmail(user.email, profile?.firstName || 'Voyageur');
+      // 3. Envoi de l'email de bienvenue (transactionnel)
+      try {
+        const firstName = useAuthStore.getState().profile?.firstName || profile?.firstName || 'Voyageur';
+        await emailService.sendWelcomeEmail(email, firstName);
+      } catch (err: any) {
+        console.warn('[RegisterStep3] email de bienvenue:', err?.message);
+      }
 
-      // 3. Sauvegarde des proches si présents
-      if (pendingCompanions.length > 0) {
+      // 4. Sauvegarde des proches si présents
+      if (userId && pendingCompanions.length > 0) {
         try {
           const rows = pendingCompanions.map((c) => ({
-            userId:          user.id,
+            userId,
             relationship:    c.relationship,
             firstName:       c.firstName,
             lastName:        c.lastName,
@@ -132,6 +129,12 @@ export default function RegisterStep3() {
       }
 
       router.replace('/accueil');
+    } catch (err: any) {
+      console.warn('[RegisterStep3] Erreur inattendue:', err?.message);
+      setErrorMsg('Une erreur est survenue. Veuillez réessayer.');
+    } finally {
+      // Le bouton ne se réactive qu'une fois TOUTES les étapes terminées
+      setLoading(false);
     }
   };
 
@@ -174,6 +177,8 @@ export default function RegisterStep3() {
           {targetEmail ? <Txt variant="body" tone="strong">{targetEmail}</Txt> : null}
         </Txt>
 
+        {errorMsg ? <Alert message={errorMsg} className="mb-4" /> : null}
+
         <View className="flex-row mb-6" style={{ gap: 6 }}>
           {code.map((digit, index) => (
             <TextInput
@@ -189,7 +194,9 @@ export default function RegisterStep3() {
               }`}
               style={{ fontFamily: fontFamily.extrabold, fontSize: 22, padding: 0 }}
               keyboardType="number-pad"
-              maxLength={8}
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={OTP_LENGTH}
               value={digit}
               onChangeText={(text) => handleChange(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}

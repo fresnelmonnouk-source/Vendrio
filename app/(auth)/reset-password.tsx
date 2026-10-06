@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { WarningCircle, CheckCircle } from 'phosphor-react-native';
@@ -12,6 +12,14 @@ export default function ResetPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    },
+    [],
+  );
 
   const handleUpdate = async () => {
     if (!password || password.length < 6) {
@@ -32,8 +40,8 @@ export default function ResetPasswordScreen() {
     if (success) {
       setStatus('success');
       setMessage('Mot de passe mis à jour avec succès !');
-      // Redirection automatique après 2 secondes
-      setTimeout(() => {
+      // Redirection automatique après 2 secondes (annulée si l'écran est quitté avant)
+      redirectTimer.current = setTimeout(() => {
         router.replace('/login');
       }, 2000);
     } else {

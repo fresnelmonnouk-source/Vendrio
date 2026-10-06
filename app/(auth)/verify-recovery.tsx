@@ -5,6 +5,7 @@ import { WarningCircle } from 'phosphor-react-native';
 import { authService } from '../../services/authService';
 import { Screen, Txt, Button, BackButton, useTheme } from '../../components/ui';
 import { fontFamily } from '../../constants/theme';
+import { applyOtpInput, OTP_LENGTH } from '../../utils/otp';
 
 export default function VerifyRecoveryScreen() {
   const router = useRouter();
@@ -31,26 +32,9 @@ export default function VerifyRecoveryScreen() {
   };
 
   const handleChange = (text: string, index: number) => {
-    if (text.length > 1) {
-      const pastedCode = text.replace(/[^0-9]/g, '').slice(0, 8).split('');
-      const newCode = [...code];
-      pastedCode.forEach((char, i) => {
-        if (i < 8) newCode[i] = char;
-      });
-      setCode(newCode);
-      if (pastedCode.length === 8) {
-        inputs.current[7]?.focus();
-      }
-      return;
-    }
-
-    const newCode = [...code];
-    newCode[index] = text;
-    setCode(newCode);
-
-    if (text !== '' && index < 7) {
-      inputs.current[index + 1]?.focus();
-    }
+    const result = applyOtpInput(code, text, index);
+    setCode(result.code);
+    if (result.focus !== null) inputs.current[result.focus]?.focus();
   };
 
   const handleVerify = async () => {
@@ -136,7 +120,9 @@ export default function VerifyRecoveryScreen() {
               }`}
               style={{ fontFamily: fontFamily.extrabold, fontSize: 22 }}
               keyboardType="number-pad"
-              maxLength={8}
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={OTP_LENGTH}
               value={digit}
               selectionColor={c.text}
               onFocus={() => setFocusedIndex(index)}

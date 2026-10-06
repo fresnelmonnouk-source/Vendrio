@@ -13,28 +13,32 @@ export default function ForgotPasswordScreen() {
   const [message, setMessage] = useState('');
 
   const handleReset = async () => {
-    if (!email || !email.includes('@')) {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setMessage('Veuillez entrer une adresse email valide');
       setStatus('error');
       return;
     }
 
     setStatus('loading');
-    const { success, error } = await authService.resetPassword(email);
+    try {
+      const { success, error } = await authService.resetPassword(cleanEmail);
 
-    if (success) {
-      router.push({
-        pathname: '/verify-recovery',
-        params: { email },
-      });
-    } else {
-      setStatus('error');
-      // Amélioration du message d'erreur pour le debug réseau
-      if (error?.toLowerCase().includes('fetch')) {
-        setMessage("Erreur réseau : Impossible de contacter Supabase. Vérifiez l'URL dans votre fichier .env et votre connexion.");
+      if (success) {
+        router.push({
+          pathname: '/verify-recovery',
+          params: { email: cleanEmail },
+        });
       } else {
-        setMessage(error || 'Erreur de connexion avec le serveur.');
+        setStatus('error');
+        // Détails techniques (URL, .env…) jamais montrés à l'utilisateur : voir la console
+        if (error) console.warn('[ForgotPassword]', error);
+        setMessage(error || 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.');
       }
+    } catch (err: any) {
+      console.warn('[ForgotPassword] erreur inattendue:', err?.message);
+      setStatus('error');
+      setMessage('Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.');
     }
   };
 

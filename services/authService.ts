@@ -2,6 +2,10 @@ import { supabase } from './supabase';
 import { useAuthStore } from '../stores/authStore';
 import { Profile } from '../types/user';
 
+// Volontairement neutre : ne confirme pas explicitement qu'une adresse possède déjà un compte.
+const ACCOUNT_EXISTS_MESSAGE =
+  "Impossible de créer un compte avec cette adresse. Connectez-vous ou réinitialisez votre mot de passe.";
+
 const translateError = (message: string): string => {
   const msg = message.toLowerCase();
   
@@ -12,7 +16,10 @@ const translateError = (message: string): string => {
     return "Votre adresse email n'est pas encore confirmée. Vérifiez vos messages.";
   }
   if (msg.includes('user already registered')) {
-    return "Cet email est déjà lié à un compte.";
+    return ACCOUNT_EXISTS_MESSAGE;
+  }
+  if (msg.includes('session missing') || msg.includes('session expired') || msg.includes('jwt expired')) {
+    return "Votre lien a expiré. Veuillez refaire une demande de réinitialisation.";
   }
   if (msg.includes('token has expired')) {
     return "Le code de vérification a expiré. Veuillez demander un nouveau code.";
@@ -30,14 +37,19 @@ const translateError = (message: string): string => {
     return "Trop de tentatives. Veuillez patienter quelques minutes.";
   }
 
-  return message; // Retourne le message original si aucune correspondance n'est trouvée
+  // Message technique inconnu : on le journalise mais on n'expose rien à l'utilisateur
+  console.warn('[authService] Erreur non traduite:', message);
+  return "Une erreur est survenue. Veuillez réessayer.";
 };
 
 export const authService = {
   async signInWithEmail(email: string, password: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
-      return { success: false, error: translateError(error.message) };
+      // Supabase ne renvoie ce cas qu'après validation du mot de passe : pas de fuite d'existence de compte
+      const needsConfirmation =
+        error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('email not confirmed');
+      return { success: false, error: translateError(error.message), needsConfirmation };
     }
     useAuthStore.getState().setSession(data.session);
     return { success: true, data };
@@ -53,7 +65,7 @@ export const authService = {
   },
 
   async resetPassword(email: string, redirectTo?: string) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: redirectTo,
     });
     if (error) {
@@ -83,7 +95,7 @@ export const authService = {
     },
   ) {
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
         data: {
@@ -103,7 +115,7 @@ export const authService = {
     }
 
     if (data.user && data.user.identities && data.user.identities.length === 0) {
-      return { success: false, error: "Cet email est déjà lié à un compte." };
+      return { success: false, error: ACCOUNT_EXISTS_MESSAGE };
     }
 
     return { success: true, user: data.user };
@@ -116,7 +128,7 @@ export const authService = {
     }
 
     const { error } = await supabase.auth.resend({
-      email,
+      email: email.trim(),
       type,
     });
 
@@ -130,7 +142,7 @@ export const authService = {
 
   async verifyOtp(email: string, token: string, type: 'signup' | 'recovery' = 'signup') {
     const { data, error } = await supabase.auth.verifyOtp({
-      email,
+      email: email.trim(),
       token,
       type,
     });
